@@ -14,8 +14,8 @@ proc ::nettool::allocate_port startingport {
     for {} {$i <= $end} {incr i} {
       if {[port_busy $i]} continue
       if {[catch {socket -server NOOP $i} chan]} {
-        dict set ::nettool::used_ports $port mtime [clock seconds]
-        dict set ::nettool::used_ports $port pid   1
+        dict set ::nettool::used_ports $i mtime [clock seconds]
+        dict set ::nettool::used_ports $i pid   1
         continue
       }
       close $chan
