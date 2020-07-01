@@ -104,6 +104,10 @@ foreach impl [implementations] {
 putb result {
 # Modification History:
 ###
+# Modification 2020-06-30
+# MetaData is now stored external to classes, allowing clay to once more interact
+# with native TclOO classes and objects.
+# oo::class and oo::object appear once more in ancestry searches
 # Modification 2018-10-30
 # Fixed an error in our ancestry mapping and developed tests to
 # ensure we are actually following in the order TclOO follows methods
@@ -640,25 +644,32 @@ test oodialect-aliasing-003 {Testing aliase method on class} {
 } {::test1::A}
 
 ###
-# Test modified 2018-10-21
+# Test modified 2020-06-30
+# Test reinstated 2020-06-08
+# Test nerfed 2018-10-21
 ###
 test oodialect-ancestry-003 {Testing heritage} {
   ::clay::ancestors ::test1::f
-} {}
+} {::test1::f ::test1::a ::alpha::object ::oo::object ::bravo::object}
 
 ###
-# Test modified 2018-10-21
+# Test modified 2020-06-30
+# Test reinstated 2020-06-08
+# Test nerfed 2018-10-21
 ###
 test oodialect-ancestry-004 {Testing heritage} {
   ::clay::ancestors ::alpha::object
-} {}
+} {::alpha::object ::oo::object}
 
 ###
-# Test modified 2018-10-21
+# Test modified 2020-06-30
+# Test reinstated 2020-06-08
+# Test nerfed 2018-10-21
 ###
 test oodialect-ancestry-005 {Testing heritage} {
   ::clay::ancestors ::delta::object
-} {}
+} {::delta::object ::charlie::object ::bravo::object ::alpha::object ::oo::object}
+
 
 }
 
@@ -892,6 +903,12 @@ putb result {# -----------------------------------------------------------------
     return OBJECT
   }
 }
+test oo-object-singleton-000 {Test singleton superclass keyword} {
+  ::TEST clay ancestors
+} {::TEST ::test::flavor.strawberry ::test::singletonbehavior ::clay::object ::oo::object}
+test oo-object-singleton-000.1 {Test singleton superclass keyword} {
+  ::TEST clay get .cascade
+} {singleton ::TEST}
 
 test oo-object-singleton-001 {Test singleton superclass keyword} {
   ::TEST clay delegate class
@@ -1206,10 +1223,15 @@ namespace eval ::TEST {}
 test clay-class-clay-0001 {Test that a clay statement is recorded in the object of the class} {
   ::TEST::myclass clay get color
 } red
+test clay-class-clay-0001-a {Test that a clay statement is recorded in the object of the class} {
+  ::clay::Info ::TEST::myclass get color
+} red
 test clay-class-clay-0002 {Test that a clay statement is recorded in the object of the class} {
   ::TEST::myclass clay get flavor
 } strawberry
-
+test clay-class-clay-0002-1 {Test that a clay statement is recorded in the object of the class} {
+  ::clay::Info ::TEST::myclass get flavor
+} strawberry
 ###
 # Test that objects of the class get the same properties
 ###
@@ -1230,18 +1252,20 @@ test clay-object-clay-a-0004 {Test that objects of the class get properties} {
 } strawberry
 
 ###
+# Test modified 2020-06-30
 # Test modified 2018-10-21
 ###
 test clay-object-clay-a-0005 {Test the clay ancestors function} {
   $OBJ clay ancestors
-} {::clay::object}
+} {::clay::object ::oo::object}
 
 ###
+# Test modified 2020-06-30
 # Test modified 2018-10-21
 ###
 test clay-object-clay-a-0006 {Test the clay ancestors function} {
   $OBJ2 clay ancestors
-} {::TEST::myclass ::clay::object}
+} {::TEST::myclass ::clay::object ::oo::object}
 
 test clay-object-clay-a-0007 {Test the clay provenance  function} {
   $OBJ2 clay provenance  flavor
@@ -1303,11 +1327,12 @@ test clay-object-clay-b-0004 {Test the clay provenance  function} {
 } ::TEST::myclass
 
 ###
+# Test modified 2020-06-30
 # Test modified 2018-10-21
 ###
 test clay-object-clay-b-0005 {Test the clay provenance  function} {
   $OBJ3 clay ancestors
-} {::TEST::myclasse ::TEST::myclass ::clay::object}
+} {::TEST::myclasse ::TEST::myclass ::clay::object ::oo::object}
 
 ###
 # Test defining a standard method
@@ -1497,7 +1522,7 @@ test clay-object-0001 {Test than an object is created when clay::define is invok
 set OBJ [::TEST::thing new]
 test clay-mixin-a-0001 {Test that prior to a mixin an ensemble doesn't exist} -body {
   $OBJ which color
-} -returnCodes error -result {unknown method "which": must be clay, destroy or do}
+} -returnCodes error -result {unknown method "which": must be clay, config, destroy or do}
 
 test clay-mixin-a-0002 {Test and standard method from an ancestor} {
   $OBJ do this really cool thing
@@ -1517,11 +1542,12 @@ test clay-mixin-b-0003 {Test that an ensemble is created during a mixin} \
   -result {unknown method which flavor. Valid: color sound}
 
 ###
+# Test modified: 2020-06-30
 # Test Modified: 2018-10-21
 ###
 test clay-mixin-b-0004 {Test that mixins resolve in the correct order} {
   $OBJ clay ancestors
-} {::TEST::animal ::TEST::thing ::clay::object}
+} {::TEST::animal ::TEST::thing ::clay::object ::oo::object}
 
 ###
 # Replacing a mixin replaces the behaviors
@@ -1538,11 +1564,11 @@ test clay-mixin-c-0003 {Test that an ensemble is created during a mixin} {
   $OBJ which flavor
 } {unknown}
 ###
-# Test Modified: 2018-10-21
+# Test Modified: 2020-06-30, 2018-10-21
 ###
 test clay-mixin-c-0004 {Test that mixins resolve in the correct order} {
   $OBJ clay ancestors
-} {::TEST::vegetable ::TEST::thing ::clay::object}
+} {::TEST::vegetable ::TEST::thing ::clay::object ::oo::object}
 
 ###
 # Replacing a mixin
@@ -1563,11 +1589,11 @@ test clay-mixin-e-0003 {Test that an ensemble is created during a mixin} \
   -body {$OBJ which flavor} -returnCodes {error} \
   -result {unknown method which flavor. Valid: color sound}
 ###
-# Test Modified: 2018-10-30, 2018-10-21, 2018-10-10
+# Test Modified: 2020-06-30, 2018-10-30, 2018-10-21, 2018-10-10
 ###
 test clay-mixin-e-0004 {Test that clay data follows the rules of inheritence and order of mixin} {
   $OBJ clay ancestors
-} {::TEST::species.cat ::TEST::animal ::TEST::thing ::clay::object}
+} {::TEST::species.cat ::TEST::animal ::TEST::thing ::clay::object ::oo::object}
 
 $OBJ clay mixinmap coloring ::TEST::coloring.calico
 test clay-mixin-f-0001 {Test that an ensemble is created during a mixin} {
@@ -1581,11 +1607,11 @@ test clay-mixin-f-0003 {Test that an ensemble is created during a mixin} \
   -result {unknown method which flavor. Valid: color sound}
 
 ###
-# Test modified 2018-10-30, 2018-10-21, 2018-10-10
+# Test modified 2020-06-30, 2018-10-30, 2018-10-21, 2018-10-10
 ###
 test clay-mixin-f-0004 {Test that clay data follows the rules of inheritence and order of mixin} {
   $OBJ clay ancestors
-} {::TEST::coloring.calico ::TEST::species.cat ::TEST::animal ::TEST::thing ::clay::object}
+} {::TEST::coloring.calico ::TEST::species.cat ::TEST::animal ::TEST::thing ::clay::object ::oo::object}
 
 test clay-mixin-f-0005 {Test that clay data from a mixin works} {
   $OBJ clay provenance  color
@@ -1960,6 +1986,10 @@ clay::define NestedClassA {
   Ensemble do::whop {} {
     return A
   }
+  Ensemble {do listform} {} {
+    return {listform works}
+  }
+
 }
 clay::define NestedClassB {
   superclass NestedClassA
@@ -2013,6 +2043,10 @@ test tool-ensemble-003 {Test that an ensemble definitions in an ancestor carry o
   NestedObjectC do something
 } {A}
 
+test tool-ensemble-003.a {Test that ensembles are built properly when using list notation} {
+  NestedObjectC do listform
+} {listform works}
+
 NestedClassE create NestedObjectE
 NestedClassF create NestedObjectF
 
@@ -2039,7 +2073,6 @@ clay::define MixinMainClass {
   Ensemble test::main args {
     puts [list this is main $method $args]
   }
-
 }
 
 set mixoutscript {my test untool $class}
@@ -2266,7 +2299,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} unset
   {clay get opts color} unset
-  {clay ancestors} {::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2291,7 +2324,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option1
   {clay get opts color} unset
-  {clay ancestors} {::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2321,7 +2354,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option1
   {clay get opts color} unset
-  {clay ancestors} {::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2347,7 +2380,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option2
   {clay get opts color} unset
-  {clay ancestors} {::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2372,7 +2405,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option2
   {clay get opts color} blue
-  {clay ancestors} {::MixinColor1 ::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinColor1 ::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2394,7 +2427,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option2
   {clay get opts color} green
-  {clay ancestors} {::MixinColor2 ::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinColor2 ::MixinOption2 ::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2417,7 +2450,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} option1
   {clay get opts color} green
-  {clay ancestors} {::MixinColor2 ::MixinOption1 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinColor2 ::MixinOption1 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2440,7 +2473,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} unset
   {clay get opts color} green
-  {clay ancestors} {::MixinColor2 ::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinColor2 ::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2463,7 +2496,7 @@ foreach {method answer} {
   {clay get opts core} root
   {clay get opts option} unset
   {clay get opts color} unset
-  {clay ancestors} {::MixinRoot ::clay::object}
+  {clay ancestors} {::MixinRoot ::clay::object ::oo::object}
 } {
   set testid [format %04d [incr testnum]]
   dict set map %test% $testid
@@ -2579,17 +2612,11 @@ test tip479-004 {Test that a later ensemble definition trumps a more primitive o
 
 }
 
+
 ###
 # TESTS NEEDED:
 # destructor
 ###
 
-putb result {
-testsuiteCleanup
 
-# Local variables:
-# mode: tcl
-# indent-tabs-mode: nil
-# End:
-}
 return $result

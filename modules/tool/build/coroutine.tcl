@@ -1,14 +1,17 @@
 proc ::tool::define::coroutine {name corobody} {
   set class [current_class]
-  ::oo::meta::info $class set method_ensemble ${name} _preamble: [list {} [string map [list %coroname% $name] {
+  set map [list %coroname% $name %ensemble% [string totitle $name] %coroutine% {$coroname}]
+
+  ::clay::define::Ensemble [list ${name} _preamble] {} [string map $map {
     my variable coro_queue coro_lock
     set coro %coroname%
+    set ensemble %ensemble%
     set coroname [info object namespace [self]]::%coroname%
-  }]]
-  ::oo::meta::info $class set method_ensemble ${name} coroutine: {{} {
-    return $coroutine
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} restart: {{} {
+  }]
+  ::clay::define::Ensemble [list ${name} coroutine] {} {
+    return $coroname
+  }
+  ::clay::define::Ensemble [list ${name} restart] {} {
     # Don't allow a coroutine to kill itself
     if {[info coroutine] eq $coroname} return
     if {[info commands $coroname] ne {}} {
@@ -17,22 +20,22 @@ proc ::tool::define::coroutine {name corobody} {
     set coro_lock($coroname) 0
     ::coroutine $coroname {*}[namespace code [list my $coro main]]
     ::cron::object_coroutine [self] $coroname
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} kill: {{} {
+  }
+  ::clay::define::Ensemble [list ${name} kill] {} {
     # Don't allow a coroutine to kill itself
     if {[info coroutine] eq $coroname} return
     if {[info commands $coroname] ne {}} {
       rename $coroname {}
     }
-  }}
+  }
 
-  ::oo::meta::info $class set method_ensemble ${name} main: [list {} $corobody]
+  ::clay::define::Ensemble ${name}::main {} $corobody
 
-  ::oo::meta::info $class set method_ensemble ${name} clear: {{} {
+  ::clay::define::Ensemble ${name}::clear {} {
     set coro_queue($coroname) {}
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} next: {{eventvar} {
-    upvar 1 [lindex $args 0] event
+  }
+  ::clay::define::Ensemble ${name}::next {eventvar} {
+    upvar 1 $eventvar event
     if {![info exists coro_queue($coroname)]} {
       return 1
     }
@@ -42,10 +45,10 @@ proc ::tool::define::coroutine {name corobody} {
     set event [lindex $coro_queue($coroname) 0]
     set coro_queue($coroname) [lrange $coro_queue($coroname) 1 end]
     return 0
-  }}
-  
-  ::oo::meta::info $class set method_ensemble ${name} peek: {{eventvar} {
-    upvar 1 [lindex $args 0] event
+  }
+
+  ::clay::define::Ensemble ${name}::peek {eventvar} {
+    upvar 1 $eventvar event
     if {![info exists coro_queue($coroname)]} {
       return 1
     }
@@ -54,9 +57,9 @@ proc ::tool::define::coroutine {name corobody} {
     }
     set event [lindex $coro_queue($coroname) 0]
     return 0
-  }}
+  }
 
-  ::oo::meta::info $class set method_ensemble ${name} running: {{} {
+  ::clay::define::Ensemble ${name}::running {} {
     if {[info commands $coroname] eq {}} {
       return 0
     }
@@ -67,9 +70,9 @@ proc ::tool::define::coroutine {name corobody} {
       }
     }
     return 0
-  }}
-  
-  ::oo::meta::info $class set method_ensemble ${name} send: {args {
+  }
+
+  ::clay::define::Ensemble ${name}::send args {
     lappend coro_queue($coroname) $args
     if {[info coroutine] eq $coroname} {
       return
@@ -83,7 +86,7 @@ proc ::tool::define::coroutine {name corobody} {
     } else {
       yield
     }
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} default: {args {my [self method] send $method {*}$args}}
+  }
+  ::clay::define::Ensemble ${name}::default args {my ${ensemble}_send $method {*}$args}
 
 }

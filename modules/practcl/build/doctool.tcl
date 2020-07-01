@@ -114,9 +114,53 @@ proc ::putb {buffername args} {
   #
   #   > a {positional 1 mandatory 1} b {positional 1 mandatory 1} c {positional 1 mandatory 0 default 10}
   ###
-  method argspec {argspec} {
+  method argspec {args} {
     set result [dict create]
+    set idx -1
+    switch [llength $args] {
+      0 {
+        set argspec [lindex $args 0]
+      }
+      1 {
+        set argspec [lindex $args 0]
+        dict for {optname optinfo} [lindex $args 1] {
+          set optname [string trim $optname -:]
+          dict set result $optname {positional 0 mandatory 0}
+          dict for {f v} $optinfo {
+            dict set result $optname [string trim $f -:] $v
+          }
+        }
+      }
+      2 {
+        set argspec [lindex $args 0]
+        dict for {optname optinfo} [lindex $args 1] {
+          set optname [string trim $optname -:]
+          dict set result $optname {positional 0 mandatory 0}
+          dict for {f v} $optinfo {
+            dict set result $optname [string trim $f -:] $v
+          }
+        }
+      }
+      3 {
+        set argspec [lindex $args 0]
+        if {[lindex $args 1] ne "dictargs"} {
+          error "Unknown arg handler [lindex $args 1]"
+        }
+        dict for {optname optinfo} [lindex $args 2] {
+          set optname [string trim $optname -:]
+          dict set result $optname {positional 0 mandatory 0}
+          dict for {f v} $optinfo {
+            dict set result $optname [string trim $f -:] $v
+          }
+        }
+      }
+      default {
+        puts [llength $args]
+        error "Can't determine pattern for $args"
+      }
+    }
     foreach arg $argspec {
+      incr idx
       set name [lindex $arg 0]
       dict set result $name positional 1
       dict set result $name mandatory  1
@@ -128,14 +172,14 @@ proc ::putb {buffername args} {
           2 {
             dict for {optname optinfo} [lindex $arg 1] {
               set optname [string trim $optname -:]
-              dict set result $optname {positional 1 mandatory 0}
+              dict set result $optname {positional 0 mandatory 0}
               dict for {f v} $optinfo {
                 dict set result $optname [string trim $f -:] $v
               }
             }
           }
           default {
-            error "Bad argument"
+            error [list Bad argument: $arg]
           }
         }
       } else {
@@ -148,7 +192,7 @@ proc ::putb {buffername args} {
             dict set result $name default   [lindex $arg 1]
           }
           default {
-            error "Bad argument"
+            error [list Bad argument: $arg]
           }
         }
       }
@@ -305,51 +349,56 @@ proc ::putb {buffername args} {
         set thisline {}
         continue
       }
-      set cmd [string trim [lindex $thisline 0] ":"]
-      switch $cmd {
-        Option -
-        option {
-          puts [list keyword.Annotation $cmd $thisline]
-          my keyword.Annotation info $commentblock option [lindex $thisline 1] [lindex $thisline 2]
-          set commentblock {}
+      try {
+        set cmd [string trim [lindex $thisline 0] ":"]
+        switch $cmd {
+          Option -
+          option {
+            my keyword.Annotation info $commentblock option [lindex $thisline 1] [lindex $thisline 2]
+            set commentblock {}
+          }
+          variable -
+          Variable {
+            my keyword.Annotation info $commentblock variable [lindex $thisline 1] [list default [lindex $thisline 2]]
+            set commentblock {}
+          }
+          Dict -
+          Array {
+            set iinfo [lindex $thisline 2]
+            dict set iinfo type [string tolower $cmd]
+            my keyword.Annotation info $commentblock variable [lindex $thisline 1] $iinfo
+            set commentblock {}
+          }
+          Componant -
+          Delegate {
+            my keyword.Annotation info $commentblock delegate [lindex $thisline 1] [lindex $thisline 2]
+            set commentblock {}
+          }
+          superclass {
+            dict set info ancestors [lrange $thisline 1 end]
+            set commentblock {}
+          }
+          classmethod -
+          class_method -
+          Class_Method {
+            my keyword.Class_Method info $commentblock  {*}[lrange $thisline 1 end-1]
+            set commentblock {}
+          }
+          destructor -
+          constructor {
+            my keyword.method info $commentblock {*}[lrange $thisline 0 end-1]
+            set commentblock {}
+          }
+          method -
+          Method -
+          Ensemble {
+            my keyword.method info $commentblock {*}[lrange $thisline 1 end-1]
+            set commentblock {}
+          }
         }
-        variable -
-        Variable {
-          my keyword.Annotation info $commentblock variable [lindex $thisline 1] [list default [lindex $thisline 2]]
-          set commentblock {}
-        }
-        Dict -
-        Array {
-          set iinfo [lindex $thisline 2]
-          dict set iinfo type [string tolower $cmd]
-          my keyword.Annotation info $commentblock variable [lindex $thisline 1] $iinfo
-          set commentblock {}
-        }
-        Componant -
-        Delegate {
-          my keyword.Annotation info $commentblock delegate [lindex $thisline 1] [lindex $thisline 2]
-          set commentblock {}
-        }
-        superclass {
-          dict set info ancestors [lrange $thisline 1 end]
-          set commentblock {}
-        }
-        classmethod -
-        class_method -
-        Class_Method {
-          my keyword.Class_Method info $commentblock  {*}[lrange $thisline 1 end-1]
-          set commentblock {}
-        }
-        destructor -
-        constructor {
-          my keyword.method info $commentblock {*}[lrange $thisline 0 end-1]
-          set commentblock {}
-        }
-        method -
-        Ensemble {
-          my keyword.method info $commentblock  {*}[lrange $thisline 1 end-1]
-          set commentblock {}
-        }
+      } on error {err errdat} {
+        puts [dict get $errdat -errorinfo]
+        puts "ERROR READING [lrange $thisline 0 end-1]"
       }
       set thisline {}
     }
@@ -370,18 +419,8 @@ proc ::putb {buffername args} {
         dict set result Class_Method "${name} $method" $minfo
       }
     } else {
-      switch [llength $args] {
-        1 {
-          set argspec [lindex $args 0]
-        }
-        0 {
-          set argspec dictargs
-          #set body [lindex $args 0]
-        }
-        default {error "could not interpret method $name {*}$args"}
-      }
       if {![dict exists $info argspec]} {
-        dict set info argspec [my argspec $argspec]
+        dict set info argspec [my argspec {*}$args]
       }
       dict set result Class_Method [string trim $name :] $info
     }
@@ -401,18 +440,8 @@ proc ::putb {buffername args} {
         dict set result method "\"${name} $method\"" $minfo
       }
     } else {
-      switch [llength $args] {
-        1 {
-          set argspec [lindex $args 0]
-        }
-        0 {
-          set argspec dictargs
-          #set body [lindex $args 0]
-        }
-        default {error "could not interpret method $name {*}$args"}
-      }
       if {![dict exists $info argspec]} {
-        dict set info argspec [my argspec $argspec]
+        dict set info argspec [my argspec {*}$args]
       }
       dict set result method "\"[split [string trim $name :] ::]\"" $info
     }
@@ -421,10 +450,10 @@ proc ::putb {buffername args} {
   ###
   # Process a proc statement
   ###
-  method keyword.proc {commentblock name argspec} {
+  method keyword.proc {commentblock name args} {
     set info [my comment $commentblock]
     if {![dict exists $info argspec]} {
-      dict set info argspec [my argspec $argspec]
+      dict set info argspec [my argspec {*}$args]
     }
     return $info
   }
@@ -466,18 +495,46 @@ proc ::putb {buffername args} {
       set cmd [string trim [lindex $thisline 0] ":"]
       switch $cmd {
         dictargs::proc {
-          set procinfo [my keyword.proc $commentblock [lindex $thisline 1] [list args [list dictargs [lindex $thisline 2]]]]
-          if {[dict exists $procinfo show_body] && [dict get $procinfo show_body]} {
-            dict set procinfo internals [lindex $thisline end]
+          try {
+            if {[dict exists $procinfo show_body] && [dict get $procinfo show_body]} {
+              dict set procinfo internals [lindex $thisline end]
+            }
+            set name [lindex $thisline 0]
+            set arglist [lrange $thisline 1 end-1]
+            switch [llength $arglist] {
+              0 {
+                set argspec args
+              }
+              1 {
+                set argspec [list [list args [list dictargs [lindex $arglist 0]]]]
+              }
+              2 {
+                if {[lindex $arglist 0] eq "dictargs"} {
+                  set argspec [list [list args [list dictargs [lindex $arglist 1]]]]
+                } else {
+                  set argspec [list {*}[lindex $arglist 0] [list args [list dictargs [lindex $arglist 1]]]]
+                }
+              }
+              3 {
+                  set argspec [list {*}[lindex $arglist 0] [list args [list [lindex $arglist 1] [lindex $arglist 2]]]]
+              }
+            }
+            set procinfo [my keyword.proc $commentblock $name {*}$argspec]
+            dict set info proc [string trim $name :] $procinfo
+          } on error {err errdat} {
+            puts [llength $thisline]
+            puts [list my keyword.proc $commentblock $name $argspec]
+            puts [list AUTODOC CHOKED ON [lrange $thisline 0 end-1]]
+            puts $err
+            puts [dict get $errdat -errorinfo]
           }
-          dict set info proc [string trim [lindex $thisline 1] :] $procinfo
           set commentblock {}
         }
         tcllib::PROC -
         PROC -
         Proc -
         proc {
-          set procinfo [my keyword.proc $commentblock {*}[lrange $thisline 1 2]]
+          set procinfo [my keyword.proc $commentblock {*}[lrange $thisline 1 end-1]]
           if {[dict exists $procinfo show_body] && [dict get $procinfo show_body]} {
             dict set procinfo internals [lindex $thisline end]
           }

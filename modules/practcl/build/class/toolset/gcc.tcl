@@ -733,6 +733,7 @@ $TCL(cflags_warning) $TCL(extra_cflags)"
     }
   }
   foreach obj $PKG_OBJS {
+    puts [list OBJ $obj [$obj define get stub_lib_file] LINKER [$obj linker-products $config($obj)]]
     append cmd " [$obj linker-products $config($obj)]"
   }
   set LIBS {}

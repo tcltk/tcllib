@@ -1,5 +1,5 @@
 [comment {-*- tcl -*- doctools manpage}]
-[vset PACKAGE_VERSION 4.3.4]
+[vset PACKAGE_VERSION 4.4.0]
 [manpage_begin httpd n [vset PACKAGE_VERSION]]
 [keywords WWW]
 [copyright {2018 Sean Woods <yoda@etoyoc.com>}]
@@ -94,6 +94,17 @@ tclsh examples/httpd.tcl
 
 
 [call method [cmd "HttpHeaders"] [arg sock] [opt "[arg debug] [const ""]"]]
+
+ Set up a channel event to stream the data from the socket line by
+ line. When a blank line is read, the HttpHeaderLine method will send
+ a flag which will terminate the vwait.
+
+ We do this rather than entering blocking mode to prevent the process
+ from locking up if it's starved for input. (Or in the case of the test
+ suite, when we are opening a blocking channel on the other side of the
+ socket back to ourselves.)
+
+
 
 
 [call method [cmd "HttpHeaders_Default"]]
@@ -259,7 +270,7 @@ tclsh examples/httpd.tcl
 [call method [cmd "constructor"] [arg ServerObj] [opt "[arg args]"]]
 
 
-[call method [cmd "destructor"] [opt "[arg dictargs]"]]
+[call method [cmd "destructor"]]
 
  clean up on exit
 
@@ -423,24 +434,20 @@ tclsh examples/httpd.tcl
 [para]
 [class {Methods}]
 [list_begin definitions]
-[call method [cmd "constructor"] [arg args] [opt "[arg port] [const "auto"]"] [opt "[arg myaddr] [const "127.0.0.1"]"] [opt "[arg string] [const "auto"]"] [opt "[arg name] [const "auto"]"] [opt "[arg doc_root] [const ""]"] [opt "[arg reverse_dns] [const "0"]"] [opt "[arg configuration_file] [const ""]"] [opt "[arg protocol] [const "HTTP/1.1"]"]]
+[call method [cmd "constructor"] [arg args] [opt "[option "port [emph value]"] [const "auto"]"] [opt "[option "myaddr [emph value]"] [const "127.0.0.1"]"] [opt "[option "string [emph value]"] [const "auto"]"] [opt "[option "name [emph value]"] [const "auto"]"] [opt "[option "doc_root [emph value]"] [const ""]"] [opt "[option "reverse_dns [emph value]"] [const "0"]"] [opt "[option "configuration_file [emph value]"] [const ""]"] [opt "[option "protocol [emph value]"] [const "HTTP/1.1"]"]]
 
 
-[call method [cmd "destructor"] [opt "[arg dictargs]"]]
+[call method [cmd "destructor"]]
 
 
-[call method [cmd "connect"] [arg sock] [arg ip] [arg port]]
+[call method [cmd "Blackhole"] [arg ipaddr] [arg reason]]
 
- Reply to an open socket. This method builds a coroutine to manage the remainder
- of the connection. The coroutine's operations are driven by the [cmd Connect] method.
-
+ Note that we will not accept connections from a host anymore
 
 
 
-[call method [cmd "ServerHeaders"] [arg ip] [arg http_request] [arg mimetxt]]
 
-
-[call method [cmd "Connect"] [arg uuid] [arg sock] [arg ip]]
+[call method [cmd "connection {} coroutine"] [arg uuid] [arg sock] [arg ip]]
 
  This method reads HTTP headers, and then consults the [cmd dispatch] method to
  determine if the request is valid, and/or what kind of reply to generate. Under
@@ -451,6 +458,28 @@ tclsh examples/httpd.tcl
  closing the socket.
 
 
+
+
+[call method [cmd "connection {} socket"] [arg sock] [arg up] [arg port]]
+
+ Reply to an open socket. This method builds a coroutine to manage the remainder
+ of the connection. The coroutine's operations are driven by the [cmd Connect] method.
+
+
+
+
+[call method [cmd "connection {} validate"] [arg sock] [arg ip]]
+
+ Given a socket and an ip address, return true if this connection should
+ be terminated, or false if it should be allowed to continue. The stock
+ implementation always returns 0. This is intended for applications to
+ be able to implement black lists and/or provide security based on IP
+ address.
+
+
+
+
+[call method [cmd "ServerHeaders"] [arg ip] [arg http_request] [arg mimetxt]]
 
 
 [call method [cmd "counter"] [arg which]]
@@ -605,17 +634,6 @@ tclsh examples/httpd.tcl
  [example {
    return [::clay::uuid generate]
  }]
-
-
-
-
-[call method [cmd "Validate_Connection"] [arg sock] [arg ip]]
-
- Given a socket and an ip address, return true if this connection should
- be terminated, or false if it should be allowed to continue. The stock
- implementation always returns 0. This is intended for applications to
- be able to implement black lists and/or provide security based on IP
- address.
 
 
 

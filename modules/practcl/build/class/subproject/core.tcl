@@ -29,7 +29,7 @@
     next
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate core.library}
   }
 }

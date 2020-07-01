@@ -4,27 +4,29 @@
 ###
 proc ::tool::define::option {name args} {
   set class [current_class]
-  set dictargs {default: {}}
-  foreach {var val} [::oo::meta::args_to_dict {*}$args] {
-    dict set dictargs [string trimright [string trimleft $var -] :]: $val
+  set dictargs {default {}}
+  foreach {var val} [::clay::args_to_dict {*}$args] {
+    dict set dictargs [string trim $var -:/] $val
   }
   set name [string trimleft $name -]
 
   ###
   # Option Class handling
   ###
-  set optclass [dict getnull $dictargs class:]
+  set optclass [dict getnull $dictargs class]
   if {$optclass ne {}} {
-    foreach {f v} [::oo::meta::info $class getnull option_class $optclass] {
+    foreach {f v} [::clay::Info $class find option_class $optclass] {
       if {![dict exists $dictargs $f]} {
         dict set dictargs $f $v
       }
     }
     if {$optclass eq "variable"} {
-      variable $name [dict getnull $dictargs default:]
+      variable $name [dict getnull $dictargs default]
     }
   }
-  ::oo::meta::info $class branchset option $name $dictargs
+  foreach {f v} $dictargs {
+    ::clay::Info $class set option $name $f $v
+  }
 }
 
 ###
@@ -36,12 +38,12 @@ proc ::tool::define::option {name args} {
 ###
 proc ::tool::define::option_class {name args} {
   set class [current_class]
-  set dictargs {default {}}
+  set dictargs {. {} default {}}
   foreach {var val} [::oo::meta::args_to_dict {*}$args] {
     dict set dictargs [string trimleft $var -] $val
   }
   set name [string trimleft $name -]
-  ::oo::meta::info $class branchset option_class $name $dictargs
+  ::clay::Info $class set option_class $name $dictargs
 }
 
 ::tool::define ::tool::object {
@@ -58,18 +60,6 @@ proc ::tool::define::option_class {name args} {
     widget entry
     set-command {my variable %field% ; set %field% %value%}
     get-command {my variable %field% ; set %field%}
-  }
-  
-  dict_ensemble config config {
-    get {
-      return [my Config_get {*}$args]
-    }
-    merge {
-      return [my Config_merge {*}$args]
-    }
-    set {
-      my Config_set {*}$args
-    }
   }
 
   ###
@@ -107,9 +97,9 @@ proc ::tool::define::option_class {name args} {
     if {[llength $args]} {
       return [lindex $args 0]
     }
-    return [my meta cget $field] 
+    return [my meta cget $field]
   }
-  
+
   ###
   # topic: dc9fba12ec23a3ad000c66aea17135a5
   ###
@@ -147,13 +137,13 @@ proc ::tool::define::option_class {name args} {
     }
     return $dictargs
   }
-  
+
   method Config_set args {
     set dictargs [::tool::args_to_options {*}$args]
     set dat [my Config_merge $dictargs]
     my Config_triggers $dat
   }
-  
+
   ###
   # topic: 543c936485189593f0b9ed79b5d5f2c0
   ###

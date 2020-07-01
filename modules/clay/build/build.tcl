@@ -1,7 +1,7 @@
 set srcdir [file dirname [file normalize [file join [pwd] [info script]]]]
 set moddir [file dirname $srcdir]
 
-set version 0.8.6
+set version 0.10
 set module clay
 set filename clay
 if {[file exists [file join $moddir .. .. scripts practcl.tcl]]} {
@@ -24,7 +24,7 @@ set authors {{Sean Woods} {<yoda@etoyoc.com>}}
 puts $fout [string map $modmap {###
 # %filename%.tcl
 #
-# Copyright (c) 2018 Sean Woods
+# Copyright (c) 2020 Sean Woods
 #
 # BSD License
 ###
@@ -50,16 +50,25 @@ puts $fout [string map $modmap {###
 # Do not edit directly, tweak the source in build/ and rerun
 # build.tcl
 ###
+package require Tcl 8.6
 package provide %module% %version%
-namespace eval ::%module% {}
+::namespace eval ::%module% {}
+::namespace eval ::%module%::classes {}
+::namespace eval ::%module%::define {}
+::namespace eval ::%module%::tree {}
+::namespace eval ::%module%::dict {}
+::namespace eval ::%module%::list {}
+::namespace eval ::%module%::uuid {}
+::namespace eval ::%module%::event {}
 }]
 
 
 # Track what files we have included so far
 set loaded {}
-lappend loaded build.tcl test.tcl
+lappend loaded build.tcl test.tcl init.tcl
 
 foreach file {
+  oometa.tcl
   procs.tcl
   core.tcl uuid.tcl
   dict.tcl list.tcl dictargs.tcl
@@ -79,6 +88,18 @@ foreach file {
 # These files can be loaded in any order
 foreach file [lsort -dictionary [glob [file join $srcdir *.tcl]]] {
   if {[file tail $file] in $loaded} continue
+  lappend loaded $file
+  set content [::practcl::cat [file join $srcdir {*}$file]]
+  AutoDoc scan_text $content
+  puts $fout "###\n# START: [file tail $file]\n###"
+  puts $fout [::practcl::docstrip $content]
+  puts $fout "###\n# END: [file tail $file]\n###"
+}
+
+# Files to load after all of the code
+foreach file {
+  init.tcl
+} {
   lappend loaded $file
   set content [::practcl::cat [file join $srcdir {*}$file]]
   AutoDoc scan_text $content
@@ -114,7 +135,6 @@ if {![package vsatisfies [package provide Tcl] 8.6]} {return}
 puts $fout [string map $modmap {
 package ifneeded %module% %version% [list source [file join $dir %module%.tcl]]
 }]
-
 close $fout
 
 ###
@@ -128,14 +148,23 @@ namespace eval ::oo::dialect {}
 set ::oo::dialect::has(tip470) 0
 }
 puts $fout [source [file join $srcdir test.tcl]]
+if 0 {
 puts $fout {
-
 if {![package vsatisfies [package provide Tcl] 8.7]} {return}
 puts "Repeating tests with 8.7 features"
 namespace eval ::oo::dialect {}
 set ::oo::dialect::has(tip470) 1
 }
 puts $fout [source [file join $srcdir test.tcl]]
+}
+puts $fout {
+testsuiteCleanup
+
+# Local variables:
+# mode: tcl
+# indent-tabs-mode: nil
+# End:
+}
 close $fout
 set manout [open [file join $moddir $filename.man] w]
 puts $manout [AutoDoc manpage map $modmap \

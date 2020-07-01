@@ -16,8 +16,8 @@
   method add args {
     my variable links
     set object [::practcl::object new [self] {*}$args]
-    foreach linktype [$object linktype] {
-      lappend links($linktype) $object
+    foreach linktype [$object link object_type] {
+      my Link_add $linktype $object
     }
     return $object
   }
@@ -53,6 +53,7 @@
         datadir -
         libdir -
         libfile -
+        stubfile -
         name -
         output_tcl -
         version -
@@ -127,7 +128,7 @@
     }
   }
 
-  Ensemble make::target {name Info body} {
+  Ensemble make::task {name Info {body {}}} {
     set info [uplevel #0 [list subst $Info]]
     set nspace [namespace current]
     if {[dict exist $make_object $name]} {
@@ -147,7 +148,7 @@
     }
     return $obj
   }
-  clay set method_ensemble make target aliases {target add}
+  clay set method_ensemble make task aliases {target add}
 
   # Return a list of handles for object which return true for the
   # do method
@@ -171,16 +172,11 @@
     }
   }
 
-  method child which {
-    switch $which {
-      delegate -
-      organs {
-        return [list project [my define get project] module [self]]
-      }
-    }
+  Ensemble child::delegate {
+    return [list project [my define get project] module [self]]
   }
 
- ###
+  ###
   # This methods generates the contents of an amalgamated .c file
   # which implements the loader for a batch of tools
   ###
@@ -191,7 +187,7 @@
     }
     set includes {}
 
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       # Signal modules to formulate final implementation
       $mod go
     }
@@ -206,7 +202,7 @@
     }
     my IncludeAdd headers {*}[my define get include]
 
-    foreach mod [my link list dynamic] {
+    foreach mod [my Link_list dynamic] {
       my IncludeAdd headers {*}[$mod define get include]
     }
     foreach inc $headers {
@@ -335,7 +331,7 @@ extern int DLLEXPORT [my define get initfunc]( Tcl_Interp *interp ) \{"
     my go
     my Collate_Source $path
     set errs {}
-    foreach item [my link list dynamic] {
+    foreach item [my Link_list dynamic] {
       if {[catch {$item implement $path} err errdat]} {
         lappend errs "Skipped $item: [$item define get filename] $err"
         if {[dict exists $errdat -errorinfo]} {
@@ -345,7 +341,7 @@ extern int DLLEXPORT [my define get initfunc]( Tcl_Interp *interp ) \{"
         }
       }
     }
-    foreach item [my link list module] {
+    foreach item [my Link_list module] {
       if {[catch {$item implement $path} err errdat]} {
         lappend errs "Skipped $item: [$item define get filename] $err"
         if {[dict exists $errdat -errorinfo]} {
@@ -384,7 +380,7 @@ extern int DLLEXPORT [my define get initfunc]( Tcl_Interp *interp ) \{"
     ::practcl::debug [list /[self] [self method] [self class]]
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate product dynamic module}
   }
 }

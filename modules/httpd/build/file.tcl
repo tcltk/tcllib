@@ -33,6 +33,12 @@
     if {[file exists [file join $path $fname.tcl]]} {
       return [file join $path $fname.tcl]
     }
+    if {[file exists [file join $path $fname.clay]]} {
+      return [file join $path $fname.clay]
+    }
+    if {[file exists [file join $path $fname.info]]} {
+      return [file join $path $fname.info]
+    }
     return {}
   }
 
@@ -110,6 +116,42 @@
         set is_binary 1
         my reply set Content-Type {image/bmp}
         set reply_file $local_file
+      }
+      .clay - .info {
+        package require cuneiform
+        set is_binary 0
+        my reply set Content-Type {text/html; charset=UTF-8}
+        set data [::cuneiform::markdown $local_file]
+        dict set map cuneiform ::cuneiform::document.html
+        dict for {f v} $data {
+          switch $f {
+            mixinmap {
+              dict for {if iv} $v {
+                dict set map $if $iv
+              }
+            }
+            default {
+              my clay set html $f $v
+            }
+          }
+        }
+        my clay mixinmap {*}$map
+        my cuneiform_structure
+        if {[dict getnull $data format] ne "clay"} {
+          dict with headers {}
+          dict with data {}
+          my <content> append [subst [dict get $data body]]
+        } else {
+          if {[catch {
+            eval [dict get $data body]
+          } err errdat]} {
+            my <content> append "<HR>"
+            my <content> append "<h1>Internal Error</h1>"
+            my <content> append "<pre>[dict get $errdat -errorinfo]</pre>"
+          }
+        }
+        my variable reply_body
+        set reply_body [encoding convertto utf-8 [my html_output]]
       }
       .css {
         my reply set Content-Type {text/css}
@@ -205,9 +247,6 @@
     }
     if {$chan eq {}} return
     catch {
-      # Causing random issues. Technically a socket is always open for read and write
-      # anyway
-      #my wait writable $chan
       if {![info exists reply_file]} {
         tailcall my DoOutput
       }
@@ -226,11 +265,7 @@
       ###
       # Output the file contents. With no -size flag, channel will copy until EOF
       ###
-      if {$is_binary} {
-        chan configure $reply_chan -encoding binary -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
-      } else {
-        chan configure $reply_chan -encoding utf-8 -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
-      }
+      chan configure $reply_chan -encoding binary -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
       if {$size < 409600} {
         # Raw copy small files
         chan copy $reply_chan $chan

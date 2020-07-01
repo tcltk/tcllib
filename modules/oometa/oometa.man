@@ -147,6 +147,6 @@ between the class metadata, the local [emph meta] variable, and THEN performing 
 [list_end]
 
 [vset CATEGORY tcloo]
-[include ../common-text/feedback.inc]
+[include ../doctools2base/include/feedback.inc]
 [manpage_end]
 

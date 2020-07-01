@@ -1,5 +1,5 @@
 [comment {-*- tcl -*- doctools manpage}]
-[vset PACKAGE_VERSION 0.8.6]
+[vset PACKAGE_VERSION 0.10]
 [manpage_begin clay n [vset PACKAGE_VERSION]]
 [keywords oo]
 [copyright {2018 Sean Woods <yoda@etoyoc.com>}]
@@ -123,6 +123,47 @@ $A <counter> value
 
 [section {Commands}]
 [list_begin definitions]
+[call proc [cmd clay::Info::branch] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::exists] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::dump] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::dget] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::is_branch] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::get] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::find] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::merge] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::noop] [opt "[arg args]"]]
+ Do nothing
+
+
+
+[call proc [cmd clay::Info::search] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::Set] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::Unset] [arg class] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::Info::Variable] [arg class] [arg varname]]
+
+
 [call proc [cmd clay::PROC] [arg name] [arg arglist] [arg body] [opt "[arg ninja] [const ""]"]]
 
  Because many features in this package may be added as
@@ -167,6 +208,9 @@ $A <counter> value
 [call proc [cmd clay::K] [arg a] [arg b]]
 
 
+[call proc [cmd clay::object_class_order] [arg object] [opt "[arg cascade] [const ""]"]]
+
+
 [call proc [cmd clay::noop] [opt "[arg args]"]]
 
  Perform a noop. Useful in prototyping for commenting out blocks
@@ -176,24 +220,7 @@ $A <counter> value
 
 
 
-[call proc [cmd clay::cleanup]]
-
- Process the queue of objects to be destroyed
-
-
-
-
-[call proc [cmd clay::object_create] [arg objname] [opt "[arg class] [const ""]"]]
-
-
-[call proc [cmd clay::object_rename] [arg object] [arg newname]]
-
-
-[call proc [cmd clay::object_destroy] [opt "[arg args]"]]
-
- Mark an objects for destruction on the next cleanup
-
-
+[call proc [cmd clay::pattern_compare] [arg a] [arg b]]
 
 
 [call proc [cmd clay::path] [opt "[arg args]"]]
@@ -213,7 +240,32 @@ $A <counter> value
 [call proc [cmd clay::uuid_generate] [opt "[arg args]"]]
 
 
+[call proc [cmd clay::hash] [opt "[arg args]"]]
+ Generate a hex hash from arbitrary strings. Not guaranteed to be
+ unique, but it should be fairly random
+
+
+
 [call proc [cmd clay::uuid::generate_tcl_machinfo]]
+
+
+[call proc [cmd clay::uuid::generate] [opt "[arg type] [const ""]"]]
+ Adapted from https://wiki.tcl-lang.org/page/uuid.
+ Generate a plausible looking UUID from a combination of hashing factors in the
+ local environment, the clock time, and an incrementing counter,
+ This string is intended for internal use, and is not to be considered a true GUUID
+
+
+
+[call proc [cmd clay::uuid::short] [opt "[arg type] [const ""]"]]
+ Adapted from https://wiki.tcl-lang.org/page/Hash
+ Generate the FNV hash
+ Generate a plausible looking UUID from a combination of hashing factors in the
+ local environment, the clock time, and an incrementing counter,
+ This string is intended for internal use, and is not to be considered a true GUUID.
+ This function is a modified form of ::clay::uuid::generate which produces a 16 character
+ hash with no delimiters.
+
 
 
 [call proc [cmd clay::uuid::tostring] [arg uuid]]
@@ -337,7 +389,7 @@ $A <counter> value
 
 }]
 
-[call proc [cmd dictargs::proc] [arg name] [arg argspec] [arg body]]
+[call proc [cmd dictargs::proc] [arg name] [opt "[arg args]"]]
 
  Named Procedures as new command
 
@@ -445,7 +497,7 @@ $A <counter> value
 
 
 
-[call proc [cmd clay::define::Method] [arg name] [arg argstyle] [arg argspec] [arg body]]
+[call proc [cmd clay::define::Method] [arg name] [opt "[arg args]"]]
 
 
 [call proc [cmd clay::define::Option_Class] [arg name] [opt "[arg args]"]]
@@ -488,11 +540,52 @@ $A <counter> value
 [call proc [cmd clay::define::Ensemble] [arg rawmethod] [opt "[arg args]"]]
 
 
-[call proc [cmd clay::event::cancel] [arg self] [opt "[arg task] [const "*"]"]]
+[call proc [cmd clay::define::Coroutine] [arg name] [arg corobody]]
+
+
+[call proc [cmd clay::cleanup]]
+
+ Process the queue of objects to be destroyed
+
+
+
+
+[call proc [cmd clay::object_create] [arg objname] [opt "[arg class] [const ""]"]]
+
+
+[call proc [cmd clay::object_coroutine] [arg objname] [arg coroutine] [opt "[arg info] [const ""]"]]
+
+
+[call proc [cmd clay::object_rename] [arg object] [arg newname]]
+
+
+[call proc [cmd clay::object_destroy] [opt "[arg args]"]]
+
+ Mark an objects for destruction on the next cleanup
+
+
+
+
+[call proc [cmd clay::event::at] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::event::cancel] [arg process] [opt "[arg task] [const "*"]"]]
 
 Cancel a scheduled event
 
 
+
+
+[call proc [cmd clay::event::Clock] [arg method] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::event::current_time]]
+
+
+[call proc [cmd clay::event::do_one_event] [opt "[arg who] [const "???"]"]]
+
+
+[call proc [cmd clay::event::every] [arg process] [arg frequency] [arg command]]
 
 
 [call proc [cmd clay::event::generate] [arg self] [arg event] [opt "[arg args]"]]
@@ -503,6 +596,12 @@ Cancel a scheduled event
     spamming or infinite recursion
 
 
+
+
+[call proc [cmd clay::event::idle] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::event::in] [opt "[arg args]"]]
 
 
 [call proc [cmd clay::event::nextid]]
@@ -524,9 +623,27 @@ Cancel a scheduled event
 
 
 
+[call proc [cmd clay::event::once_in_a_while] [arg body]]
+
+
 [call proc [cmd clay::event::process] [arg self] [arg handle] [arg script]]
 
  Evaluate an event script in the global namespace
+
+
+
+
+[call proc [cmd clay::event::run] [arg process]]
+
+
+
+[call proc [cmd clay::event::task] [arg command] [opt "[arg args]"]]
+
+
+[call proc [cmd clay::event::runTasksCoro]]
+
+    Called once per second, and timed to ensure
+    we run in roughly realtime
 
 
 
@@ -536,6 +653,9 @@ Cancel a scheduled event
 Schedule an event to occur later
 
 
+
+
+[call proc [cmd clay::event::sleep] [arg ms]]
 
 
 [call proc [cmd clay::event::subscribe] [arg self] [arg who] [arg event]]
@@ -552,6 +672,12 @@ Schedule an event to occur later
 
 
 
+[call proc [cmd clay::event::wake] [opt "[arg who] [const "???"]"]]
+
+
+[call proc [cmd clay::event::main]]
+
+
 [call proc [cmd clay::singleton] [arg name] [arg script]]
 
  An object which is intended to be it's own class.
@@ -562,51 +688,6 @@ Schedule an event to occur later
 [section Classes]
 [subsection {Class  clay::class}]
 
-[para]
-[class {Methods}]
-[list_begin definitions]
-[call method [cmd "clay ancestors"]]
-Return this class and all ancestors in search order.
-
-[call method [cmd "clay dump"]]
-Return a complete dump of this object's clay data, but only this object's clay data.
-
-[call method [cmd "clay find"] [arg path] [opt [option "path..."]]]
-
-     Pull a chunk of data from the clay system. If the last element of [emph path] is a branch,
-     returns a recursive merge of all data from this object and it's constituent classes of the data in that branch.
-     If the last element is a leaf, search this object for a matching leaf, or search all  constituent classes for a matching
-     leaf and return the first value found.
-     If no value is found, returns an empty string.
-     If a branch is returned the topmost . entry is omitted.
-   
-
-[call method [cmd "clay get"] [arg path] [opt [option "path..."]]]
-
-     Pull a chunk of data from the class's clay system.
-     If no value is found, returns an empty string.
-     If a branch is returned the topmost . entry is omitted.
-   
-
-[call method [cmd "clay GET"] [arg path] [opt [option "path..."]]]
-
-     Pull a chunk of data from the class's clay system.
-     If no value is found, returns an empty string.
-   
-
-[call method [cmd "clay merge"] [arg dict] [opt [option "dict..."]]]
-Recursively merge the dictionaries given into the object's local clay storage.
-
-[call method [cmd "clay replace"] [arg dictionary]]
-Replace the contents of the internal clay storage with the dictionary given.
-
-[call method [cmd "clay search"] [arg path] [opt [option "path..."]]]
-Return the first matching value for the path in either this class's clay data or one of its ancestors
-
-[call method [cmd "clay set"] [arg path] [opt [option "path..."]] [arg value]]
-Merge the conents of [const value] with the object's clay storage at [const path].
-
-[list_end]
 [para]
 
 [subsection {Class  clay::object}]
@@ -713,6 +794,314 @@ Merge the conents of [const value] with the object's clay storage at [const path
 [call method [cmd "InitializePublic"]]
 
  Instantiate variables. Called on object creation and during clay mixin.
+
+
+
+
+[call method [cmd "config"] [arg method] [opt "[arg args]"]]
+
+ A public method to expose the private Config_ methods. These
+ methods access and alter an internal dictionary named config.
+
+
+
+
+[call method [cmd "Config_add"] [arg field] [opt "[arg args]"]]
+
+ Adds a value to an entry in the config dict
+
+
+
+
+[call method [cmd "Config_Default"] [arg field]]
+
+ Returns the default value for field as specified in the default
+ attribute for field's definition. If default-command was specified
+ that script is evaluated instead.
+
+
+
+
+[call method [cmd "Config_dump"]]
+
+ Returns the entire contents of the config dictionary
+
+
+
+
+[call method [cmd "Config_exists"] [arg field]]
+
+ Returns true if field exists in the internal config dictionary.
+
+
+
+
+[call method [cmd "Config_get"] [arg field] [opt "[arg args]"]]
+
+ Returns a value. If the value exists in the internal config
+ dictionary, that value is returned. If that value does not exist,
+ an alias for that field is sought out. If that value still does not
+ exist, the internal option system is consulted for a default value.
+ If that does not exist, the option section of clay is consulted
+
+
+
+
+[call method [cmd "Config_id"] [opt "[arg args]"]]
+
+ Return the ID of this node. If no id was set, a new id is randomly generated
+ as a shortened GUUID.
+
+
+
+
+[call method [cmd "Config_initialize"] [opt "[arg args]"]]
+
+ Trigger special behaviors to key/value fields in the initial
+ configuration of a node.
+
+
+
+
+[call method [cmd "Config_label"] [opt "[arg args]"]]
+
+ Set or access the label field in the config dictionary
+
+
+
+
+[call method [cmd "Config_merge"] [opt "[arg dictargs]"]]
+
+ Merge the contents of dictargs with the internal config dictionary
+
+
+
+
+[call method [cmd "Config_Mixin"] [arg field] [arg value]]
+
+ Calculate an class mixin name from a field/value pair
+
+
+
+
+[call method [cmd "Config_remove"] [arg field] [opt "[arg args]"]]
+
+ Remove an element from a config dictionary value
+
+
+
+
+[call method [cmd "Config_set"] [opt "[arg args]"]]
+
+ Set a value in the internal config dictionary, and
+ trigger any behaviors that are scripted to occur as
+ a result of that value being modified
+
+
+
+
+[call method [cmd "Config_triggers"] [opt "[arg dictargs]"]]
+
+ React to changes in config dictionary
+
+
+
+
+[list_end]
+[para]
+
+[subsection {Class  clay::yggdrasil}]
+
+[para]
+[class {Variable}]
+[list_begin definitions]
+[call variable [cmd css]]
+
+[call variable [cmd links]]
+
+[list_end]
+[para]
+[class {Methods}]
+[list_begin definitions]
+[call method [cmd "child {} _preamble"]]
+
+
+[call method [cmd "child {} add"] [arg object]]
+
+
+[call method [cmd "child {} clear_all"]]
+
+ Destroy all children
+
+
+
+
+[call method [cmd "child {} count"]]
+
+ Return a count of the number of child objects
+
+
+
+
+[call method [cmd "child {} config"]]
+
+ Parameters to confer to newly formed children.
+ Should be in the form of a key/value list
+
+
+
+
+[call method [cmd "child {} delegate"]]
+
+ Delegates to confer to children. Should be in the
+ form of STUB object
+
+
+
+
+[call method [cmd "child {} remove"] [opt "[arg args]"]]
+
+ Remove a child object from indexing
+
+
+
+
+[call method [cmd "child {} index"] [arg childidx] [opt "[arg args]"]]
+
+ Return the child at index specified. If multiple argments
+ are specified the call is projected to calls to the children
+ returned by the higher argument. In the example FOO looks up
+ its 0th child, and asks it for its 1st child, who then asks
+ its 1st child for its own 2nd child, and the result of that
+ us returned.
+
+[para]Example: [example {  FOO child_index 0 1 2
+
+
+}]
+
+[call method [cmd "child {} last"]]
+
+ Return the last child in the internal list of children
+
+
+
+
+[call method [cmd "child {} list"]]
+
+ Return the internal list of children
+
+
+
+
+[call method [cmd "css {} class"] [opt "[arg args]"]]
+
+ Set the CSS class of the node
+
+
+
+
+[call method [cmd "css {} dump"]]
+
+ Dump the contents of the css settings for this node
+
+
+
+
+[call method [cmd "css {} exists"] [arg field]]
+
+ Dump the contents of the css settings for this node
+
+
+
+
+[call method [cmd "css {} get"] [arg field]]
+
+ Retrieve a single value from the CSS configuration of this node
+
+
+
+
+[call method [cmd "css {} set"] [opt "[arg args]"]]
+
+ Set a single value in the CSS configuration of this node
+
+
+
+
+[call method [cmd "eval"] [opt "[arg args]"]]
+
+ Evaluate a tcl expression in within the namespace of an object
+
+
+
+
+[call method [cmd "link {} _preamble"]]
+
+
+[call method [cmd "link {} add"] [arg linktype] [arg object]]
+
+ Add a link to an object. Links are indexed by type, and objects can
+ have multiple relationships across multiple types. But object can have
+ only one relationship to another object across on type.
+
+
+
+
+[call method [cmd "link {} dump"]]
+
+ Return the contents of the internal link array
+
+
+
+
+[call method [cmd "link {} object_type"]]
+
+ Assumed link types this object would share with any object
+ who invokes Link_object
+
+
+
+
+[call method [cmd "link {} list"] [opt "[arg linktype] [const "*"]"]]
+
+ Returns a list of links of the given type.  If no list given,
+ the result is the same as Link_dump
+
+
+
+
+[call method [cmd "link {} object"] [opt "[arg args]"]]
+
+
+
+
+
+[call method [cmd "link {} remove"] [arg object] [opt "[arg linktype] [const "*"]"]]
+
+ Remove a link to an object. If linktype is not specified,
+ or is *, all links are severed.
+
+
+
+
+[call method [cmd "link {} types"]]
+
+ Return a list of what types of links this object possesses
+
+
+
+
+[call method [cmd "source"] [opt "[arg args]"]]
+
+ Evaluate a script in a text file in the namespace of the object
+
+
+
+
+[call method [cmd "uuid"]]
+
+ Return the global ID of the object
 
 
 

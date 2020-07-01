@@ -1,12 +1,12 @@
 ###
 # clay.tcl
 #
-# Copyright (c) 2018 Sean Woods
+# Copyright (c) 2020 Sean Woods
 #
 # BSD License
 ###
 # @@ Meta Begin
-# Package clay 0.8.6
+# Package clay 0.10
 # Meta platform     tcl
 # Meta summary      A minimalist framework for complex TclOO development
 # Meta description  This package introduces the method "clay" to both oo::object
@@ -24,19 +24,191 @@
 # Do not edit directly, tweak the source in build/ and rerun
 # build.tcl
 ###
-package provide clay 0.8.6
-namespace eval ::clay {}
+package require Tcl 8.6
+package provide clay 0.10
+::namespace eval ::clay {}
+::namespace eval ::clay::classes {}
+::namespace eval ::clay::define {}
+::namespace eval ::clay::tree {}
+::namespace eval ::clay::dict {}
+::namespace eval ::clay::list {}
+::namespace eval ::clay::uuid {}
+::namespace eval ::clay::event {}
 
+###
+# START: oometa.tcl
+###
+namespace eval ::clay {
+}
+namespace eval ::clay::Info {
+  namespace import ::clay::ancestors
+}
+proc ::clay::Info::branch {class args} {
+  Variable $class clay
+  set path [::clay::tree::storage $args]
+  if {[::info exists clay] && [dict exists $clay {*}$path .]} {
+    # Branch annotation exists
+    return
+  }
+  dict set clay {*}$path . {}
+}
+proc ::clay::Info::exists {class args} {
+  Variable $class clay
+  if {![info exists clay]} {
+    return 0
+  }
+  set path [::clay::tree::storage $args]
+  if {[dict exists $clay {*}$path]} {
+    return 1
+  }
+  if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
+    return 1
+  }
+  return 0
+}
+proc ::clay::Info::dump {class args} {
+  Variable $class clay
+  if {![::info exist clay]} {
+    return {}
+  }
+  return $clay
+}
+proc ::clay::Info::dget {class args} {
+  Variable $class clay
+  if {![info exists clay]} {
+    return {}
+  }
+  set path [::clay::tree::storage $args]
+  if {[dict exists $clay {*}$path]} {
+    return [dict get $clay {*}$path]
+  }
+  if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
+    return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
+  }
+  return {}
+}
+proc ::clay::Info::is_branch {class args} {
+  Variable $class clay
+  if {![info exists clay]} {
+    return 0
+  }
+  set path [::clay::tree::storage $args]
+  return [dict exists $clay {*}$path .]
+}
+proc ::clay::Info::get {class args} {
+  Variable $class clay
+  if {![info exists clay]} {
+    return {}
+  }
+  set path [::clay::tree::storage $args]
+  if {[llength $path]==0} {
+    return $clay
+  }
+  if {[dict exists $clay {*}$path .]} {
+    return [::clay::tree::sanitize [dict get $clay {*}$path]]
+  }
+  if {[dict exists $clay {*}$path]} {
+    return [dict get $clay {*}$path]
+  }
+  if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
+    return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
+  }
+  return {}
+}
+proc ::clay::Info::find {class args} {
+  Variable $class clay
+  set path [::clay::tree::storage $args]
+  if {![info exists clay]} {
+    set clay {}
+  }
+  set clayorder [::clay::ancestors $class]
+  set found 0
+  if {[llength $path]==0} {
+    set result [dict create . {}]
+    foreach class $clayorder {
+      ::clay::tree::dictmerge result [::oo::meta::localdata $class]
+    }
+    return [::clay::tree::sanitize $result]
+  }
+  foreach class $clayorder {
+    if {[exists $class {*}$path .]} {
+      # Found a branch break
+      set found 1
+      break
+    }
+    if {[exists $class {*}$path]} {
+      # Found a leaf. Return that value immediately
+      return [get $class {*}$path]
+    }
+    if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
+      return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
+    }
+  }
+  if {!$found} {
+    return {}
+  }
+  set result {}
+  # Leaf searches return one data field at a time
+  # Search in our local dict
+  # Search in the in our list of classes for an answer
+  foreach aclass [lreverse $clayorder] {
+    ::clay::tree::dictmerge result [dget $aclass {*}$path]
+  }
+  return [::clay::tree::sanitize $result]
+}
+proc ::clay::Info::merge {class args} {
+  Variable $class clay
+  if {![info exists clay]} {
+    set clay {}
+  }
+  foreach arg $args {
+    ::clay::tree::dictmerge clay {*}$args
+  }
+}
+proc ::clay::Info::noop {args} {
+}
+proc ::clay::Info::search {class args} {
+  foreach aclass [::clay::ancestors $class] {
+    if {[exists $aclass {*}$args]} {
+      return [get $aclass {*}$args]
+    }
+  }
+}
+proc ::clay::Info::Set {class args} {
+  ::clay::tree::dictset ::clay::local_property($class) {*}$args
+}
+proc ::clay::Info::Unset {class args} {
+  Variable $class clay
+  dict unset clay {*}$args
+}
+proc ::clay::Info::Variable {class varname} {
+  set varn ::clay::local_property($class)
+  uplevel 1 [list upvar #0 $varn $varname]
+}
+namespace eval ::clay::Info {
+  foreach command [info command ::clay::Info::*] {
+    dict set map [string tolower [namespace tail $command]] $command
+  }
+  dict set map getnull ::clay::Info::get
+  namespace ensemble create -map $map -parameters class -command ::clay::Info
+  unset map
+}
+
+###
+# END: oometa.tcl
+###
 ###
 # START: procs.tcl
 ###
 namespace eval ::clay {
 }
+namespace eval ::oo::meta {
+}
 set ::clay::trace 0
-if {[info commands ::cron::object_destroy] eq {}} {
+if {[info commands ::clay::event::object_destroy] eq {}} {
   # Provide a noop if we aren't running with the cron scheduler
   namespace eval ::cron {}
-  proc ::cron::object_destroy args {}
+  proc ::clay::event::object_destroy args {}
 }
 proc ::clay::PROC {name arglist body {ninja {}}} {
   if {[info commands $name] ne {}} return
@@ -87,18 +259,7 @@ proc ::clay::ancestors {args} {
       lappend result $aclass
     }
   }
-  ###
-  # Screen out classes that do not participate in clay
-  # interactions
-  ###
-  set output {}
-  foreach {item} $result {
-    if {[catch {$item clay noop} err]} {
-      continue
-    }
-    lappend output $item
-  }
-  return $output
+  return $result
 }
 proc ::clay::args_to_dict args {
   if {[llength $args]==1} {
@@ -200,48 +361,37 @@ proc ::clay::leaf args {
 }
 proc ::clay::K {a b} {set a}
 if {[info commands ::K] eq {}} {
-  namespace eval ::clay { namespace export K }
-  namespace eval :: { namespace import ::clay::K }
+  proc ::K {a b} {set a}
+}
+proc ::clay::object_class_order {object {cascade {}}} {
+  set result {}
+  dict for {f v} $cascade {
+    if {$f eq "."} continue
+    if {[info commands $v] ne {}} {
+      lappend result $v
+    }
+  }
+  lappend result {*}[::clay::ancestors [info object class $object] {*}[lreverse [info object mixins $object]]]
 }
 proc ::clay::noop args {}
 if {[info commands ::noop] eq {}} {
   namespace eval ::clay { namespace export noop }
   namespace eval :: { namespace import ::clay::noop }
 }
-proc ::clay::cleanup {} {
-  set count 0
-  if {![info exists ::clay::idle_destroy]} return
-  set objlist $::clay::idle_destroy
-  set ::clay::idle_destroy {}
-  foreach obj $objlist {
-    if {![catch {$obj destroy}]} {
-      incr count
-    }
+proc ::clay::pattern_compare {a b} {
+  set aglob [string first % $a]
+  set bglob [string first % $a]
+  ###
+  # The more specific pattern is the one with the glob
+  # furthest from the start
+  ###
+  if {$aglob != $bglob} {
+    return [expr {$b-$a}]
   }
-  return $count
-}
-proc ::clay::object_create {objname {class {}}} {
-  #if {$::clay::trace>0} {
-  #  puts [list $objname CREATE]
-  #}
-}
-proc ::clay::object_rename {object newname} {
-  if {$::clay::trace>0} {
-    puts [list $object RENAME -> $newname]
-  }
-}
-proc ::clay::object_destroy args {
-  if {![info exists ::clay::idle_destroy]} {
-    set ::clay::idle_destroy {}
-  }
-  foreach objname $args {
-    if {$::clay::trace>0} {
-      puts [list $objname DESTROY]
-    }
-    ::cron::object_destroy $objname
-    if {$objname in $::clay::idle_destroy} continue
-    lappend ::clay::idle_destroy $objname
-  }
+  ###
+  # Otherwise use a standard string compare
+  ###
+  return [string compare -nocase $a $b]
 }
 proc ::clay::path args {
   set result {}
@@ -295,29 +445,6 @@ namespace eval ::clay {
 ###
 # START: core.tcl
 ###
-package require Tcl 8.6 ;# try in pipeline.tcl. Possibly other things.
-if {[info commands irmmd5] eq {}} {
-  if {[catch {package require odielibc}]} {
-    package require md5 2
-  }
-}
-::namespace eval ::clay {
-}
-::namespace eval ::clay::classes {
-}
-::namespace eval ::clay::define {
-}
-::namespace eval ::clay::tree {
-}
-::namespace eval ::clay::dict {
-}
-::namespace eval ::clay::list {
-}
-::namespace eval ::clay::uuid {
-}
-if {![info exists ::clay::idle_destroy]} {
-  set ::clay::idle_destroy {}
-}
 
 ###
 # END: core.tcl
@@ -327,6 +454,18 @@ if {![info exists ::clay::idle_destroy]} {
 ###
 namespace eval ::clay::uuid {
     namespace export uuid
+}
+proc ::clay::hash {args} {
+  set MachInfo [clock clicks]$::clay::uuid::machine_info
+  set aresult     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach string $args {
+    foreach char [split $string {}] {
+      scan $char "%d" ch
+      set aresult [expr {($aresult * $fnv_prime)^$ch}]
+    }
+  }
+  return [format %2.2x $aresult]
 }
 proc ::clay::uuid::generate_tcl_machinfo {} {
   variable machinfo
@@ -346,7 +485,20 @@ proc ::clay::uuid::generate_tcl_machinfo {} {
     set fin [open /dev/urandom r]
     binary scan [read $fin 128] H* machinfo
     close $fin
-  } elseif {[catch {package require nettool}]} {
+  } elseif {![catch {package require clay-os}]} {
+    ###
+    # If the clay-os package works on this platform
+    # use the stream of hardware ids from it
+    ###
+    lappend machinfo {*}[::clay::os::hwid_list]
+  } elseif {![catch {package require nettool}]} {
+    ###
+    # If the nettool package works on this platform
+    # use the stream of hardware ids from it
+    ###
+    lappend machinfo {*}[::nettool::hwid_list]
+  } else {
+    # Get our random info from wherever we can find if
     # More spatial information -- better than hostname.
     # bug 1150714: opening a server socket may raise a warning messagebox
     #   with WinXP firewall, using ipconfig will return all IP addresses
@@ -366,48 +518,42 @@ proc ::clay::uuid::generate_tcl_machinfo {} {
       lappend machinfo [winfo pointerxy .]
       lappend machinfo [winfo id .]
     }
-  } else {
-    ###
-    # If the nettool package works on this platform
-    # use the stream of hardware ids from it
-    ###
-    lappend machinfo {*}[::nettool::hwid_list]
   }
   return $machinfo
 }
-if {[info commands irmmd5] ne {}} {
+if {![info exists  ::clay::uuid::machine_info]} {
+  set  ::clay::uuid::machine_info [set ::tcl_platform(user)][info hostname][set ::tcl_platform(machine)][set ::tcl_platform(os)]
+}
 proc ::clay::uuid::generate {{type {}}} {
-    variable nextuuid
-    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]
-    foreach {a b} {0 7 8 11 12 15 16 19 20 31} {
-         append r [string range $s $a $b] -
-     }
-     return [string tolower [string trimright $r -]]
-}
-proc ::clay::uuid::short {{type {}}} {
-  variable nextuuid
-  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]
-  return [string range $r 0 16]
-}
+  set MachInfo [clock clicks]$::clay::uuid::machine_info
+  set aresult     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach char [split $MachInfo {}] {
+    scan $char "%d" ch
+    set aresult [expr {($aresult * $fnv_prime)^$ch}]
+  }
 
-} else {
-package require md5 2
-proc ::clay::uuid::raw {{type {}}} {
-    variable nextuuid
-    set tok [md5::MD5Init]
-    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"
-    set r [md5::MD5Final $tok]
-    return $r
-    #return [::clay::uuid::tostring $r]
-}
-proc ::clay::uuid::generate {{type {}}} {
-    return [::clay::uuid::tostring [::clay::uuid::raw  $type]]
+  # String together the Seed and Machine Info along with a random number for a end base.
+  set TypeInfo $type[incr ::clay::uuid::seed($type)]
+  set bresult     $aresult
+  set fnv_prime  0x01000193
+  foreach char [split $TypeInfo {}] {
+    scan $char "%d" ch
+    set bresult [expr {($bresult * $fnv_prime)^$ch}]
+  }
+  set aguuid [format %2.2x $aresult]
+  set bguuid [format %2.2x $bresult]
+  return [string range $aguuid 0 7]-[string range $aguuid 8 11]-[string range $aguuid 12 15]-[string range $bguuid 0 3]-[string range $bguuid 4 end]
 }
 proc ::clay::uuid::short {{type {}}} {
-  set r [::clay::uuid::raw $type]
-  binary scan $r H* s
-  return [string range $s 0 16]
-}
+  set MachInfo [expr {rand()}][incr ::clay::uuid::seed($type)]$::clay::uuid::machine_info
+  set result     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach char [split $MachInfo {}] {
+    scan $char "%d" ch
+    set result [expr {($result * $fnv_prime)^$ch}]
+  }
+  return "[format %2.2x $result]"
 }
 proc ::clay::uuid::tostring {uuid} {
     binary scan $uuid H* s
@@ -749,11 +895,31 @@ if {[info commands ::dictargs::parse] eq {}} {
     }
   }
 }
-proc ::dictargs::proc {name argspec body} {
+proc ::dictargs::proc {name args} {
+  set tclargs {}
+  set argspec {}
+  set body [lindex $args end]
+  switch [llength $args] {
+    2 {
+      set argspec [lindex $args 0]
+    }
+    3 {
+      set tclargs [lindex $args 0]
+      set argspec [lindex $args 1]
+    }
+    default {
+      error "Usage: ::dictargs::proc ?argspec? dictargspec body"
+    }
+  }
+  if {[dict size $argspec]==0} {
+    # No argspec to process
+    uplevel 1 [list ::proc $name [list {*}$tclargs args] $body]
+    return
+  }
   set result {}
   append result "::dictargs::parse \{$argspec\} \$args" \;
   append result $body
-  uplevel 1 [list ::proc $name [list [list args [list dictargs $argspec]]] $result]
+  uplevel 1 [list ::proc $name [list {*}$tclargs [list args [list dictargs $argspec]]] $result]
 }
 proc ::dictargs::method {name argspec body} {
   set class [lindex [::info level -1] 1]
@@ -990,6 +1156,9 @@ if {[info command ::clay::dialect::MotherOfAllMetaClasses] eq {}} {
       return $::clay::dialect::aliases([self])
     }
   }
+  method clay {submethod args} {
+    tailcall ::clay::Info [self] $submethod {*}$args
+  }
 }
 }
 namespace eval ::clay::dialect {
@@ -1010,7 +1179,7 @@ proc ::clay::dynamic_methods class {
 }
 proc ::clay::dynamic_methods_class {thisclass} {
   set methods {}
-  set mdata [$thisclass clay find class_typemethod]
+  set mdata [::clay::Info $thisclass find class_typemethod]
   foreach {method info} $mdata {
     if {$method eq {.}} continue
     set method [string trimright $method :/-]
@@ -1024,15 +1193,15 @@ proc ::clay::dynamic_methods_class {thisclass} {
 proc ::clay::define::Array {name {values {}}} {
   set class [current_class]
   set name [string trim $name :/]
-  $class clay branch array $name
+  ::clay::Info $class branch array $name
   dict for {var val} $values {
-    $class clay set array/ $name $var $val
+    ::clay::Info $class set array/ $name $var $val
   }
 }
 proc ::clay::define::Delegate {name info} {
   set class [current_class]
   foreach {field value} $info {
-    $class clay set component/ [string trim $name :/]/ $field $value
+    ::clay::Info $class set component/ [string trim $name :/]/ $field $value
   }
 }
 proc ::clay::define::constructor {arglist rawbody} {
@@ -1049,18 +1218,18 @@ my InitializePublic
 }
 proc ::clay::define::Class_Method {name arglist body} {
   set class [current_class]
-  $class clay set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
+  ::clay::Info $class set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
 }
 proc ::clay::define::class_method {name arglist body} {
   set class [current_class]
-  $class clay set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
+  ::clay::Info $class set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
 }
 proc ::clay::define::clay {args} {
   set class [current_class]
   if {[lindex $args 0] in "cget set branch"} {
-    $class clay {*}$args
+    ::clay::Info $class {*}$args
   } else {
-    $class clay set {*}$args
+    ::clay::Info $class set {*}$args
   }
 }
 proc ::clay::define::destructor rawbody {
@@ -1077,9 +1246,9 @@ set DestroyEvent 1
 proc ::clay::define::Dict {name {values {}}} {
   set class [current_class]
   set name [string trim $name :/]
-  $class clay branch dict $name
+  ::clay::Info $class branch dict $name
   foreach {var val} $values {
-    $class clay set dict/ $name/ $var $val
+    ::clay::Info $class set dict/ $name/ $var $val
   }
 }
 proc ::clay::define::Option {name args} {
@@ -1095,7 +1264,7 @@ proc ::clay::define::Option {name args} {
   ###
   set optclass [dict getnull $dictargs class]
   if {$optclass ne {}} {
-    foreach {f v} [$class clay find option_class $optclass] {
+    foreach {f v} [::clay::Info $class find option_class $optclass] {
       if {![dict exists $dictargs $f]} {
         dict set dictargs $f $v
       }
@@ -1105,32 +1274,53 @@ proc ::clay::define::Option {name args} {
     }
   }
   foreach {f v} $dictargs {
-    $class clay set option $name $f $v
+    ::clay::Info $class set option $name $f $v
   }
 }
-proc ::clay::define::Method {name argstyle argspec body} {
+proc ::clay::define::Method {name args} {
   set class [current_class]
-  set result {}
-  switch $argstyle {
-    dictargs {
-      append result "::dictargs::parse \{$argspec\} \$args" \;
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
+  switch [llength $args] {
+    1 {
+      # Only a body
+      set body [lindex $args 0]
+    }
+    2 {
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
+    }
+    default {
+      error "Usage: Method name ?arglist? ?argstyle argspec? body"
     }
   }
-  append result $body
-  oo::define $class method $name [list [list args [list dictargs $argspec]]] $result
+  if {$argstyle ne {}} {
+    set result {}
+    append result "::${argstyle}::parse \{$argspec\} \$args" \;
+    append result $body
+    oo::define $class method $name [list {*}$tclargs [list args [list $argstyle $argspec]]] $result
+  } else {
+    oo::define $class method $name $tclargs $body
+  }
 }
 proc ::clay::define::Option_Class {name args} {
   set class [current_class]
   set dictargs {default {}}
   set name [string trimleft $name -:]
   foreach {f v} [::clay::args_to_dict {*}$args] {
-    $class clay set option_class $name [string trim $f -/:] $v
+    ::clay::Info $class set option_class $name [string trim $f -/:] $v
   }
 }
 proc ::clay::define::Variable {name {default {}}} {
   set class [current_class]
   set name [string trimright $name :/]
-  $class clay set variable/ $name $default
+  ::clay::Info $class set variable/ $name $default
 }
 
 ###
@@ -1180,23 +1370,50 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
   return $mbody
 }
 ::proc ::clay::define::Ensemble {rawmethod args} {
-  if {[llength $args]==2} {
-    lassign $args argspec body
-    set argstyle tcl
-  } elseif {[llength $args]==3} {
-    lassign $args argstyle argspec body
-  } else {
-    error "Usage: Ensemble name ?argstyle? argspec body"
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
+  switch [llength $args] {
+    0 {
+      error "Need at least a body"
+    }
+    1 {
+      # Only a body
+      set tclargs args
+      set body [lindex $args 0]
+    }
+    2 {
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
+    }
+    default {
+      error "Usage: Ensemble name ?arglist? ?argstyle argspec? body"
+    }
   }
   set class [current_class]
   #if {$::clay::trace>2} {
   #  puts [list $class Ensemble $rawmethod $argspec $body]
   #}
-  set mlist [split $rawmethod "::"]
-  set ensemble [string trim [lindex $mlist 0] :/]
-  set method   [string trim [lindex $mlist 2] :/]
+  if {[string first : $rawmethod] > 0} {
+    set mlist [split $rawmethod "::"]
+    set ensemble [string trim [lindex $mlist 0] :/]
+    set method   [string trim [lindex $mlist 2] :/]
+  } else {
+    set ensemble {}
+    set method {}
+    lassign $rawmethod ensemble methodlist
+    set method [lindex $methodlist 0]
+    if {[llength $methodlist] > 1} {
+      ::clay::Info $class set method_ensemble $ensemble $method aliases: [lrange $methodlist 1 end]
+    }
+  }
   if {[string index $method 0] eq "_"} {
-    $class clay set method_ensemble $ensemble $method $body
+    ::clay::Info $class set method_ensemble $ensemble $method $body
     return
   }
   set realmethod  [string totitle $ensemble]_${method}
@@ -1204,27 +1421,27 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
   if {$argstyle eq "dictargs"} {
     append realbody "::dictargs::parse \{$argspec\} \$args" \n
   }
-  if {[$class clay exists method_ensemble $ensemble _preamble]} {
-    append realbody [$class clay get method_ensemble $ensemble _preamble] \n
+  if {[::clay::Info $class exists method_ensemble $ensemble _preamble]} {
+    append realbody [::clay::Info $class get method_ensemble $ensemble _preamble] \n
   }
   append realbody $body
   if {$method eq "default"} {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::define $class method $realmethod [list method [list args $argspec]] $realbody
+      oo::define $class method $realmethod [list method {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::define $class method $realmethod [list method {*}$argspec] $realbody
+      oo::define $class method $realmethod [list method {*}$tclargs] $realbody
     }
   } else {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::define $class method $realmethod [list [list args $argspec]] $realbody
+      oo::define $class method $realmethod [list {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::define $class method $realmethod $argspec $realbody
+      oo::define $class method $realmethod $tclargs $realbody
     }
   }
   if {$::clay::trace>2} {
-    puts [list $class clay set method_ensemble/ $ensemble [string trim $method :/]  ...]
+    puts [list ::clay::Info $class set method_ensemble/ $ensemble [string trim $method :/]  ...]
   }
 }
 
@@ -1235,140 +1452,6 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
 # START: class.tcl
 ###
 ::oo::define ::clay::class {
-  method clay {submethod args} {
-    my variable clay
-    if {![info exists clay]} {
-      set clay {}
-    }
-    switch $submethod {
-      ancestors {
-        tailcall ::clay::ancestors [self]
-      }
-      branch {
-        set path [::clay::tree::storage $args]
-        if {![dict exists $clay {*}$path .]} {
-          dict set clay {*}$path . {}
-        }
-      }
-      exists {
-        if {![info exists clay]} {
-          return 0
-        }
-        set path [::clay::tree::storage $args]
-        if {[dict exists $clay {*}$path]} {
-          return 1
-        }
-        if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
-          return 1
-        }
-        return 0
-      }
-      dump {
-        return $clay
-      }
-      dget {
-         if {![info exists clay]} {
-          return {}
-        }
-        set path [::clay::tree::storage $args]
-        if {[dict exists $clay {*}$path]} {
-          return [dict get $clay {*}$path]
-        }
-        if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
-          return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
-        }
-        return {}
-      }
-      is_branch {
-        set path [::clay::tree::storage $args]
-        return [dict exists $clay {*}$path .]
-      }
-      getnull -
-      get {
-        if {![info exists clay]} {
-          return {}
-        }
-        set path [::clay::tree::storage $args]
-        if {[llength $path]==0} {
-          return $clay
-        }
-        if {[dict exists $clay {*}$path .]} {
-          return [::clay::tree::sanitize [dict get $clay {*}$path]]
-        }
-        if {[dict exists $clay {*}$path]} {
-          return [dict get $clay {*}$path]
-        }
-        if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
-          return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
-        }
-        return {}
-      }
-      find {
-        set path [::clay::tree::storage $args]
-        if {![info exists clay]} {
-          set clay {}
-        }
-        set clayorder [::clay::ancestors [self]]
-        set found 0
-        if {[llength $path]==0} {
-          set result [dict create . {}]
-          foreach class $clayorder {
-            ::clay::tree::dictmerge result [$class clay dump]
-          }
-          return [::clay::tree::sanitize $result]
-        }
-        foreach class $clayorder {
-          if {[$class clay exists {*}$path .]} {
-            # Found a branch break
-            set found 1
-            break
-          }
-          if {[$class clay exists {*}$path]} {
-            # Found a leaf. Return that value immediately
-            return [$class clay get {*}$path]
-          }
-          if {[dict exists $clay {*}[lrange $path 0 end-1] [lindex $path end]:]} {
-            return [dict get $clay {*}[lrange $path 0 end-1] [lindex $path end]:]
-          }
-        }
-        if {!$found} {
-          return {}
-        }
-        set result {}
-        # Leaf searches return one data field at a time
-        # Search in our local dict
-        # Search in the in our list of classes for an answer
-        foreach class [lreverse $clayorder] {
-          ::clay::tree::dictmerge result [$class clay dget {*}$path]
-        }
-        return [::clay::tree::sanitize $result]
-      }
-      merge {
-        foreach arg $args {
-          ::clay::tree::dictmerge clay {*}$arg
-        }
-      }
-      noop {
-        # Do nothing. Used as a sign of clay savviness
-      }
-      search {
-        foreach aclass [::clay::ancestors [self]] {
-          if {[$aclass clay exists {*}$args]} {
-            return [$aclass clay get {*}$args]
-          }
-        }
-      }
-      set {
-        ::clay::tree::dictset clay {*}$args
-      }
-      unset {
-        dict unset clay {*}$args
-      }
-      default {
-        dict $submethod clay {*}$args
-      }
-    }
-  }
 }
 
 ###
@@ -1384,16 +1467,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
     if {![info exists claycache]} {set claycache {}}
     if {![info exists config]} {set config {}}
     if {![info exists clayorder] || [llength $clayorder]==0} {
-      set clayorder {}
-      if {[dict exists $clay cascade]} {
-        dict for {f v} [dict get $clay cascade] {
-          if {$f eq "."} continue
-          if {[info commands $v] ne {}} {
-            lappend clayorder $v
-          }
-        }
-      }
-      lappend clayorder {*}[::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
+      set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
     }
     switch $submethod {
       ancestors {
@@ -1447,18 +1521,18 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         }
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          if {[$class clay exists {*}$path]} {
-            set value [$class clay get {*}$path]
+          if {[::clay::Info::exists $class {*}$path]} {
+            set value [::clay::Info::get $class {*}$path]
             dict set claycache {*}$path $value
             return $value
           }
-          if {[$class clay exists const {*}$path]} {
-            set value [$class clay get const {*}$path]
+          if {[::clay::Info::exists $class const {*}$path]} {
+            set value [::clay::Info::get $class const {*}$path]
             dict set claycache {*}$path $value
             return $value
           }
-          if {[$class clay exists option {*}$path default]} {
-            set value [$class clay get option {*}$path default]
+          if {[::clay::Info::exists $class option {*}$path default]} {
+            set value [::clay::Info::get $class option {*}$path default]
             dict set claycache {*}$path $value
             return $value
           }
@@ -1498,10 +1572,23 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         set result {}
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          ::clay::tree::dictmerge result [$class clay dump]
+          ::clay::tree::dictmerge result [::clay::Info::dump $class]
         }
         ::clay::tree::dictmerge result $clay
         return $result
+      }
+      ensemble_build {
+        foreach {ensemble einfo} [my clay ensemble_map] {
+          #if {[dict exists $einfo _body]} continue
+          if {$ensemble eq "."} continue
+          set body [::clay::ensemble_methodbody $ensemble $einfo]
+          if {$::clay::trace>2} {
+            set rawbody $body
+            set body {puts [list [self] <object> [self method]]}
+            append body \n $rawbody
+          }
+          oo::objdefine [self] method $ensemble {{method default} args} $body
+        }
       }
       ensemble_map {
         set path [::clay::tree::storage method_ensemble]
@@ -1510,8 +1597,8 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         }
         set emap {}
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          dict for {ensemble einfo} [$class clay dget {*}$path] {
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          dict for {ensemble einfo} [::clay::Info::dget $class {*}$path] {
             if {$ensemble eq "."} continue
             dict for {method body} $einfo {
               if {$method eq "."} continue
@@ -1577,7 +1664,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
           incr count
-          if {[$class clay exists {*}$path]} {
+          if {[::clay::Info::exists $class {*}$path]} {
             return $count
           }
         }
@@ -1585,7 +1672,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
       }
       flush {
         set claycache {}
-        set clayorder [::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
+        set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
       }
       forward {
         oo::objdefine [self] forward {*}$args
@@ -1597,7 +1684,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
           set result {}
           # Search in the in our list of classes for an answer
           foreach class $clayorder {
-            ::clay::tree::dictmerge result [$class clay dump]
+            ::clay::tree::dictmerge result [::clay::Info::dump $class]
           }
           ::clay::tree::dictmerge result $clay
           return $result
@@ -1614,12 +1701,12 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         set found 0
         set branch [dict exists $clay {*}$path .]
         foreach class $clayorder {
-          if {[$class clay exists {*}$path .]} {
+          if {[::clay::Info::exists $class {*}$path .]} {
             set found 1
             break
           }
-          if {!$branch && [$class clay exists {*}$path]} {
-            set result [$class clay dget {*}$path]
+          if {!$branch && [::clay::Info::exists $class {*}$path]} {
+            set result [::clay::Info::dget $class {*}$path]
             my clay cache $path $result
             return $result
           }
@@ -1627,8 +1714,8 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         # Path is a branch
         set result [dict getnull $clay {*}$path]
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          ::clay::tree::dictmerge result [$class clay dget {*}$path]
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          ::clay::tree::dictmerge result [::clay::Info::dget $class {*}$path]
         }
         #if {[dict exists $clay {*}$path .]} {
         #  ::clay::tree::dictmerge result
@@ -1644,7 +1731,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
           set result {}
           # Search in the in our list of classes for an answer
           foreach class $clayorder {
-            ::clay::tree::dictmerge result [$class clay dump]
+            ::clay::tree::dictmerge result [::oo::meta::localdata $class]
           }
           ::clay::tree::dictmerge result $clay
           return [::clay::tree::sanitize $result]
@@ -1664,31 +1751,24 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         set found 0
         set branch [dict exists $clay {*}$path .]
         foreach class $clayorder {
-          if {[$class clay exists {*}$path .]} {
+          if {[::clay::Info::exists $class {*}$path .]} {
             set found 1
             break
           }
-          if {!$branch && [$class clay exists {*}$path]} {
-            set result [$class clay dget {*}$path]
+          if {!$branch && [::clay::Info::exists $class {*}$path]} {
+            set result [::clay::Info::dget $class {*}$path]
             my clay cache $path $result
             return $result
           }
         }
         # Path is a branch
         set result [dict getnull $clay {*}$path]
-        #foreach class [lreverse $clayorder] {
-        #  if {![$class clay exists {*}$path .]} continue
-        #  ::clay::tree::dictmerge result [$class clay dget {*}$path]
-        #}
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          ::clay::tree::dictmerge result [$class clay dget {*}$path]
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          ::clay::tree::dictmerge result [::clay::Info::dget $class {*}$path]
         }
-        #if {[dict exists $clay {*}$path .]} {
-        #  ::clay::tree::dictmerge result [dict get $clay {*}$path]
-        #}
         my clay cache $path $result
-        return [clay::tree::sanitize $result]
+        return [::clay::tree::sanitize $result]
       }
       leaf {
         # Leaf searches return one data field at a time
@@ -1710,8 +1790,8 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         }
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          if {[$class clay exists {*}$path]} {
-            set value [$class clay get {*}$path]
+          if {[::clay::Info::exists $class {*}$path]} {
+            set value [::clay::Info::get $class {*}$path]
             my clay cache $path $value
             return $value
           }
@@ -1735,7 +1815,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         set newmap $args
         foreach class $prior {
           if {$class ni $newmixin} {
-            set script [$class clay search mixin/ unmap-script]
+            set script [::clay::Info::search $class mixin/ unmap-script]
             if {[string length $script]} {
               if {[catch $script err errdat]} {
                 puts stderr "[self] MIXIN ERROR POPPING $class:\n[dict get $errdat -errorinfo]"
@@ -1744,6 +1824,8 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
           }
         }
         ::oo::objdefine [self] mixin {*}$args
+        set clayorder {}
+        my clay ensemble_build
         ###
         # Build a compsite map of all ensembles defined by the object's current
         # class as well as all of the classes being mixed in
@@ -1751,7 +1833,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
         my InitializePublic
         foreach class $newmixin {
           if {$class ni $prior} {
-            set script [$class clay search mixin/ map-script]
+            set script [::clay::Info::search $class mixin/ map-script]
             if {[string length $script]} {
               if {[catch $script err errdat]} {
                 puts stderr "[self] MIXIN ERROR PUSHING $class:\n[dict get $errdat -errorinfo]"
@@ -1760,7 +1842,7 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
           }
         }
         foreach class $newmixin {
-          set script [$class clay search mixin/ react-script]
+          set script [::clay::Info::search $class mixin/ react-script]
           if {[string length $script]} {
             if {[catch $script err errdat]} {
               puts stderr "[self] MIXIN ERROR PEEKING $class:\n[dict get $errdat -errorinfo]"
@@ -1789,13 +1871,14 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
           }
           my clay mixin {*}[lreverse $classlist]
         }
+        return [dict get $clay .mixin]
       }
       provenance {
         if {[dict exists $clay {*}$args]} {
           return self
         }
         foreach class $clayorder {
-          if {[$class clay exists {*}$args]} {
+          if {[::clay::Info::exists $class {*}$args]} {
             return $class
           }
         }
@@ -1852,13 +1935,14 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
       return
     }
     set claycache {}
-    set clayorder [::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
     if {![info exists clay]} {
       set clay {}
     }
     if {![info exists config]} {
       set config {}
     }
+    set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
+
     dict for {var value} [my clay get variable] {
       if { $var in {. clay} } continue
       set var [string trim $var :/]
@@ -1930,38 +2014,148 @@ proc ::clay::ensemble_methodbody {ensemble einfo} {
     }
   }
 }
-::clay::object clay branch array
-::clay::object clay branch mixin
-::clay::object clay branch option
-::clay::object clay branch dict clay
-::clay::object clay set variable DestroyEvent 0
+::clay::Info::branch ::clay::object array
+::clay::Info::branch ::clay::object mixin
+::clay::Info::branch ::clay::object option
+::clay::Info::branch ::clay::object dict clay
+::clay::Info::Set ::clay::object variable DestroyEvent 0
 
 ###
 # END: object.tcl
 ###
 ###
-# START: event.tcl
+# START: coroutine.tcl
 ###
-if {[info commands ::cron::object_destroy] eq {}} {
-  # Provide a noop if we aren't running with the cron scheduler
-  namespace eval ::cron {}
-  proc ::cron::object_destroy args {}
-}
-::namespace eval ::clay::event {
-}
-proc ::clay::cleanup {} {
-  if {![info exists ::clay::idle_destroy]} return
-  foreach obj $::clay::idle_destroy {
-    if {[info commands $obj] ne {}} {
-      catch {$obj destroy}
+proc ::clay::define::Coroutine {name corobody} {
+  set class [current_class]
+  ::clay::define::Ensemble ${name}::_preamble {} [string map [list %coroname% $name %ensemble% [string totitle $name]] {
+    my variable coro_queue coro_lock
+    set coro %coroname%
+    set ensemble %ensemble%
+    set coroname [info object namespace [self]]::%coroname%
+  }]
+  ::clay::define::Ensemble ${name}::coroutine {} {
+    return $coroutine
+  }
+  ::clay::define::Ensemble ${name}::restart {} {
+    # Don't allow a coroutine to kill itself
+    if {[info coroutine] eq $coroname} return
+    if {[info commands $coroname] ne {}} {
+      rename $coroname {}
+    }
+    set coro_lock($coroname) 0
+    ::coroutine $coroname {*}[namespace code [list my $coro main]]
+    ::cron::object_coroutine [self] $coroname
+  }
+  ::clay::define::Ensemble ${name}::kill {} {
+    # Don't allow a coroutine to kill itself
+    if {[info coroutine] eq $coroname} return
+    if {[info commands $coroname] ne {}} {
+      rename $coroname {}
     }
   }
+
+  ::clay::define::Ensemble ${name}::main {} $corobody
+
+  ::clay::define::Ensemble ${name}::clear {} {
+    set coro_queue($coroname) {}
+  }
+  ::clay::define::Ensemble ${name}::next {eventvar} {
+    upvar 1 [lindex $args 0] event
+    if {![info exists coro_queue($coroname)]} {
+      return 1
+    }
+    if {[llength $coro_queue($coroname)] == 0} {
+      return 1
+    }
+    set event [lindex $coro_queue($coroname) 0]
+    set coro_queue($coroname) [lrange $coro_queue($coroname) 1 end]
+    return 0
+  }
+
+  ::clay::define::Ensemble ${name}::peek {eventvar} {
+    upvar 1 [lindex $args 0] event
+    if {![info exists coro_queue($coroname)]} {
+      return 1
+    }
+    if {[llength $coro_queue($coroname)] == 0} {
+      return 1
+    }
+    set event [lindex $coro_queue($coroname) 0]
+    return 0
+  }
+
+  ::clay::define::Ensemble ${name}::running {} {
+    if {[info commands $coroname] eq {}} {
+      return 0
+    }
+    if {[::cron::task exists $coroname]} {
+      set info [::cron::task info $coroname]
+      if {[dict exists $info running]} {
+        return [dict get $info running]
+      }
+    }
+    return 0
+  }
+
+  ::clay::define::Ensemble ${name}::send args {
+    lappend coro_queue($coroname) $args
+    if {[info coroutine] eq $coroname} {
+      return
+    }
+    if {[info commands $coroname] eq {}} {
+      ::coroutine $coroname {*}[namespace code [list my $coro main]]
+      ::cron::object_coroutine [self] $coroname
+    }
+    if {[info coroutine] eq {}} {
+      ::cron::do_one_event $coroname
+    } else {
+      yield
+    }
+  }
+  ::clay::define::Ensemble ${name}::default args {my ${ensemble}_send $method {*}$args}
+
+}
+
+###
+# END: coroutine.tcl
+###
+###
+# START: event.tcl
+###
+proc ::clay::cleanup {} {
+  set count 0
+  if {![info exists ::clay::idle_destroy]} return
+  set objlist $::clay::idle_destroy
   set ::clay::idle_destroy {}
+  foreach obj $objlist {
+    if {![catch {$obj destroy}]} {
+      incr count
+    }
+    set dat [array get ::clay::processTable]
+    foreach {process info} $dat {
+      if {[dict exists $info object] && [dict get $info object] eq $obj} {
+        unset -nocomplain ::clay::processTable($process)
+      }
+    }
+  }
+  return $count
 }
 proc ::clay::object_create {objname {class {}}} {
   #if {$::clay::trace>0} {
   #  puts [list $objname CREATE]
   #}
+}
+proc ::clay::object_coroutine {objname coroutine {info {}}} {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::object_coroutine $objname $coroutine $info]
+  }
+  ::clay::event::task set $coroutine \
+    {*}$info \
+    object $objname \
+    coroutine $coroutine
+
+  return $coroutine
 }
 proc ::clay::object_rename {object newname} {
   if {$::clay::trace>0} {
@@ -1976,25 +2170,182 @@ proc ::clay::object_destroy args {
     if {$::clay::trace>0} {
       puts [list $objname DESTROY]
     }
-    ::cron::object_destroy $objname
+    ::clay::event::object_destroy $objname
     if {$objname in $::clay::idle_destroy} continue
     lappend ::clay::idle_destroy $objname
   }
+
 }
-proc ::clay::event::cancel {self {task *}} {
+proc ::clay::event::at args {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::at $args]
+  }
+  switch [llength $args] {
+    2 {
+      variable processuid
+      set process event#[incr processuid]
+      lassign $args timecode command
+    }
+    3 {
+      lassign $args process timecode command
+    }
+    default {
+      error "Usage: ?process? timecode command"
+    }
+  }
+  variable processTable
+  if {[string is integer -strict $timecode]} {
+    set scheduled [expr {$timecode*1000}]
+  } else {
+    set scheduled [expr {[clock scan $timecode]*1000}]
+  }
+  ::clay::event::task set $process \
+    frequency -1 \
+    command $command \
+    scheduled $scheduled \
+    coroutine {}
+
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::task info $process - > [::clay::event::task info $process]]
+  }
+  ::clay::event::wake NEW
+  return $process
+}
+proc ::clay::event::cancel {process {task *}} {
   variable timer_event
   variable timer_script
-
-  foreach {id event} [array get timer_event $self:$task] {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::cancel $process]
+  }
+  ::clay::event::task delete $process
+  foreach {id event} [array get timer_event $process:$task] {
     ::after cancel $event
     set timer_event($id) {}
     set timer_script($id) {}
   }
 }
+proc ::clay::event::Clock {method args} {
+  switch $method {
+    delay {
+      set offset 0
+      set delay  0
+      switch [llength $args] {
+        1 {
+          set delay [lindex $args 0]
+        }
+        2 {
+          lassign $args delay offset
+        }
+        default {
+          error "Usage: Clock sleep sec ?msec?"
+        }
+      }
+      set now [current_time]
+      set pending [expr {$delay+$now}]
+      set then [expr {$pending-($pending%1000)}]
+      return [expr {$then-$now+$offset}]
+    }
+    sleep {
+      set sec 1
+      set offset 0
+      switch [llength $args] {
+        1 {
+          set sec [lindex $args 0]
+        }
+        2 {
+          lassign $args sec offset
+        }
+        default {
+          error "Usage: Clock sleep sec ?msec?"
+        }
+      }
+      set now [current_time]
+      set delay [Clock delay [expr {$sec*1000}] $offset]
+      ::clay::event::sleep $delay
+    }
+    set {
+      ::clay::dynamic_arguments ::clay::event::Clock set newtime $args
+      variable time
+      for {} {$time < $newtime} {incr time 100} {
+        uplevel #0 {::clay::event::do_one_event CLOCK_ADVANCE}
+      }
+      set time $newtime
+      uplevel #0 {::clay::event::do_one_event CLOCK_ADVANCE}
+    }
+    step {
+      ::clay::dynamic_arguments ::clay::event::Clock step timecode $args
+      return [expr {$timecode-($timecode%1000)}]
+    }
+    default {
+      error "Valid methods: delay set sleep step"
+    }
+  }
+}
+proc ::clay::event::current_time {} {
+  if {$::clay::event::time < 0} {
+    return [::clock milliseconds]
+  }
+  return $::clay::event::time
+}
+proc ::clay::event::do_one_event {{who ???}} {
+  if {$::clay::event::trace} {
+    puts "::clay::event::do_one_event $who"
+  }
+  after cancel $::clay::event::next_event
+  set now [current_time]
+  set ::clay::event::busy 1
+  while {$::clay::event::busy} {
+    if {[info command ::clay::event::COROUTINE] eq {}} {
+      ::coroutine ::clay::event::COROUTINE ::clay::event::runTasksCoro
+    }
+    set ::clay::event_delay [::clay::event::COROUTINE]
+    if {$::clay::event_delay==0} {
+      if {[incr loops]>10} {
+        if {$::clay::event::trace} {
+          puts "Breaking out of 10 recursive loops"
+        }
+        set ::clay::event::wake_time 1000
+        break
+      }
+      set ::clay::event::wake_time 0
+      incr ::clay::event::loops(active)
+    } else {
+      set ::clay::event::busy 0
+      incr ::clay::event::loops(idle)
+    }
+  }
+  ###
+  # Try to get the event to fire off on the border of the
+  # nearest second
+  ###
+  if {$clay::event_delay < 10} {
+    set clay::event_delay 250
+  }
+  set ctime [current_time]
+  set next [expr {$ctime+$clay::event_delay}]
+  set ::clay::event::wake_time [expr {$next/1000}]
+  if {$::clay::event::trace} {
+    puts [list EVENT LOOP WILL WAKE IN $clay::event_delay ms next: [::clock format $::clay::event::wake_time -format "%H:%M:%S"] active: $::clay::event::loops(active) idle: $::clay::event::loops(idle) woken_by: $who]
+  }
+  set ::clay::event::next_event [after $clay::event_delay {::clay::event::do_one_event TIMER}]
+}
+proc ::clay::event::every {process frequency command} {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::every $process $frequency $command]
+  }
+  variable processTable
+  set mnow [::clay::event::Clock step [current_time]]
+  set frequency [expr {$frequency*1000}]
+  ::::clay::event::task set $process \
+    frequency $frequency \
+    command $command \
+    scheduled [expr {$mnow + $frequency}]
+  ::clay::event::wake NEW
+}
 proc ::clay::event::generate {self event args} {
   set wholist [Notification_list $self $event]
   if {$wholist eq {}} return
-  set dictargs [::oo::meta::args_to_options {*}$args]
+  set dictargs [::clay::args_to_options {*}$args]
   set info $dictargs
   set strict 0
   set debug 0
@@ -2007,6 +2358,56 @@ proc ::clay::event::generate {self event args} {
   foreach who $wholist {
     catch {::clay::event::notify $who $self $event $info}
   }
+}
+proc ::clay::event::idle args {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::idle $args]
+  }
+  switch [llength $args] {
+    2 {
+      variable processuid
+      set process event#[incr processuid]
+      lassign $args command
+    }
+    3 {
+      lassign $args process command
+    }
+    default {
+      error "Usage: ?process? timecode command"
+    }
+  }
+  ::clay::event::task set $process \
+    scheduled 0 \
+    frequency 0 \
+    command $command
+  ::clay::event::wake NEW
+  return $process
+}
+proc ::clay::event::in args {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::in $args]
+  }
+  switch [llength $args] {
+    2 {
+      variable processuid
+      set process event#[incr processuid]
+      lassign $args timecode command
+    }
+    3 {
+      lassign $args process timecode command
+    }
+    default {
+      error "Usage: ?process? timecode command"
+    }
+  }
+  set now [Clock step [current_time]]
+  set scheduled [expr {$timecode*1000+$now}]
+  ::clay::event::task set $process \
+    frequency -1 \
+    command $command \
+    scheduled $scheduled
+  ::clay::event::wake NEW
+  return $process
 }
 proc ::clay::event::nextid {} {
   return "event#[format %0.8x [incr ::clay::event_count]]"
@@ -2041,6 +2442,13 @@ proc ::clay::event::notify {rcpt sender event eventinfo} {
   }
   $rcpt notify $event $sender $eventinfo
 }
+proc ::clay::event::once_in_a_while body {
+  set script {set _eventid_ $::clay::event::current_event}
+  append script $body
+  # Add a safety to allow this while to only execute once per call
+  append script {if {$_eventid_==$::clay::event::current_event} yield}
+  uplevel 1 [list while 1 $body]
+}
 proc ::clay::event::process {self handle script} {
   variable timer_event
   variable timer_script
@@ -2054,6 +2462,253 @@ proc ::clay::event::process {self handle script} {
 ERR: $result
 [dict get $errdat -errorinfo]
 ***"
+  }
+}
+proc ::clay::event::run process {
+  variable processTable
+  set mnow [::clay::event::Clock step [current_time]]
+  if {[dict exists processTable($process) scheduled] && [dict exists processTable($process) scheduled]>0} {
+    dict set processTable($process) scheduled [expr {$mnow-1000}]
+  } else {
+    dict set processTable($process) lastrun 0
+  }
+  ::clay::event::wake PROCESS
+}
+proc ::clay::event::task {command args} {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::task $command $args]
+  }
+  variable processTable
+  switch $command {
+    TEMPLATE {
+      return [list object {} lastevent 0 lastrun 0 err 0 result {} \
+        running 0 coroutine {} scheduled 0 frequency 0 command {}]
+    }
+    delete {
+      unset -nocomplain ::clay::event::processTable([lindex $args 0])
+    }
+    exists {
+      return [::info exists ::clay::event::processTable([lindex $args 0])]
+    }
+    info {
+      set process [lindex $args 0]
+      if {![::info exists ::clay::event::processTable($process)]} {
+        error "Process $process does not exist"
+      }
+      return $::clay::event::processTable($process)
+    }
+    frequency {
+      set process [lindex $args 0]
+      set time [lindex $args 1]
+      if {![info exists ::clay::event::processTable($process)]} return
+      dict with ::clay::event::processTable($process) {
+        set now [clock_step [current_time]]
+        set frequency [expr {0+$time}]
+        if {$scheduled>($now+$time)} {
+          dict set ::clay::event::processTable($process) scheduled [expr {$now+$time}]
+        }
+      }
+    }
+    sleep {
+      set process [lindex $args 0]
+      set time [lindex $args 1]
+      if {![info exists ::clay::event::processTable($process)]} return
+      dict with ::clay::event::processTable($process) {
+        set now [clock_step [current_time]]
+        set frequency 0
+        set scheduled [expr {$now+$time}]
+      }
+    }
+    create -
+    set {
+      set process [lindex $args 0]
+      if {![::info exists ::clay::event::processTable($process)]} {
+        set ::clay::event::processTable($process) [task TEMPLATE]
+      }
+      if {[llength $args]==2} {
+        foreach {field value} [lindex $args 1] {
+          dict set ::clay::event::processTable($process) $field $value
+        }
+      } else {
+        foreach {field value} [lrange $args 1 end] {
+          dict set ::clay::event::processTable($process) $field $value
+        }
+      }
+    }
+  }
+}
+proc ::clay::event::runTasksCoro {} {
+  ###
+  # Do this forever
+  ###
+  variable processTable
+  variable processing
+  variable all_coroutines
+  variable coroutine_object
+  variable coroutine_busy
+  variable nextevent
+  variable current_event
+
+  while 1 {
+    incr current_event
+    set lastevent 0
+    set now [current_time]
+    # Wake me up in 5 minute intervals, just out of principle
+    set nextevent [expr {$now-($now % 300000) + 300000}]
+    set next_idle_event [expr {$now+250}]
+    if {$::clay::event::trace > 1} {
+      puts [list clay::event TASK RUNNER nextevent $nextevent]
+    }
+    ###
+    # Determine what tasks to run this timestep
+    ###
+    set tasks {}
+    set cancellist {}
+    set nexttask {}
+
+    foreach {process} [lsort -dictionary [array names processTable]] {
+      dict with processTable($process) {
+        if {$::clay::event::trace > 1} {
+          puts [list clay::event TASK RUNNER process $process frequency: $frequency scheduled: $scheduled]
+        }
+        if {$scheduled==0 && $frequency==0} {
+          set lastrun $now
+          set lastevent $now
+          lappend tasks $process
+        } else {
+          if { $scheduled <= $now } {
+            lappend tasks $process
+            if { $frequency < 0 } {
+              lappend cancellist $process
+            } elseif {$frequency==0} {
+              set scheduled 0
+              if {$::clay::event::trace > 1} {
+                puts [list clay::event TASK RUNNER process $process demoted to idle]
+              }
+            } else {
+              set scheduled [::clay::event::Clock step [expr {$frequency+$lastrun}]]
+              if { $scheduled <= $now } {
+                set scheduled [::clay::event::Clock step [expr {$frequency+$now}]]
+              }
+              if {$::clay::event::trace > 1} {
+                puts [list clay::event TASK RUNNER process $process rescheduled to $scheduled]
+              }
+            }
+            set lastrun $now
+          }
+          set lastevent $now
+        }
+      }
+    }
+    foreach task $tasks {
+      dict set processTable($task) lastrun $now
+      if {[dict exists processTable($task) foreground] && [dict set processTable($task) foreground]} continue
+      if {[dict exists processTable($task) running] && [dict set processTable($task) running]} continue
+      if {$::clay::event::trace > 2} {
+        puts [list RUNNING $task [task info $task]]
+      }
+      set coro [dict getnull $processTable($task) coroutine]
+      dict set processTable($task) running 1
+      set command [dict getnull $processTable($task) command]
+      if {$command eq {} && $coro eq {}} {
+        # Task has nothing to do. Slot it for destruction
+        lappend cancellist $task
+      } elseif {$coro ne {}} {
+        if {[info command $coro] eq {}} {
+          set object [dict get $processTable($task) object]
+          # Trigger coroutine again if a command was given
+          # If this coroutine is associated with an object, ensure
+          # the object still exists before invoking its method
+          if {$command eq {} || ($object ne {} && [info command $object] eq {})} {
+            lappend cancellist $task
+            dict set processTable($task) running 0
+            continue
+          }
+          if {$::clay::event::trace} {
+            puts [list RESTARTING $task - coroutine $coro - with $command]
+          }
+          ::coroutine $coro {*}$command
+        }
+        try $coro on return {} {
+          # Terminate the coroutine
+          lappend cancellist $task
+        } on break {} {
+          # Terminate the coroutine
+          lappend cancellist $task
+        } on error {errtxt errdat} {
+          # Coroutine encountered an error
+          lappend cancellist $task
+          puts "ERROR $coro"
+          set errorinfo [dict get $errdat -errorinfo]
+          if {[info exists coroutine_object($coro)] && $coroutine_object($coro) ne {}} {
+            catch {
+            puts "OBJECT: $coroutine_object($coro)"
+            puts "CLASS: [info object class $coroutine_object($coro)]"
+            }
+          }
+          puts "$errtxt"
+          puts ***
+          puts $errorinfo
+        } on continue {result opts} {
+          # Ignore continue
+          if { $result eq "done" } {
+            lappend cancellist $task
+          }
+        } on ok {result opts} {
+          if { $result eq "done" } {
+            lappend cancellist $task
+          }
+        }
+      } else {
+        dict with processTable($task) {
+          set err [catch {uplevel #0 $command} result errdat]
+          if $err {
+            puts "clay::event TASK FAILURE:"
+            puts "PROCESS: $task"
+            puts $result
+            puts ***
+            puts [dict get $errdat -errorinfo]
+          }
+        }
+        yield 0
+      }
+      dict set processTable($task) running 0
+    }
+    foreach {task} $cancellist {
+      unset -nocomplain processTable($task)
+    }
+    foreach {process} [lsort -dictionary [array names processTable]] {
+      set scheduled 0
+      set frequency 0
+      dict with processTable($process) {
+        if {$scheduled==0 && $frequency==0} {
+          if {$next_idle_event < $nextevent} {
+            set nexttask $task
+            set nextevent $next_idle_event
+          }
+        } elseif {$scheduled < $nextevent} {
+          set nexttask $process
+          set nextevent $scheduled
+        }
+        set lastevent $now
+      }
+    }
+    foreach {eventid msec} [array get ::clay::event::coro_sleep] {
+      if {$msec < 0} continue
+      if {$msec<$nextevent} {
+        set nexttask "CORO $eventid"
+        set nextevent $scheduled
+      }
+    }
+    set delay [expr {$nextevent-$now}]
+    if {$delay <= 0} {
+      yield 0
+    } else {
+      if {$::clay::event::trace > 1} {
+        puts "NEXT EVENT $delay - NEXT TASK $nexttask"
+      }
+      yield $delay
+    }
   }
 }
 proc ::clay::event::schedule {self handle interval script} {
@@ -2070,6 +2725,61 @@ proc ::clay::event::schedule {self handle interval script} {
   }
   set timer_script($self:$handle) $script
   set timer_event($self:$handle) [::after $interval [list ::clay::event::process $self $handle $script]]
+}
+proc ::clay::event::sleep ms {
+  if {$::clay::event::trace > 1} {
+    puts [list ::clay::event::sleep $ms [info coroutine]]
+  }
+
+  set coro [info coroutine]
+  # When the clock is being externally
+  # controlled, advance the clock when
+  # a sleep is called
+  variable time
+  if {$time >= 0 && $coro eq {}} {
+    ::clay::event::Clock set [expr {$time+$ms}]
+    return
+  }
+  if {$coro ne {}} {
+    set mnow [current_time]
+    set start $mnow
+    set end [expr {$start+$ms}]
+    set eventid $coro
+    if {$::clay::event::trace} {
+      puts "::clay::event::sleep $ms $coro"
+    }
+    # Mark as running
+    task set $eventid scheduled $end coroutine $coro running 1
+    ::clay::event::wake WAKE_IN_CORO
+    yield 2
+    while {$end >= $mnow} {
+      if {$::clay::event::trace} {
+        puts "::clay::event::sleep $ms $coro (loop)"
+      }
+      set mnow [current_time]
+      yield 2
+    }
+    # Mark as not running to resume idle computation
+    task set $eventid running 0
+    if {$::clay::event::trace} {
+      puts "/::clay::event::sleep $ms $coro"
+    }
+  } else {
+    set eventid [incr ::clay::event::eventcount]
+    set var ::clay::event::event_#$eventid
+    set $var 0
+    if {$::clay::event::trace} {
+      puts "::clay::event::sleep $ms $eventid waiting for $var"
+      ::after $ms "set $var 1 ; puts \"::clay::event::sleep - $eventid - FIRED\""
+    } else {
+      ::after $ms "set $var 1"
+    }
+    ::vwait $var
+    if {$::clay::event::trace} {
+      puts "/::clay::event::sleep $ms $eventid"
+    }
+    unset $var
+  }
 }
 proc ::clay::event::subscribe {self who event} {
   upvar #0 ::clay::object_subscribe($self) subscriptions
@@ -2130,9 +2840,246 @@ proc ::clay::event::unsubscribe {self args} {
     }
   }
 }
+proc ::clay::event::wake {{who ???}} {
+  ##
+  # Only triggered by clay::event jobs kicking off other clay::event jobs within
+  # the script body
+  ##
+  if {$::clay::event::trace} {
+    puts "::clay::event::wake $who"
+  }
+  if {$::clay::event::busy} {
+    return
+  }
+  after cancel $::clay::event::next_event
+  set ::clay::event::next_event [after idle [list ::clay::event::do_one_event $who]]
+}
+proc ::clay::event::main {} {
+  # Never launch from a coroutine
+  if {[info coroutine] ne {}} {
+    return
+  }
+  set ::clay::event::forever 1
+  while {$::clay::event::forever} {
+    ::after 120000 {set ::clay::event::forever 1}
+    # Call an update just to give the rest of the event loop a chance
+    incr ::clay::event::loops(main)
+    ::after cancel $::clay::event::next_event
+    set ::clay::event::next_event [::after idle {::clay::event::wake MAIN}]
+    set ::clay::event::forever 1
+    set ::clay::event::busy 0
+    ::vwait ::clay::event::forever
+    if {$::clay::event::trace} {
+      puts "MAIN LOOP CYCLE $::clay::event::loops(main)"
+    }
+  }
+}
+namespace eval ::clay::event {
+  variable lastcall 0
+  variable processTable
+  variable busy 0
+  variable next_event {}
+  variable trace 0
+  variable current_event
+  variable time -1
+  if {![info exists current_event]} {
+    set current_event 0
+  }
+  if {![info exists ::clay::event::loops]} {
+    array set ::clay::event::loops {
+      active 0
+      main 0
+      idle 0
+      wake 0
+    }
+  }
+}
 
 ###
 # END: event.tcl
+###
+###
+# START: option.tcl
+###
+clay::define ::clay::object {
+  method config {method args} {
+    tailcall my Config_${method} {*}$args
+  }
+  method Config_add {field args} {
+    my variable config
+    set value [dict getnull $config $field]
+    foreach item $args {
+      if {$item ni $value} {
+        lappend value $item
+      }
+    }
+    dict set config $field $value
+  }
+  method Config_Default field {
+    set info [my clay get option]
+    set getcmd [dict getnull $info default-command]
+    if {$getcmd ne {}} {
+      return [{*}[string map [list %field% $field %self% [namespace which my]] $getcmd]]
+    } else {
+      return [dict getnull $info default]
+    }
+  }
+  method Config_dump {} {
+    my variable config
+    return $config
+  }
+  method Config_exists field {
+    my variable config
+    return [dict exists $config $field]
+  }
+  method Config_get {field args} {
+    my variable config option_canonical option_getcmd css
+    set field [string trimleft $field -]
+    if {[info exists option_canonical($field)]} {
+      set field $option_canonical($field)
+    }
+    if {[info exists option_getcmd($field)]} {
+      return [eval $option_getcmd($field)]
+    }
+    if {[dict exists $config $field]} {
+      return [dict get $config $field]
+    }
+    if {[llength $args]} {
+      return [lindex $args 0]
+    }
+    return [my clay get option $field default]
+  }
+  method Config_id args {
+    my variable config
+    if {[llength $args]} {
+      my Config_set id [lindex $args 0]
+      my Config_label [lindex $args 0]
+    }
+    if {![dict exists $config id] || [dict get $config id] eq {}} {
+      dict set config id [::clay::uuid::short]
+    }
+    return [dict get $config id]
+  }
+  method Config_initialize args {
+    set mixinmap {}
+    dict for {opt optinfo} [my clay get option] {
+      if {[dict getnull $optinfo class] != "mixin"} continue
+      dict set mixinmap $opt [my Config_Mixin $opt [dict get $optinfo default]]
+    }
+
+    if {[dict size $mixinmap]} {
+      my clay mixinmap {*}$mixinmap
+    }
+  }
+  method Config_label args {
+    my variable config
+    if {[llength $args]} {
+      set flags [dict getnull $config label]
+      lappend flags {*}$args
+      dict set config label [lsort -dictionary -unique $flags]
+    }
+    return [dict getnull $config label]
+  }
+  method Config_merge dictargs {
+    my variable config option_canonical
+    set rawlist $dictargs
+    set dictargs {}
+    set mixinmap {}
+    foreach {field val} $rawlist {
+      set field [string trim $field -:/]
+      if {[info exists option_canonical($field)]} {
+        set field $option_canonical($field)
+      }
+      if {$field eq "mixinmap"} {
+        my clay mixinmap {*}$val
+      } elseif {$field eq "delegate"} {
+        my clay delegate {*}$val
+      } else {
+        dict set dictargs $field $val
+      }
+    }
+    foreach {field val} $dictargs {
+      if {[my clay get option $field class] eq "mixin"} {
+        my clay mixinmap $field [my Config_Mixin $field $val]
+      }
+    }
+    #if {[dict size $mixinmap]} {
+    #  my clay mixinmap {*}$mixinmap
+    #}
+    ###
+    # Validate all inputs
+    ###
+    foreach {field val} $dictargs {
+      set script [my clay get option $field validate-command]
+      if {$script ne {}} {
+        dict set dictargs $field [eval [string map [list %field% [list $field] %value% [list $val] %self% [namespace which my]] $script]]
+      }
+    }
+    ###
+    # Apply all inputs with special rules
+    ###
+    foreach {field val} $dictargs {
+      set script [my clay get option $field set-command]
+      dict set config $field $val
+      if {$script ne {}} {
+        {*}[string map [list %field% [list $field] %value% [list $val] %self% [namespace which my]] $script]
+      }
+    }
+    return $dictargs
+  }
+  method Config_Mixin {field value} {
+    set pattern [my clay get option $field pattern]
+    set default [my clay get option $field default]
+    if {$value eq {}} {
+      return "${pattern}.${default}"
+    }
+    if {[string index $value 0] eq ":" && [info commands $value] ne {}} {
+      return $value
+    }
+    foreach trial {
+      {${pattern}.$value}
+      {${pattern}::$value}
+      {${pattern}::${field}.$value}
+      {${pattern}::${field}.${default}.$value}
+      {::clay::tk::${field}.$value}
+      {::clay::tk::$value}
+    } {
+      set str [subst $trial]
+      if {[info commands $str] ne {}} {
+        return $str
+      }
+    }
+    return "${pattern}.${default}"
+  }
+  method Config_remove {field args} {
+    my variable config
+    if {![dict exists $config field]} return
+    set olist [dict get $config $field]
+    set nlist {}
+    foreach arg $olist {
+      if {$arg in $args} continue
+      lappend nlist $arg
+    }
+    dict set config $field $nlist
+    return $nlist
+  }
+  method Config_set args {
+    set dictargs [::clay::args_to_options {*}$args]
+    set dat [my Config_merge $dictargs]
+    my Config_triggers $dat
+  }
+  method Config_triggers dictargs {
+    foreach {field val} $dictargs {
+      set script [my clay get option $field post-command]
+      if {$script ne {}} {
+        {*}[string map [list %field% [list $field] %value% [list $val] %self% [namespace which my]] $script]
+      }
+    }
+  }
+}
+
+###
+# END: option.tcl
 ###
 ###
 # START: singleton.tcl
@@ -2141,6 +3088,7 @@ proc ::clay::singleton {name script} {
   if {[info commands $name] eq {}} {
     ::clay::object create $name
   }
+  $name clay set .cascade/ singleton/ $name
   oo::objdefine $name {
 method SingletonProcs {} {
 proc class class {
@@ -2151,23 +3099,50 @@ proc clay args {
   my clay {*}$args
 }
 proc Ensemble {rawmethod args} {
-  if {[llength $args]==2} {
-    lassign $args argspec body
-    set argstyle tcl
-  } elseif {[llength $args]==3} {
-    lassign $args argstyle argspec body
-  } else {
-    error "Usage: Ensemble name ?argstyle? argspec body"
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
+  switch [llength $args] {
+    0 {
+      error "Need at least a body"
+    }
+    1 {
+      # Only a body
+      set tclargs args
+      set body [lindex $args 0]
+    }
+    2 {
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
+    }
+    default {
+      error "Usage: Ensemble name ?arglist? ?argstyle argspec? body"
+    }
   }
   set class [uplevel 1 self]
   #if {$::clay::trace>2} {
   #  puts [list $class Ensemble $rawmethod $argspec $body]
   #}
-  set mlist [split $rawmethod "::"]
-  set ensemble [string trim [lindex $mlist 0] :/]
-  set method   [string trim [lindex $mlist 2] :/]
+  if {[string first : $rawmethod] > 0} {
+    set mlist [split $rawmethod "::"]
+    set ensemble [string trim [lindex $mlist 0] :/]
+    set method   [string trim [lindex $mlist 2] :/]
+  } else {
+    set ensemble {}
+    set method {}
+    lassign $rawmethod ensemble methodlist
+    set method [lindex $methodlist 0]
+    if {[llength $methodlist] > 1} {
+      ::clay::Info $class set method_ensemble $ensemble $method aliases: [lrange $methodlist 1 end]
+    }
+  }
   if {[string index $method 0] eq "_"} {
-    $class clay set method_ensemble $ensemble $method $body
+    ::clay::Info $class set method_ensemble $ensemble $method $body
     return
   }
   set realmethod  [string totitle $ensemble]_${method}
@@ -2175,27 +3150,27 @@ proc Ensemble {rawmethod args} {
   if {$argstyle eq "dictargs"} {
     append realbody "::dictargs::parse \{$argspec\} \$args" \n
   }
-  if {[$class clay exists method_ensemble $ensemble _preamble]} {
-    append realbody [$class clay get method_ensemble $ensemble _preamble] \n
+  if {[::clay::Info $class exists method_ensemble $ensemble _preamble]} {
+    append realbody [::clay::Info $class get method_ensemble $ensemble _preamble] \n
   }
   append realbody $body
   if {$method eq "default"} {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::objdefine $class method $realmethod [list method [list args $argspec]] $realbody
+      oo::objdefine $class method $realmethod [list method {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::objdefine $class method $realmethod [list method {*}$argspec] $realbody
+      oo::objdefine $class method $realmethod [list method {*}$tclargs] $realbody
     }
   } else {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::objdefine $class method $realmethod [list [list args $argspec]] $realbody
+      oo::objdefine $class method $realmethod [list {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::objdefine $class method $realmethod $argspec $realbody
+      oo::objdefine $class method $realmethod $tclargs $realbody
     }
   }
   if {$::clay::trace>2} {
-    puts [list $class clay set method_ensemble/ $ensemble [string trim $method :/]  ...]
+    puts [list ::clay::Info $class set method_ensemble/ $ensemble [string trim $method :/]  ...]
   }
 }
 proc method args {
@@ -2216,6 +3191,190 @@ method script script {
 
 ###
 # END: singleton.tcl
+###
+###
+# START: yggdrasil.tcl
+###
+clay::define ::clay::yggdrasil {
+  Dict css  {}
+  clay branch css
+  Dict links {}
+  Ensemble child::_preamble {} {
+    my variable links
+    if {![info exists links]} {
+      set links {}
+    }
+    if {![dict exists $links child]} {
+      set children {}
+    } else {
+      set children [dict get $links child]
+    }
+  }
+  Ensemble child::add {object} {
+    if {$object ni $children} {
+      lappend children $object
+    }
+    dict for {type obj} [my child delegate] {
+      $object link add $type $obj
+    }
+    dict set links child $children
+    return $object
+  }
+  Ensemble child::clear_all {} {
+    foreach child $children {
+      catch {
+        $child child clear_all
+        $child clay refcount_decr
+      }
+    }
+    dict set links child {}
+    set children {}
+  }
+  Ensemble child::count {} {
+    return [llength $children]
+  }
+  Ensemble child::config {} {
+    return {}
+  }
+  Ensemble child::delegate {} {
+    return [list parent [self]]
+  }
+  Ensemble child::remove {args} {
+    set newlist {}
+    foreach item $children {
+      if {$item in $args} continue
+      if {[info commands $item] eq {}} continue
+      lappend newlist $item
+    }
+    dict set links child $newlist
+  }
+  Ensemble child::index {childidx args} {
+    set rowobj [lindex $children $childidx]
+    if {[llength $args] == 0} {
+      return $rowobj
+    }
+    return [$rowobj child index {*}$args]
+  }
+  Ensemble child::last {} {
+    return [lindex $children end]
+  }
+  Ensemble child::list {} {
+    return $children
+  }
+  Ensemble css::class args {
+    if {[llength $args]} {
+      my Config_set class [lindex $args 0]
+    }
+    return [my Config_get class]
+  }
+  Ensemble css::dump {} {
+    my variable css
+    if {![info exists css]}  {
+      return {}
+    }
+    return $css
+  }
+  Ensemble css::exists field {
+    my variable css
+    return [dict exists $css $field]
+  }
+  Ensemble css::get field {
+    my variable css
+    if {[dict exists $css $field]} {
+      return [dict get $css $field]
+    }
+    return [my clay get css $field]
+  }
+  Ensemble css::set args {
+    my variable css
+    dict for {f v} $args {
+      dict set css $f $v
+    }
+  }
+  method eval args {
+    eval {*}$args
+  }
+  Ensemble link::_preamble {} {
+    my variable links
+    if {![info exists links]} {
+      set links {}
+    }
+  }
+  Ensemble link::add {linktype object} {
+    if {[dict exists links $linktype] && $object in [dict get $links $linktype]} {
+      return
+    }
+    if {![dict exists $links $linktype]} {
+      set olist {}
+    } else {
+      set olist [dict get $links $linktype]
+    }
+    if {$object ni $olist} {
+      lappend olist $object
+      dict set links $linktype $olist
+    }
+  }
+  Ensemble link::dump {} {
+    return $links
+  }
+  Ensemble link::object_type  {} {
+    return {}
+  }
+  Ensemble link::list {{linktype *}} {
+    if {$linktype eq "*"} {
+      return $links
+    }
+    if {![dict exists $links $linktype]} {
+      return {}
+    }
+    return [dict get $links $linktype]
+  }
+  Ensemble link::object args {
+    foreach obj $args {
+      foreach linktype [$obj link object_type] {
+        my Link_add $linktype $obj
+      }
+    }
+  }
+  Ensemble link::remove {object {linktype *}} {
+    dict for {ltype elements} $old {
+      if {![string match $linktype $ltype] || $object ni $elements} {
+        continue
+      }
+      set nlist {}
+      foreach e $elements {
+        if { $object ne $e } { lappend nlist $e }
+      }
+      dict set links $ltype $nlist
+    }
+  }
+  Ensemble link::types {} {
+    if {![info exist links]} {
+      return {}
+    }
+    return [dict keys $links]
+  }
+  method source args {
+    source {*}$args
+  }
+  method uuid {} {
+    tailcall my Config_id
+  }
+}
+
+###
+# END: yggdrasil.tcl
+###
+###
+# START: init.tcl
+###
+if {![info exists ::clay::idle_destroy]} {
+  set ::clay::idle_destroy {}
+}
+::clay::event::wake STARTUP
+
+###
+# END: init.tcl
 ###
 
 namespace eval ::clay {

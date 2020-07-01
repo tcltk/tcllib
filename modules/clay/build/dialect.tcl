@@ -275,6 +275,9 @@ if {[info command ::clay::dialect::MotherOfAllMetaClasses] eq {}} {
       return $::clay::dialect::aliases([self])
     }
   }
+  method clay {submethod args} {
+    tailcall ::clay::Info [self] $submethod {*}$args
+  }
 }
 }
 

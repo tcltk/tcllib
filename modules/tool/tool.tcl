@@ -3,7 +3,7 @@
 # Do not edit directly, tweak the source in src/ and rerun
 # build.tcl
 ###
-package provide tool 0.7
+package provide tool 0.8
 namespace eval ::tool {}
 
 ###
@@ -15,9 +15,9 @@ package require TclOO
 package require sha1
 #package require cron 2.0
 package require oo::meta 0.5.1
-package require oo::dialect
+package require clay 0.10
 
-::oo::dialect::create ::tool
+::clay::dialect::create ::tool ::clay
 ::namespace eval ::tool {}
 set ::tool::trace 0
 
@@ -196,137 +196,89 @@ proc ::oo::meta::rebuild args {
   }
 }
 
-proc ::tool::ensemble_build_map args {
-  set emap {}
-  foreach thisclass $args {
-    foreach {ensemble einfo} [::oo::meta::info $thisclass getnull method_ensemble] {
-      foreach {submethod subinfo} $einfo {
-        dict set emap $ensemble $submethod $subinfo
-      }
-    }
-  }
-  return $emap
-}
-
-proc ::tool::ensemble_methods emap {
-  set result {}
-  foreach {ensemble einfo} $emap {
-    #set einfo [dict getnull $einfo method_ensemble $ensemble]
-    set eswitch {}
-    set default standard
-    if {[dict exists $einfo default:]} {
-      set emethodinfo [dict get $einfo default:]
-      set arglist     [lindex $emethodinfo 0]
-      set realbody    [lindex $emethodinfo 1]
-      if {[llength $arglist]==1 && [lindex $arglist 0] in {{} args arglist}} {
-        set body {}
-      } else {
-        set body "\n      ::tool::dynamic_arguments $ensemble \$method [list $arglist] {*}\$args"
-      }
-      append body "\n      " [string trim $realbody] "      \n"
-      set default $body
-      dict unset einfo default:
-    }
-    set methodlist {}
-    foreach item [dict keys $einfo] {
-      lappend methodlist [string trimright $item :]
-    }
-    set methodlist  [lsort -dictionary -unique $methodlist]
-    foreach {submethod esubmethodinfo} [lsort -dictionary -stride 2 $einfo] {
-      if {$submethod in {"_preamble:" "default:"}} continue
-      set submethod [string trimright $submethod :]
-      lassign $esubmethodinfo arglist realbody
-      if {[string length [string trim $realbody]] eq {}} {
-        dict set eswitch $submethod {}
-      } else {
-        if {[llength $arglist]==1 && [lindex $arglist 0] in {{} args arglist}} {
-          set body {}
-        } else {
-          set body "\n      ::tool::dynamic_arguments $ensemble \$method [list $arglist] {*}\$args"
-        }
-        append body "\n      " [string trim $realbody] "      \n"
-        dict set eswitch $submethod $body
-      }
-    }
-    if {![dict exists $eswitch <list>]} {
-      dict set eswitch <list> {return $methodlist}
-    }
-    if {$default=="standard"} {
-      set default "error \"unknown method $ensemble \$method. Valid: \$methodlist\""
-    }
-    dict set eswitch default $default
-    set mbody {}    
-    if {[dict exists $einfo _preamble:]} {
-      append mbody [lindex [dict get $einfo _preamble:] 1] \n
-    }
-    append mbody \n [list set methodlist $methodlist]
-    append mbody \n "set code \[catch {switch -- \$method [list $eswitch]} result opts\]"
-    append mbody \n {return -options $opts $result}
-    append result \n [list method $ensemble {{method default} args} $mbody]    
-  }
-  return $result
-}
-
 ###
-# topic: fb8d74e9c08db81ee6f1275dad4d7d6f
-###
-proc ::tool::dynamic_object_ensembles {thisobject thisclass} {
-  variable trace
-  set ensembledict {}
-  foreach dclass $::tool::dirty_classes {
-    foreach {cclass cancestors} [array get ::oo::meta::cached_hierarchy] {
-      if {$dclass in $cancestors} {
-        unset -nocomplain ::tool::obj_ensemble_cache($cclass)
-      }
-    }
-  }
-  set ::tool::dirty_classes {}
-  ###
-  # Only go through the motions for classes that have a locally defined
-  # ensemble method implementation
-  ###
-  foreach aclass [::oo::meta::ancestors $thisclass] {
-    if {[info exists ::tool::obj_ensemble_cache($aclass)]} continue
-    set emap [::tool::ensemble_build_map $aclass]
-    set body [::tool::ensemble_methods $emap]
-    oo::define $aclass $body
-    # Define a property for this ensemble for introspection
-    foreach {ensemble einfo} $emap {
-      ::oo::meta::info $aclass set ensemble_methods $ensemble: [lsort -dictionary [dict keys $einfo]]
-    }
-    set ::tool::obj_ensemble_cache($aclass) 1
-  }
-}
-
-###
-# topic: ec9ca249b75e2667ad5bcb2f7cd8c568
 # title: Define an ensemble method for this agent
 ###
 ::proc ::tool::define::method {rawmethod args} {
-  set class [current_class]
-  set mlist [split $rawmethod "::"]
-  if {[llength $mlist]==1} {
-    ###
-    # Simple method, needs no parsing
-    ###
-    set method $rawmethod
-    ::oo::define $class method $rawmethod {*}$args
-    return
-  }
-  set ensemble [lindex $mlist 0]
-  set method [join [lrange $mlist 2 end] "::"]
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
   switch [llength $args] {
+    0 {
+      error "Need at least a body"
+    }
     1 {
-      ::oo::meta::info $class set method_ensemble $ensemble $method: [list dictargs [lindex $args 0]]
+      # Only a body
+      set tclargs args
+      set body [lindex $args 0]
     }
     2 {
-      ::oo::meta::info $class set method_ensemble $ensemble $method: $args
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
     }
     default {
-      error "Usage: method NAME ARGLIST BODY"
+      error "Usage: Ensemble name ?arglist? ?argstyle argspec? body"
     }
   }
+  set class [current_class]
+  #if {$::clay::trace>2} {
+  #  puts [list $class Ensemble $rawmethod $argspec $body]
+  #}
+  if {[string first : $rawmethod] > 0} {
+    set mlist [split $rawmethod "::"]
+    set ensemble [string trim [lindex $mlist 0] :/]
+    set method   [string trim [lindex $mlist 2] :/]
+  } else {
+    set ensemble {}
+    set method {}
+    lassign $rawmethod ensemble methodlist
+    set method [lindex $methodlist 0]
+    if {[llength $methodlist]==0} {
+      ::oo::define $class method $rawmethod {*}$args
+      return
+    }
+    if {[llength $methodlist] > 1} {
+      $class clay set method_ensemble $ensemble $method aliases: [lrange $methodlist 1 end]
+    }
+  }
+  if {[string index $method 0] eq "_"} {
+    $class clay set method_ensemble $ensemble $method $body
+    return
+  }
+  set realmethod  [string totitle $ensemble]_${method}
+  set realbody {}
+  if {$argstyle eq "dictargs"} {
+    append realbody "::dictargs::parse \{$argspec\} \$args" \n
+  }
+  if {[$class clay exists method_ensemble $ensemble _preamble]} {
+    append realbody [$class clay get method_ensemble $ensemble _preamble] \n
+  }
+  append realbody $body
+  if {$method eq "default"} {
+    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
+    if {$argstyle eq "dictargs"} {
+      oo::define $class method $realmethod [list method {*}$tclargs [list args $argspec]] $realbody
+    } else {
+      oo::define $class method $realmethod [list method {*}$tclargs] $realbody
+    }
+  } else {
+    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
+    if {$argstyle eq "dictargs"} {
+      oo::define $class method $realmethod [list {*}$tclargs [list args $argspec]] $realbody
+    } else {
+      oo::define $class method $realmethod $tclargs $realbody
+    }
+  }
+  if {$::clay::trace>2} {
+    puts [list $class clay set method_ensemble/ $ensemble [string trim $method :/]  ...]
+  }
 }
+
 
 ###
 # topic: 354490e9e9708425a6662239f2058401946e41a1
@@ -337,15 +289,15 @@ proc ::tool::define::dictobj args {
 }
 proc ::tool::define::dict_ensemble {methodname varname {cases {}}} {
   set class [current_class]
-  set CASES [string map [list %METHOD% $methodname %VARNAME% $varname] $cases]
-  
-  set methoddata [::oo::meta::info $class getnull method_ensemble $methodname]
   set initial [dict getnull $cases initialize]
-  variable $varname $initial
-  foreach {name body} $CASES {
-    dict set methoddata $name: [list args $body]
+  ::clay::define::Dict $varname $initial
+  set map [list %CLASS% $class %METHOD% $methodname %PRIVATE% [string totitle $methodname]  %VARNAME% $varname %INITIAL% $initial]
+  foreach {name body} $cases {
+    dict set map %SUBMETHOD% $name
+    ::clay::define::Ensemble [list $methodname $name] args [string map $map $body]
   }
-  set template [string map [list %CLASS% $class %INITIAL% $initial %METHOD% $methodname %VARNAME% $varname] {
+  set methoddata [::oo::meta::info $class get method_ensemble $methodname]
+  foreach {name arglist body} {
     _preamble {} {
       my variable %VARNAME%
     }
@@ -380,22 +332,22 @@ proc ::tool::define::dict_ensemble {methodname varname {cases {}}} {
       return $%VARNAME%
     }
     append args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     incr args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     lappend args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     set args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     unset args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     update args {
-      return [dict $method %VARNAME% {*}$args]
+      return [dict %SUBMETHOD% %VARNAME% {*}$args]
     }
     branchset args {
       foreach {field value} [lindex $args end] {
@@ -404,7 +356,7 @@ proc ::tool::define::dict_ensemble {methodname varname {cases {}}} {
     }
     rmerge args {
       set %VARNAME% [dict rmerge $%VARNAME% {*}$args]
-      return $%VARNAME%  
+      return $%VARNAME%
     }
     merge args {
       set %VARNAME% [dict rmerge $%VARNAME% {*}$args]
@@ -414,14 +366,13 @@ proc ::tool::define::dict_ensemble {methodname varname {cases {}}} {
       set %VARNAME% [dict rmerge $%VARNAME% {%INITIAL%} {*}$args]
     }
     default args {
-      return [dict $method $%VARNAME% {*}$args]
+      return [::dict $method $%VARNAME% {*}$args]
     }
-  }]
-  foreach {name arglist body} $template {
-    if {[dict exists $methoddata $name:]} continue
-    dict set methoddata $name: [list $arglist $body]
+  } {
+    if {[dict exists $methoddata $name]} continue
+    dict set map %SUBMETHOD% $name
+    ::clay::define::Ensemble [list $methodname $name] $arglist [string map $map $body]
   }
-  ::oo::meta::info $class set method_ensemble $methodname $methoddata
 }
 
 proc ::tool::define::arrayobj args {
@@ -434,35 +385,25 @@ proc ::tool::define::arrayobj args {
 ###
 proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
   set class [current_class]
-  set CASES [string map [list %METHOD% $methodname %VARNAME% $varname] $cases]
   set initial [dict getnull $cases initialize]
-  array $varname $initial
-
-  set map [list %CLASS% $class %METHOD% $methodname %VARNAME% $varname %CASES% $CASES %INITIAL% $initial]
-
-  ::oo::define $class method _${methodname}Get {field} [string map $map {
-    my variable %VARNAME%
-    if {[info exists %VARNAME%($field)]} {
-      return $%VARNAME%($field)
-    }
-    return [my meta getnull %VARNAME% $field:]
-  }]
-  ::oo::define $class method _${methodname}Exists {field} [string map $map {
-    my variable %VARNAME%
-    if {[info exists %VARNAME%($field)]} {
-      return 1
-    }
-    return [my meta exists %VARNAME% $field:]
-  }]
-  set methoddata [::oo::meta::info $class set array_ensemble $methodname: $varname]
-  
-  set methoddata [::oo::meta::info $class getnull method_ensemble $methodname]
-  foreach {name body} $CASES {
-    dict set methoddata $name: [list args $body]
-  } 
-  set template  [string map [list %CLASS% $class %INITIAL% $initial %METHOD% $methodname %VARNAME% $varname] {
+  ::clay::define::Array $varname $initial
+  set map [list %CLASS% $class %METHOD% $methodname %PRIVATE% [string totitle $methodname]  %VARNAME% $varname %INITIAL% $initial]
+  foreach {name body} $cases {
+    ::clay::define::Ensemble [list $methodname $name] args [string map $map $body]
+  }
+  set methoddata [::oo::meta::info $class get method_ensemble $methodname]
+  foreach {name arglist body} {
     _preamble {} {
       my variable %VARNAME%
+    }
+    Get {field} {
+      if {[info exists %VARNAME%($field)]} {
+        return $%VARNAME%($field)
+      }
+      return [my clay getnull %VARNAME% $field]
+    }
+    Exists field {
+      return [info exists %VARNAME%($field)]
     }
     reset {} {
       ::array unset %VARNAME% *
@@ -474,17 +415,17 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
     }
     ni value {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
       return [expr {$value ni $data}]
     }
     in value {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
       return [expr {$value in $data}]
     }
     add args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
       foreach item [lrange $args 1 end] {
         if {$item ni $data} {
           lappend data $item
@@ -494,7 +435,7 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
     }
     remove args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
       set result {}
       foreach item $data {
         if {$item in $args} continue
@@ -514,23 +455,23 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
     }
     exists args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Exists $field]
+      set data [my %PRIVATE%_Exists $field]
     }
     getnull args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]      
+      set data [my %PRIVATE%_Get $field]
     }
     get field {
       set field [string trimright $field :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
     }
     set args {
       set field [string trimright [lindex $args 0] :]
-      ::set %VARNAME%($field) {*}[lrange $args 1 end]        
+      ::set %VARNAME%($field) {*}[lrange $args 1 end]
     }
     append args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
+      set data [my %PRIVATE%_Get $field]
       ::append data {*}[lrange $args 1 end]
       set %VARNAME%($field) $data
     }
@@ -540,8 +481,8 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
     }
     lappend args {
       set field [string trimright [lindex $args 0] :]
-      set data [my _%METHOD%Get $field]
-      $method data {*}[lrange $args 1 end]
+      set data [my %PRIVATE%_Get $field]
+      lappend data {*}[lrange $args 1 end]
       set %VARNAME%($field) $data
     }
     branchset args {
@@ -560,14 +501,12 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
       }
     }
     default args {
-      return [array $method %VARNAME% {*}$args]
+      return [::array $method %VARNAME% {*}$args]
     }
-  }]
-  foreach {name arglist body} $template {
-    if {[dict exists $methoddata $name:]} continue
-    dict set methoddata $name: [list $arglist $body]
+  } {
+    if {[dict exists $methoddata $name]} continue
+    ::clay::define::Ensemble [list $methodname $name] $arglist [string map $map $body]
   }
-  ::oo::meta::info $class set method_ensemble $methodname $methoddata
 }
 
 
@@ -578,7 +517,7 @@ proc ::tool::define::array_ensemble {methodname varname {cases {}}} {
 # START: metaclass.tcl
 ###
 #-------------------------------------------------------------------------
-# TITLE: 
+# TITLE:
 #    tool.tcl
 #
 # PROJECT:
@@ -657,6 +596,16 @@ set DestroyEvent 1
 }
   append body $rawbody
   ::oo::define [current_class] destructor $body
+}
+
+
+proc ::tool::define::meta {args} {
+  set class [current_class]
+  if {[lindex $args 0] in "cget set branchset"} {
+    ::oo::meta::info $class {*}$args
+  } else {
+    ::oo::meta::info $class set {*}$args
+  }
 }
 
 ###
@@ -827,6 +776,7 @@ proc ::tool::dynamic_wrongargs_message {arglist} {
 }
 
 proc ::tool::object_create {objname {class {}}} {
+  $objname clay ensemble_build
   foreach varname {
     object_info
     object_signal
@@ -838,7 +788,7 @@ proc ::tool::object_create {objname {class {}}} {
   if {$class eq {}} {
     set class [info object class $objname]
   }
-   set object_info($objname) [list class $class]
+  set object_info($objname) [list class $class]
   if {$class ne {}} {
     $objname graft class $class
     foreach command [info commands [namespace current]::dynamic_object_*] {
@@ -894,19 +844,19 @@ proc ::tool::object_destroy objname {
 #
 
 ::tool::define ::tool::object {
+  superclass ::clay::object
   # Put MOACish stuff in here
   variable signals_pending create
   variable organs {}
   variable mixins {}
-  variable mixinmap {}
   variable DestroyEvent 0
 
   constructor args {
     my Config_merge [::tool::args_to_options {*}$args]
   }
-  
+
   destructor {}
-    
+
   method ancestors {{reverse 0}} {
     set result [::oo::meta::ancestors [info object class [self]]]
     if {$reverse} {
@@ -914,19 +864,19 @@ proc ::tool::object_destroy objname {
     }
     return $result
   }
-  
+
   method DestroyEvent {} {
     my variable DestroyEvent
     return $DestroyEvent
   }
-  
+
   ###
   # title: Forward a method
   ###
   method forward {method args} {
     oo::objdefine [self] forward $method {*}$args
   }
-  
+
   ###
   # title: Direct a series of sub-functions to a seperate object
   ###
@@ -935,145 +885,11 @@ proc ::tool::object_destroy objname {
     if {[llength $args] == 1} {
       error "Need two arguments"
     }
-    set object {}
-    foreach {stub object} $args {
-      if {$stub eq "class"} {
-        # Force class to always track the object's current class
-        set obj [info object class [self]]
-      }
-      dict set organs $stub $object
-      oo::objdefine [self] forward <${stub}> $object
-      oo::objdefine [self] export <${stub}>
-    }
-    return $object
+    set organs [my clay delegate {*}$args]
   }
-  
-  # Called after all options and public variables are initialized
-  method initialize {} {}
-  
-  ###
-  # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
-  # description:
-  #    Provide a default value for all options and
-  #    publically declared variables, and locks the
-  #    pipeline mutex to prevent signal processing
-  #    while the contructor is still running.
-  #    Note, by default an odie object will ignore
-  #    signals until a later call to <i>my lock remove pipeline</i>
-  ###
-  ###
-  # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
-  # description:
-  #    Provide a default value for all options and
-  #    publically declared variables, and locks the
-  #    pipeline mutex to prevent signal processing
-  #    while the contructor is still running.
-  #    Note, by default an odie object will ignore
-  #    signals until a later call to <i>my lock remove pipeline</i>
-  ###
-  method InitializePublic {} {
-    my variable config meta
-    if {![info exists meta]} {
-      set meta {}
-    }
-    if {![info exists config]} {
-      set config {}
-    }
-    my ClassPublicApply {}
-  }
-  
-  class_method info {which} {
-    my variable cache
-    if {![info exists cache($which)]} {
-      set cache($which) {}
-      switch $which {
-        public {
-          dict set cache(public) variable [my meta branchget variable]
-          dict set cache(public) array [my meta branchget array]
-          set optinfo [my meta getnull option]
-          dict set cache(public) option_info $optinfo
-          foreach {var info} [dict getnull $cache(public) option_info] {
-            if {[dict exists $info aliases:]} {
-              foreach alias [dict exists $info aliases:] {
-                dict set cache(public) option_canonical $alias $var
-              }
-            }
-            set getcmd [dict getnull $info default-command:]
-            if {$getcmd ne {}} {
-              dict set cache(public) option_default_command $var $getcmd
-            } else {
-              dict set cache(public) option_default_value $var [dict getnull $info default:]
-            }
-            dict set cache(public) option_canonical $var $var
-          }
-        }
-      }
-    }
-    return $cache($which)
-  }
-  
-  ###
-  # Incorporate the class's variables, arrays, and options
-  ###
-  method ClassPublicApply class {
-    my variable config
-    set integrate 0
-    if {$class eq {}} {
-      set class [info object class [self]]      
-    } else {
-      set integrate 1
-    }
-    set public [$class info public]
-    foreach {var value} [dict getnull $public variable] {
-      if { $var in {meta config} } continue
-      my variable $var
-      if {![info exists $var]} {
-        set $var $value
-      }
-    }
-    foreach {var value} [dict getnull $public array] {
-      if { $var eq {meta config} } continue
-      my variable $var
-      foreach {f v} $value {
-        if {![array exists ${var}($f)]} {
-          set ${var}($f) $v
-        }
-      }
-    }
-    set dat [dict getnull $public option_info]
-    if {$integrate} {
-      my meta rmerge [list option $dat]
-    }
-    my variable option_canonical
-    array set option_canonical [dict getnull $public option_canonical]
-    set dictargs {}
-    foreach {var getcmd} [dict getnull $public option_default_command] {
-      if {[dict getnull $dat $var class:] eq "organ"} {
-        if {[my organ $var] ne {}} continue
-      }
-      if {[dict exists $config $var]} continue
-      dict set dictargs $var [{*}[string map [list %field% $var %self% [namespace which my]] $getcmd]]
-    }
-    foreach {var value} [dict getnull $public option_default_value] {
-      if {[dict getnull $dat $var class:] eq "organ"} {
-        if {[my organ $var] ne {}} continue
-      }
-      if {[dict exists $config $var]} continue
-      dict set dictargs $var $value
-    }
-    ###
-    # Apply all inputs with special rules
-    ###
-    foreach {field val} $dictargs {
-      if {[dict exists $config $field]} continue
-      set script [dict getnull $dat $field set-command:]
-      dict set config $field $val
-      if {$script ne {}} {
-        {*}[string map [list %field% [list $field] %value% [list $val] %self% [namespace which my]] $script]
-      }
-    }
-  }
-  
+
+  method initialize args {}
+
   ###
   # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
   # description:
@@ -1088,84 +904,19 @@ proc ::tool::object_destroy objname {
     ###
     # Mix in the class
     ###
+    my clay mixin {*}$args
     my variable mixins
-    set prior $mixins
-
-    set mixins $args
-    ::oo::objdefine [self] mixin {*}$args
-    ###
-    # Build a compsite map of all ensembles defined by the object's current
-    # class as well as all of the classes being mixed in
-    ###
-    set emap [::tool::ensemble_build_map [::info object class [self]] {*}[lreverse $args]]
-    set body [::tool::ensemble_methods $emap]
-    oo::objdefine [self] $body
-    foreach class $args {
-      if {$class ni $prior} {
-        my meta mixin $class
-      }
-      my ClassPublicApply $class
-    }
-    foreach class $prior {
-      if {$class ni $mixins } { 
-        my meta mixout $class
-      }
-    }
+    set mixins [info object mixins [self]]
   }
 
-  method mixinmap args { 
-    my variable mixinmap
-    set priorlist {}
-    foreach {slot classes} $args {
-      if {[dict exists $mixinmap $slot]} {
-        lappend priorlist {*}[dict get $mixinmap $slot]  
-        foreach class [dict get $mixinmap $slot] {
-          if {$class ni $classes && [$class meta exists mixin unmap-script:]} {
-            if {[catch [$class meta get mixin unmap-script:] err errdat]} {
-              puts stderr "[self] MIXIN ERROR POPPING $class:\n[dict get $errdat -errorinfo]"
-            }
-          }
-        }
-      }
-      dict set mixinmap $slot $classes
-    }
-    my Recompute_Mixins
-    foreach {slot classes} $args {
-      foreach class $classes {
-        if {$class ni $priorlist && [$class meta exists mixin map-script:]} {
-          if {[catch [$class meta get mixin map-script:] err errdat]} {
-            puts stderr "[self] MIXIN ERROR PUSHING $class:\n[dict get $errdat -errorinfo]"
-          }
-        }
-      }
-    }
-    foreach {slot classes} $mixinmap {
-      foreach class $classes {
-        if {[$class meta exists mixin react-script:]} {
-          if {[catch [$class meta get mixin react-script:] err errdat]} {
-            puts stderr "[self] MIXIN ERROR REACTING $class:\n[dict get $errdat -errorinfo]"
-          }
-        }
-      }
-    }
+  method mixinmap args {
+    my clay mixinmap {*}$args
   }
 
   method debug_mixinmap {} {
-    my variable mixinmap
-    return $mixinmap
+    return [my clay mixinmap]
   }
 
-  method Recompute_Mixins {} {
-    my variable mixinmap
-    set classlist {}
-    foreach {item class} $mixinmap {
-      if {$class ne {}} {
-        lappend classlist $class
-      }
-    }
-    my mixin {*}$classlist
-  }
-  
   method morph newclass {
     if {$newclass eq {}} return
     set class [string trimleft [info object class [self]]]
@@ -1175,12 +926,11 @@ proc ::tool::object_destroy objname {
     }
     if { $class ne $newclass } {
       my Morph_leave
-      my variable mixins
+      my variable mixins [info object mixins [self]]
       oo::objdefine [self] class ::${newclass}
-      my graft class ::${newclass}
+      my clay delegate class ::${newclass}
       # Reapply mixins
-      my mixin {*}$mixins
-      my InitializePublic
+      my clay mixin {*}$mixins
       my Morph_enter
     }
   }
@@ -1193,19 +943,15 @@ proc ::tool::object_destroy objname {
   # Commands to perform as this object transitions into this class as a new class
   ###
   method Morph_enter {} {}
-  
+
   ###
   # title: List which objects are forwarded as organs
   ###
   method organ {{stub all}} {
-    my variable organs
-    if {![info exists organs]} {
-      return {}
-    }
     if { $stub eq "all" } {
-      return $organs
+      return [my clay delegate]
     }
-    return [dict getnull $organs $stub]
+    return [my clay delegate $stub]
   }
 }
 
@@ -1223,27 +969,29 @@ proc ::tool::object_destroy objname {
 ###
 proc ::tool::define::option {name args} {
   set class [current_class]
-  set dictargs {default: {}}
-  foreach {var val} [::oo::meta::args_to_dict {*}$args] {
-    dict set dictargs [string trimright [string trimleft $var -] :]: $val
+  set dictargs {default {}}
+  foreach {var val} [::clay::args_to_dict {*}$args] {
+    dict set dictargs [string trim $var -:/] $val
   }
   set name [string trimleft $name -]
 
   ###
   # Option Class handling
   ###
-  set optclass [dict getnull $dictargs class:]
+  set optclass [dict getnull $dictargs class]
   if {$optclass ne {}} {
-    foreach {f v} [::oo::meta::info $class getnull option_class $optclass] {
+    foreach {f v} [::clay::Info $class find option_class $optclass] {
       if {![dict exists $dictargs $f]} {
         dict set dictargs $f $v
       }
     }
     if {$optclass eq "variable"} {
-      variable $name [dict getnull $dictargs default:]
+      variable $name [dict getnull $dictargs default]
     }
   }
-  ::oo::meta::info $class branchset option $name $dictargs
+  foreach {f v} $dictargs {
+    ::clay::Info $class set option $name $f $v
+  }
 }
 
 ###
@@ -1255,12 +1003,12 @@ proc ::tool::define::option {name args} {
 ###
 proc ::tool::define::option_class {name args} {
   set class [current_class]
-  set dictargs {default {}}
+  set dictargs {. {} default {}}
   foreach {var val} [::oo::meta::args_to_dict {*}$args] {
     dict set dictargs [string trimleft $var -] $val
   }
   set name [string trimleft $name -]
-  ::oo::meta::info $class branchset option_class $name $dictargs
+  ::clay::Info $class set option_class $name $dictargs
 }
 
 ::tool::define ::tool::object {
@@ -1277,18 +1025,6 @@ proc ::tool::define::option_class {name args} {
     widget entry
     set-command {my variable %field% ; set %field% %value%}
     get-command {my variable %field% ; set %field%}
-  }
-  
-  dict_ensemble config config {
-    get {
-      return [my Config_get {*}$args]
-    }
-    merge {
-      return [my Config_merge {*}$args]
-    }
-    set {
-      my Config_set {*}$args
-    }
   }
 
   ###
@@ -1326,9 +1062,9 @@ proc ::tool::define::option_class {name args} {
     if {[llength $args]} {
       return [lindex $args 0]
     }
-    return [my meta cget $field] 
+    return [my meta cget $field]
   }
-  
+
   ###
   # topic: dc9fba12ec23a3ad000c66aea17135a5
   ###
@@ -1366,13 +1102,13 @@ proc ::tool::define::option_class {name args} {
     }
     return $dictargs
   }
-  
+
   method Config_set args {
     set dictargs [::tool::args_to_options {*}$args]
     set dat [my Config_merge $dictargs]
     my Config_triggers $dat
   }
-  
+
   ###
   # topic: 543c936485189593f0b9ed79b5d5f2c0
   ###
@@ -1496,7 +1232,7 @@ proc ::tool::event::Notification_list {self event {stackvar {}}} {
 # topic: b4b12f6aed69f74529be10966afd81da
 ###
 proc ::tool::event::notify {rcpt sender event eventinfo} {
-  if {[info commands $rcpt] eq {}} return 
+  if {[info commands $rcpt] eq {}} return
   if {$::tool::trace} {
     puts [list event notify rcpt $rcpt sender $sender event $event info $eventinfo]
   }
@@ -1532,6 +1268,9 @@ proc ::tool::event::schedule {self handle interval script} {
   if {$::tool::trace} {
     puts [list $self schedule $handle $interval]
   }
+  if {$interval eq "idle"} {
+    set interval 1
+  }
   if {[info exists timer_event($self:$handle)]} {
     if {$script eq $timer_script($self:$handle)} {
       return
@@ -1556,7 +1295,7 @@ proc ::tool::event::subscribe {self who event} {
   }
   set match 0
   foreach {objpat eventlist} $subscriptions {
-    if {![string match $objpat $who]} continue      
+    if {![string match $objpat $who]} continue
     foreach eventpat $eventlist {
       if {[string match $eventpat $event]} {
         # This rule already exists
@@ -1574,12 +1313,12 @@ proc ::tool::event::unsubscribe {self args} {
   upvar #0 ::tool::object_subscribe($self) subscriptions
   if {![info exists subscriptions]} {
     return
-  }  
+  }
   switch [llength $args] {
     1 {
       set event [lindex $args 0]
       if {$event eq "*"} {
-        # Shortcut, if the 
+        # Shortcut, if the
         set subscriptions {}
       } else {
         set newlist {}
@@ -1670,15 +1409,18 @@ package provide tool::pipeline 0.1
 ###
 proc ::tool::define::coroutine {name corobody} {
   set class [current_class]
-  ::oo::meta::info $class set method_ensemble ${name} _preamble: [list {} [string map [list %coroname% $name] {
+  set map [list %coroname% $name %ensemble% [string totitle $name] %coroutine% {$coroname}]
+
+  ::clay::define::Ensemble [list ${name} _preamble] {} [string map $map {
     my variable coro_queue coro_lock
     set coro %coroname%
+    set ensemble %ensemble%
     set coroname [info object namespace [self]]::%coroname%
-  }]]
-  ::oo::meta::info $class set method_ensemble ${name} coroutine: {{} {
-    return $coroutine
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} restart: {{} {
+  }]
+  ::clay::define::Ensemble [list ${name} coroutine] {} {
+    return $coroname
+  }
+  ::clay::define::Ensemble [list ${name} restart] {} {
     # Don't allow a coroutine to kill itself
     if {[info coroutine] eq $coroname} return
     if {[info commands $coroname] ne {}} {
@@ -1687,22 +1429,22 @@ proc ::tool::define::coroutine {name corobody} {
     set coro_lock($coroname) 0
     ::coroutine $coroname {*}[namespace code [list my $coro main]]
     ::cron::object_coroutine [self] $coroname
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} kill: {{} {
+  }
+  ::clay::define::Ensemble [list ${name} kill] {} {
     # Don't allow a coroutine to kill itself
     if {[info coroutine] eq $coroname} return
     if {[info commands $coroname] ne {}} {
       rename $coroname {}
     }
-  }}
+  }
 
-  ::oo::meta::info $class set method_ensemble ${name} main: [list {} $corobody]
+  ::clay::define::Ensemble ${name}::main {} $corobody
 
-  ::oo::meta::info $class set method_ensemble ${name} clear: {{} {
+  ::clay::define::Ensemble ${name}::clear {} {
     set coro_queue($coroname) {}
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} next: {{eventvar} {
-    upvar 1 [lindex $args 0] event
+  }
+  ::clay::define::Ensemble ${name}::next {eventvar} {
+    upvar 1 $eventvar event
     if {![info exists coro_queue($coroname)]} {
       return 1
     }
@@ -1712,10 +1454,10 @@ proc ::tool::define::coroutine {name corobody} {
     set event [lindex $coro_queue($coroname) 0]
     set coro_queue($coroname) [lrange $coro_queue($coroname) 1 end]
     return 0
-  }}
-  
-  ::oo::meta::info $class set method_ensemble ${name} peek: {{eventvar} {
-    upvar 1 [lindex $args 0] event
+  }
+
+  ::clay::define::Ensemble ${name}::peek {eventvar} {
+    upvar 1 $eventvar event
     if {![info exists coro_queue($coroname)]} {
       return 1
     }
@@ -1724,9 +1466,9 @@ proc ::tool::define::coroutine {name corobody} {
     }
     set event [lindex $coro_queue($coroname) 0]
     return 0
-  }}
+  }
 
-  ::oo::meta::info $class set method_ensemble ${name} running: {{} {
+  ::clay::define::Ensemble ${name}::running {} {
     if {[info commands $coroname] eq {}} {
       return 0
     }
@@ -1737,9 +1479,9 @@ proc ::tool::define::coroutine {name corobody} {
       }
     }
     return 0
-  }}
-  
-  ::oo::meta::info $class set method_ensemble ${name} send: {args {
+  }
+
+  ::clay::define::Ensemble ${name}::send args {
     lappend coro_queue($coroname) $args
     if {[info coroutine] eq $coroname} {
       return
@@ -1753,8 +1495,8 @@ proc ::tool::define::coroutine {name corobody} {
     } else {
       yield
     }
-  }}
-  ::oo::meta::info $class set method_ensemble ${name} default: {args {my [self method] send $method {*}$args}}
+  }
+  ::clay::define::Ensemble ${name}::default args {my ${ensemble}_send $method {*}$args}
 
 }
 

@@ -19,13 +19,18 @@ package require fileutil
 package require websocket
 package require Markdown
 package require fileutil::magic::filetype
-package require clay 0.7
+package require clay 0.10
+package require cuneiform 0.2
+package require sqlite3
 
 namespace eval httpd::content {}
 
 namespace eval ::url {}
 namespace eval ::httpd {}
 namespace eval ::scgi {}
+
+# Global list of open connections, indexed by time opened
+set ::httpd::timeout {}
 
 ###
 # A metaclass for MIME handling behavior across a live socket
@@ -128,19 +133,19 @@ clay::define ::httpd::mime {
     return {Unknown Http Code}
   }
 
+  ###
+  # Set up a channel event to stream the data from the socket line by
+  # line. When a blank line is read, the HttpHeaderLine method will send
+  # a flag which will terminate the vwait.
+  #
+  # We do this rather than entering blocking mode to prevent the process
+  # from locking up if it's starved for input. (Or in the case of the test
+  # suite, when we are opening a blocking channel on the other side of the
+  # socket back to ourselves.)
+  ###
   method HttpHeaders {sock {debug {}}} {
     set result {}
     set LIMIT 8192
-    ###
-    # Set up a channel event to stream the data from the socket line by
-    # line. When a blank line is read, the HttpHeaderLine method will send
-    # a flag which will terminate the vwait.
-    #
-    # We do this rather than entering blocking mode to prevent the process
-    # from locking up if it's starved for input. (Or in the case of the test
-    # suite, when we are opening a blocking channel on the other side of the
-    # socket back to ourselves.)
-    ###
     chan configure $sock -encoding utf-8 -translation {auto crlf} -blocking 0 -buffering line
     while 1 {
       set readCount [::coroutine::util::gets_safety $sock $LIMIT line]

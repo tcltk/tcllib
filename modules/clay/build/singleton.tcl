@@ -14,6 +14,7 @@ proc ::clay::singleton {name script} {
   if {[info commands $name] eq {}} {
     ::clay::object create $name
   }
+  $name clay set .cascade/ singleton/ $name
   oo::objdefine $name {
 method SingletonProcs {} {
 proc class class {
@@ -24,23 +25,50 @@ proc clay args {
   my clay {*}$args
 }
 proc Ensemble {rawmethod args} {
-  if {[llength $args]==2} {
-    lassign $args argspec body
-    set argstyle tcl
-  } elseif {[llength $args]==3} {
-    lassign $args argstyle argspec body
-  } else {
-    error "Usage: Ensemble name ?argstyle? argspec body"
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
+  switch [llength $args] {
+    0 {
+      error "Need at least a body"
+    }
+    1 {
+      # Only a body
+      set tclargs args
+      set body [lindex $args 0]
+    }
+    2 {
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
+    }
+    default {
+      error "Usage: Ensemble name ?arglist? ?argstyle argspec? body"
+    }
   }
   set class [uplevel 1 self]
   #if {$::clay::trace>2} {
   #  puts [list $class Ensemble $rawmethod $argspec $body]
   #}
-  set mlist [split $rawmethod "::"]
-  set ensemble [string trim [lindex $mlist 0] :/]
-  set method   [string trim [lindex $mlist 2] :/]
+  if {[string first : $rawmethod] > 0} {
+    set mlist [split $rawmethod "::"]
+    set ensemble [string trim [lindex $mlist 0] :/]
+    set method   [string trim [lindex $mlist 2] :/]
+  } else {
+    set ensemble {}
+    set method {}
+    lassign $rawmethod ensemble methodlist
+    set method [lindex $methodlist 0]
+    if {[llength $methodlist] > 1} {
+      ::clay::Info $class set method_ensemble $ensemble $method aliases: [lrange $methodlist 1 end]
+    }
+  }
   if {[string index $method 0] eq "_"} {
-    $class clay set method_ensemble $ensemble $method $body
+    ::clay::Info $class set method_ensemble $ensemble $method $body
     return
   }
   set realmethod  [string totitle $ensemble]_${method}
@@ -48,27 +76,27 @@ proc Ensemble {rawmethod args} {
   if {$argstyle eq "dictargs"} {
     append realbody "::dictargs::parse \{$argspec\} \$args" \n
   }
-  if {[$class clay exists method_ensemble $ensemble _preamble]} {
-    append realbody [$class clay get method_ensemble $ensemble _preamble] \n
+  if {[::clay::Info $class exists method_ensemble $ensemble _preamble]} {
+    append realbody [::clay::Info $class get method_ensemble $ensemble _preamble] \n
   }
   append realbody $body
   if {$method eq "default"} {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod \$method {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::objdefine $class method $realmethod [list method [list args $argspec]] $realbody
+      oo::objdefine $class method $realmethod [list method {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::objdefine $class method $realmethod [list method {*}$argspec] $realbody
+      oo::objdefine $class method $realmethod [list method {*}$tclargs] $realbody
     }
   } else {
-    $class clay set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
+    ::clay::Info $class set method_ensemble $ensemble $method: "tailcall my $realmethod {*}\$args"
     if {$argstyle eq "dictargs"} {
-      oo::objdefine $class method $realmethod [list [list args $argspec]] $realbody
+      oo::objdefine $class method $realmethod [list {*}$tclargs [list args $argspec]] $realbody
     } else {
-      oo::objdefine $class method $realmethod $argspec $realbody
+      oo::objdefine $class method $realmethod $tclargs $realbody
     }
   }
   if {$::clay::trace>2} {
-    puts [list $class clay set method_ensemble/ $ensemble [string trim $method :/]  ...]
+    puts [list ::clay::Info $class set method_ensemble/ $ensemble [string trim $method :/]  ...]
   }
 }
 proc method args {

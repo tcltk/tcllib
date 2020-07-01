@@ -25,7 +25,7 @@
       lappend result $ofile [list cfile $filename include [my define get include]  extra [my define get extra] external [string is true -strict [my define get external]] object [self]]
     }
     }
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       lappend result {*}[$item project-compile-products]
     }
     return $result
@@ -33,8 +33,8 @@
 
   method generate-debug {{spaces {}}} {
     set result {}
-    ::practcl::cputs result "$spaces[list [self] [list class [info object class [self]] filename [my define get filename]] links [my link list]]"
-    foreach item [my link list subordinate] {
+    ::practcl::cputs result "$spaces[list [self] [list class [info object class [self]] filename [my define get filename]] links [my Link_list]]"
+    foreach item [my Link_list subordinate] {
       practcl::cputs result [$item generate-debug "$spaces  "]
     }
     return $result
@@ -48,7 +48,7 @@
       ::practcl::cputs result "/* [my define get filename] CONSTANT */"
       ::practcl::cputs result $code(constant)
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       ::practcl::cputs result [$obj generate-cfile-constant]
@@ -66,7 +66,7 @@
     if {[info exists code(struct)]} {
       ::practcl::cputs result $code(struct)
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       ::practcl::cputs result [$obj generate-cfile-public-structure]
@@ -81,7 +81,7 @@
     if {[info exists code(header)]} {
       ::practcl::cputs result $code(header)
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       set dat [$obj generate-cfile-header]
@@ -101,7 +101,7 @@
     if {[info exists code(global)]} {
       ::practcl::cputs result $code(global)
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       set dat [$obj generate-cfile-global]
@@ -134,7 +134,7 @@
       }
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-cfile-private-typedef]
     }
     return $result
@@ -157,7 +157,7 @@
       }
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-cfile-private-structure]
     }
     return $result
@@ -185,7 +185,7 @@
         }
       }
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} {
         continue
@@ -206,7 +206,7 @@
     if {[info exists code(method)]} {
       ::practcl::cputs result $code(method)
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       ::practcl::cputs result [$obj generate-cfile-tclapi]
@@ -223,7 +223,7 @@
       ::practcl::cputs result $code(public-define)
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-define]
     }
     return $result
@@ -237,7 +237,7 @@
       ::practcl::cputs result $code(public-macro)
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-macro]
     }
     return $result
@@ -263,7 +263,7 @@
       }
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-typedef]
     }
     return $result
@@ -286,7 +286,7 @@
       }
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-structure]
     }
     return $result
@@ -314,7 +314,7 @@
       ::practcl::cputs result $code(public)
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-headers]
     }
     return $result
@@ -335,7 +335,7 @@
       }
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-hfile-public-function]
     }
     return $result
@@ -349,7 +349,7 @@
         lappend includes $item
       }
     }
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       foreach item [$mod generate-hfile-public-includes] {
         if {$item ni $includes} {
           lappend includes $item
@@ -367,7 +367,7 @@
         lappend includes $item
       }
     }
-    foreach mod [my link list subordinate] {
+    foreach mod [my Link_list subordinate] {
       foreach item [$mod generate-hfile-public-verbatim] {
         if {$item ni $includes} {
           lappend includes $item
@@ -395,7 +395,7 @@
       ::practcl::cputs result "  if([my define get initfunc](interp)!=TCL_OK) return TCL_ERROR\;"
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach item [my link list product] {
+    foreach item [my Link_list product] {
       if {[$item define get output_c] ne {}} {
         ::practcl::cputs result [$item generate-loader-external]
       } else {
@@ -409,7 +409,7 @@
     ::practcl::debug [list [self] [self method] [self class] -- [my define get filename] [info object class [self]]]
     my variable code cfunct tcltype
     set result {}
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       foreach {funct def} [$mod generate-stub-function] {
         dict set result $funct $def
       }
@@ -474,7 +474,7 @@ package provide @PKG_NAME@ @PKG_VERSION@
     if {[info exists code(tcl-pre)]} {
       set result [::practcl::_tagblock $code(tcl) tcl [my define get filename]]
     }
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-tcl-pre]
     }
     return $result
@@ -487,14 +487,14 @@ package provide @PKG_NAME@ @PKG_VERSION@
     if {[info exists code(tcl-post)]} {
       set result [::practcl::_tagblock $code(tcl-post) tcl [my define get filename]]
     }
-    foreach mod [my link list product] {
+    foreach mod [my Link_list product] {
       ::practcl::cputs result [$mod generate-tcl-post]
     }
     return $result
   }
 
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate product}
   }
 
@@ -516,12 +516,33 @@ package provide @PKG_NAME@ @PKG_VERSION@
     if {$initfunc ne {}} {
       set pkg_name [my define get pkg_name]
       if {$pkg_name ne {}} {
+        set name [my define get name]
         dict set result $pkg_name initfunc $initfunc
-        dict set result $pkg_name version [my define get version [my define get pkg_vers]]
+        set version  [my define get version [my define get pkg_vers]]
+        dict set result $pkg_name version $version
         dict set result $pkg_name autoload [my define get autoload 0]
+
+        set script {}
+        set srcdir [my define get srcdir]
+        set _script [my define get static_preload_script]
+        if {[string length $_script]} {
+          append script \n $_script \n
+        }
+        foreach file [my define get static_preload_files] {
+          append script \n "source \[file join \$::starkit::topdir sobyk lib $name$version $file\]" \n
+        }
+        append script [list ::load {} $pkg_name]
+        foreach file [my define get static_postload_files] {
+          append script \n "source \[file join \$::starkit::topdir sobyk lib $name$version $file\]"
+        }
+        set _script [my define get static_postload_script]
+        if {[string length $_script]} {
+          append script \n $_script
+        }
+        dict set result $pkg_name script [list package ifneeded $pkg_name $version $script]
       }
     }
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       foreach {pkg info} [$item project-static-packages] {
         dict set result $pkg $info
       }
@@ -536,7 +557,7 @@ package provide @PKG_NAME@ @PKG_VERSION@
   method toolset-include-directory {} {
     ::practcl::debug [list [self] [self method] [self class] -- [my define get filename] [info object class [self]]]
     set result [my define get include_dir]
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       foreach path [$obj toolset-include-directory] {
         lappend result $path
       }
@@ -625,7 +646,7 @@ oo::objdefine ::practcl::product {
       }
       lappend result $ofile [list cfile $filename extra [my define get extra] external [string is true -strict [my define get external]] object [self]]
     }
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       lappend result {*}[$item project-compile-products]
     }
     return $result

@@ -89,7 +89,7 @@ proc ::tool::event::Notification_list {self event {stackvar {}}} {
 # topic: b4b12f6aed69f74529be10966afd81da
 ###
 proc ::tool::event::notify {rcpt sender event eventinfo} {
-  if {[info commands $rcpt] eq {}} return 
+  if {[info commands $rcpt] eq {}} return
   if {$::tool::trace} {
     puts [list event notify rcpt $rcpt sender $sender event $event info $eventinfo]
   }
@@ -125,6 +125,9 @@ proc ::tool::event::schedule {self handle interval script} {
   if {$::tool::trace} {
     puts [list $self schedule $handle $interval]
   }
+  if {$interval eq "idle"} {
+    set interval 1
+  }
   if {[info exists timer_event($self:$handle)]} {
     if {$script eq $timer_script($self:$handle)} {
       return
@@ -149,7 +152,7 @@ proc ::tool::event::subscribe {self who event} {
   }
   set match 0
   foreach {objpat eventlist} $subscriptions {
-    if {![string match $objpat $who]} continue      
+    if {![string match $objpat $who]} continue
     foreach eventpat $eventlist {
       if {[string match $eventpat $event]} {
         # This rule already exists
@@ -167,12 +170,12 @@ proc ::tool::event::unsubscribe {self args} {
   upvar #0 ::tool::object_subscribe($self) subscriptions
   if {![info exists subscriptions]} {
     return
-  }  
+  }
   switch [llength $args] {
     1 {
       set event [lindex $args 0]
       if {$event eq "*"} {
-        # Shortcut, if the 
+        # Shortcut, if the
         set subscriptions {}
       } else {
         set newlist {}

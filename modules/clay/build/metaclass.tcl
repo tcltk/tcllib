@@ -20,7 +20,7 @@ proc ::clay::dynamic_methods class {
 
 proc ::clay::dynamic_methods_class {thisclass} {
   set methods {}
-  set mdata [$thisclass clay find class_typemethod]
+  set mdata [::clay::Info $thisclass find class_typemethod]
   foreach {method info} $mdata {
     if {$method eq {.}} continue
     set method [string trimright $method :/-]
@@ -38,9 +38,9 @@ proc ::clay::dynamic_methods_class {thisclass} {
 proc ::clay::define::Array {name {values {}}} {
   set class [current_class]
   set name [string trim $name :/]
-  $class clay branch array $name
+  ::clay::Info $class branch array $name
   dict for {var val} $values {
-    $class clay set array/ $name $var $val
+    ::clay::Info $class set array/ $name $var $val
   }
 }
 
@@ -52,7 +52,7 @@ proc ::clay::define::Array {name {values {}}} {
 proc ::clay::define::Delegate {name info} {
   set class [current_class]
   foreach {field value} $info {
-    $class clay set component/ [string trim $name :/]/ $field $value
+    ::clay::Info $class set component/ [string trim $name :/]/ $field $value
   }
 }
 
@@ -78,7 +78,7 @@ my InitializePublic
 ###
 proc ::clay::define::Class_Method {name arglist body} {
   set class [current_class]
-  $class clay set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
+  ::clay::Info $class set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
 }
 
 ###
@@ -86,15 +86,15 @@ proc ::clay::define::Class_Method {name arglist body} {
 ###
 proc ::clay::define::class_method {name arglist body} {
   set class [current_class]
-  $class clay set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
+  ::clay::Info $class set class_typemethod/ [string trim $name :/] [dict create arglist $arglist body $body]
 }
 
 proc ::clay::define::clay {args} {
   set class [current_class]
   if {[lindex $args 0] in "cget set branch"} {
-    $class clay {*}$args
+    ::clay::Info $class {*}$args
   } else {
-    $class clay set {*}$args
+    ::clay::Info $class set {*}$args
   }
 }
 
@@ -117,9 +117,9 @@ set DestroyEvent 1
 proc ::clay::define::Dict {name {values {}}} {
   set class [current_class]
   set name [string trim $name :/]
-  $class clay branch dict $name
+  ::clay::Info $class branch dict $name
   foreach {var val} $values {
-    $class clay set dict/ $name/ $var $val
+    ::clay::Info $class set dict/ $name/ $var $val
   }
 }
 
@@ -139,7 +139,7 @@ proc ::clay::define::Option {name args} {
   ###
   set optclass [dict getnull $dictargs class]
   if {$optclass ne {}} {
-    foreach {f v} [$class clay find option_class $optclass] {
+    foreach {f v} [::clay::Info $class find option_class $optclass] {
       if {![dict exists $dictargs $f]} {
         dict set dictargs $f $v
       }
@@ -149,20 +149,41 @@ proc ::clay::define::Option {name args} {
     }
   }
   foreach {f v} $dictargs {
-    $class clay set option $name $f $v
+    ::clay::Info $class set option $name $f $v
   }
 }
 
-proc ::clay::define::Method {name argstyle argspec body} {
+proc ::clay::define::Method {name args} {
   set class [current_class]
-  set result {}
-  switch $argstyle {
-    dictargs {
-      append result "::dictargs::parse \{$argspec\} \$args" \;
+  set tclargs   {}
+  set argstyle  {}
+  set argspec   {}
+  switch [llength $args] {
+    1 {
+      # Only a body
+      set body [lindex $args 0]
+    }
+    2 {
+      lassign $args tclargs body
+    }
+    3 {
+      lassign $args argstyle argspec body
+    }
+    4 {
+      lassign $args tclargs argstyle argspec body
+    }
+    default {
+      error "Usage: Method name ?arglist? ?argstyle argspec? body"
     }
   }
-  append result $body
-  oo::define $class method $name [list [list args [list dictargs $argspec]]] $result
+  if {$argstyle ne {}} {
+    set result {}
+    append result "::${argstyle}::parse \{$argspec\} \$args" \;
+    append result $body
+    oo::define $class method $name [list {*}$tclargs [list args [list $argstyle $argspec]]] $result
+  } else {
+    oo::define $class method $name $tclargs $body
+  }
 }
 
 ###
@@ -175,7 +196,7 @@ proc ::clay::define::Option_Class {name args} {
   set dictargs {default {}}
   set name [string trimleft $name -:]
   foreach {f v} [::clay::args_to_dict {*}$args] {
-    $class clay set option_class $name [string trim $f -/:] $v
+    ::clay::Info $class set option_class $name [string trim $f -/:] $v
   }
 }
 
@@ -192,5 +213,5 @@ proc ::clay::define::Option_Class {name args} {
 proc ::clay::define::Variable {name {default {}}} {
   set class [current_class]
   set name [string trimright $name :/]
-  $class clay set variable/ $name $default
+  ::clay::Info $class set variable/ $name $default
 }

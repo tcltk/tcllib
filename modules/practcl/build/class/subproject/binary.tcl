@@ -73,10 +73,19 @@
     if {![my define get static 0]} {
       return {}
     }
+    set result {}
     set srcdir [my define get builddir]
     if {[dict exists $configdict libfile]} {
-      return " [file join $srcdir [dict get $configdict libfile]]"
+      append result " [file join $srcdir [dict get $configdict libfile]]"
     }
+    if {[dict exists $configdict stub_lib_file]} {
+      set file [file join $srcdir [string trim [dict get $configdict stub_lib_file] "\""]]
+      puts [list STUB [file exists $file] $file]
+      if {[file exists $file]} {
+        append result " $file"
+      }
+    }
+    return $result
   }
 
   method project-static-packages {} {
@@ -91,6 +100,7 @@
       if {$pkg_name ne {}} {
         dict set result $pkg_name initfunc $initfunc
         set version [my define get version]
+        set name    [my define get name]
         if {$version eq {}} {
           my unpack
           set info [my read_configuration]
@@ -104,9 +114,29 @@
         }
         dict set result $pkg_name version $version
         dict set result $pkg_name autoload [my define get autoload 0]
+
+
+        set script {}
+        set srcdir [my define get srcdir]
+        set _script [my define get static_preload_script]
+        if {[string length $_script]} {
+          append script \n $_script \n
+        }
+        foreach file [my define get static_preload_files] {
+          append script \n "source \[file join \$::starkit::topdir sobyk lib $name$version $file\]" \n
+        }
+        append script [list ::load {} $pkg_name]
+        foreach file [my define get static_postload_files] {
+          append script \n "source \[file join \$::starkit::topdir sobyk lib $name$version $file\]"
+        }
+        set _script [my define get static_postload_script]
+        if {[string length $_script]} {
+          append script \n $_script
+        }
+        dict set result $pkg_name script [list package ifneeded $pkg_name $version $script]
       }
     }
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       foreach {pkg info} [$item project-static-packages] {
         dict set result $pkg $info
       }

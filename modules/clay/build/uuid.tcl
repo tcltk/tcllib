@@ -17,6 +17,21 @@ namespace eval ::clay::uuid {
     namespace export uuid
 }
 
+# Generate a hex hash from arbitrary strings. Not guaranteed to be
+# unique, but it should be fairly random
+proc ::clay::hash {args} {
+  set MachInfo [clock clicks]$::clay::uuid::machine_info
+  set aresult     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach string $args {
+    foreach char [split $string {}] {
+      scan $char "%d" ch
+      set aresult [expr {($aresult * $fnv_prime)^$ch}]
+    }
+  }
+  return [format %2.2x $aresult]
+}
+
 ###
 # Optimization
 # Caches machine info after the first pass
@@ -40,7 +55,20 @@ proc ::clay::uuid::generate_tcl_machinfo {} {
     set fin [open /dev/urandom r]
     binary scan [read $fin 128] H* machinfo
     close $fin
-  } elseif {[catch {package require nettool}]} {
+  } elseif {![catch {package require clay-os}]} {
+    ###
+    # If the clay-os package works on this platform
+    # use the stream of hardware ids from it
+    ###
+    lappend machinfo {*}[::clay::os::hwid_list]
+  } elseif {![catch {package require nettool}]} {
+    ###
+    # If the nettool package works on this platform
+    # use the stream of hardware ids from it
+    ###
+    lappend machinfo {*}[::nettool::hwid_list]
+  } else {
+    # Get our random info from wherever we can find if
     # More spatial information -- better than hostname.
     # bug 1150714: opening a server socket may raise a warning messagebox
     #   with WinXP firewall, using ipconfig will return all IP addresses
@@ -60,53 +88,56 @@ proc ::clay::uuid::generate_tcl_machinfo {} {
       lappend machinfo [winfo pointerxy .]
       lappend machinfo [winfo id .]
     }
-  } else {
-    ###
-    # If the nettool package works on this platform
-    # use the stream of hardware ids from it
-    ###
-    lappend machinfo {*}[::nettool::hwid_list]
   }
   return $machinfo
 }
 
-# Generates a binary UUID as per the draft spec. We generate a pseudo-random
-# type uuid (type 4). See section 3.4
-#
-if {[info commands irmmd5] ne {}} {
-proc ::clay::uuid::generate {{type {}}} {
-    variable nextuuid
-    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]
-    foreach {a b} {0 7 8 11 12 15 16 19 20 31} {
-         append r [string range $s $a $b] -
-     }
-     return [string tolower [string trimright $r -]]
+if {![info exists  ::clay::uuid::machine_info]} {
+  set  ::clay::uuid::machine_info [set ::tcl_platform(user)][info hostname][set ::tcl_platform(machine)][set ::tcl_platform(os)]
 }
+# Adapted from https://wiki.tcl-lang.org/page/uuid.
+# Generate a plausible looking UUID from a combination of hashing factors in the
+# local environment, the clock time, and an incrementing counter,
+# This string is intended for internal use, and is not to be considered a true GUUID
+proc ::clay::uuid::generate {{type {}}} {
+  set MachInfo [clock clicks]$::clay::uuid::machine_info
+  set aresult     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach char [split $MachInfo {}] {
+    scan $char "%d" ch
+    set aresult [expr {($aresult * $fnv_prime)^$ch}]
+  }
+
+  # String together the Seed and Machine Info along with a random number for a end base.
+  set TypeInfo $type[incr ::clay::uuid::seed($type)]
+  set bresult     $aresult
+  set fnv_prime  0x01000193
+  foreach char [split $TypeInfo {}] {
+    scan $char "%d" ch
+    set bresult [expr {($bresult * $fnv_prime)^$ch}]
+  }
+  set aguuid [format %2.2x $aresult]
+  set bguuid [format %2.2x $bresult]
+  return [string range $aguuid 0 7]-[string range $aguuid 8 11]-[string range $aguuid 12 15]-[string range $bguuid 0 3]-[string range $bguuid 4 end]
+}
+# Adapted from https://wiki.tcl-lang.org/page/Hash
+# Generate the FNV hash
+# Generate a plausible looking UUID from a combination of hashing factors in the
+# local environment, the clock time, and an incrementing counter,
+# This string is intended for internal use, and is not to be considered a true GUUID.
+# This function is a modified form of ::clay::uuid::generate which produces a 16 character
+# hash with no delimiters.
 proc ::clay::uuid::short {{type {}}} {
-  variable nextuuid
-  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]
-  return [string range $r 0 16]
+  set MachInfo [expr {rand()}][incr ::clay::uuid::seed($type)]$::clay::uuid::machine_info
+  set result     0x811c9dc5
+  set fnv_prime  0x01000193
+  foreach char [split $MachInfo {}] {
+    scan $char "%d" ch
+    set result [expr {($result * $fnv_prime)^$ch}]
+  }
+  return "[format %2.2x $result]"
 }
 
-} else {
-package require md5 2
-proc ::clay::uuid::raw {{type {}}} {
-    variable nextuuid
-    set tok [md5::MD5Init]
-    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"
-    set r [md5::MD5Final $tok]
-    return $r
-    #return [::clay::uuid::tostring $r]
-}
-proc ::clay::uuid::generate {{type {}}} {
-    return [::clay::uuid::tostring [::clay::uuid::raw  $type]]
-}
-proc ::clay::uuid::short {{type {}}} {
-  set r [::clay::uuid::raw $type]
-  binary scan $r H* s
-  return [string range $s 0 16]
-}
-}
 proc ::clay::uuid::tostring {uuid} {
     binary scan $uuid H* s
     foreach {a b} {0 7 8 11 12 15 16 19 20 31} {

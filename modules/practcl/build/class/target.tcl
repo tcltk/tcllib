@@ -9,16 +9,17 @@
     my variable define triggered domake
     set triggered 0
     set domake 0
-    set define(name) $name
-    set define(action) {}
-    array set define $info
+    my Define_set name $name action {}
+    dict for {f v} $info {
+      dict set define $f $v
+    }
     my select
     my initialize
-    foreach {stub obj} [$module_object child organs] {
+    foreach {stub obj} [$module_object child delegate] {
       my graft $stub $obj
     }
     if {$action_body ne {}} {
-      set define(action) $action_body
+      my Define_set action $action_body
     }
   }
 

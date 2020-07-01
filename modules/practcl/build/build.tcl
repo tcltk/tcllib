@@ -4,7 +4,7 @@ source [file join $srcdir doctool.tcl]
 
 ::practcl::doctool create AutoDoc
 
-set version 0.16.4
+set version 0.17
 set tclversion 8.6
 set module [file tail $moddir]
 set filename $module
@@ -23,6 +23,9 @@ puts $fout [string map $modmap {###
 # build.tcl
 ###
 package require Tcl %tclversion%
+if {[catch {package require clay 0.10}]} {
+  source [file join [file dirname [file normalize [info script]]] clay.tcl]
+}
 package provide %module% %version%
 namespace eval ::%module% {}
 }]
@@ -31,21 +34,9 @@ namespace eval ::%module% {}
 set loaded {}
 # These files must be loaded in a particular order
 
-###
-# Load other module code that this module will need
-###
-foreach {omod files} {
-  httpwget wget.tcl
-  clay {clay.tcl}
-} {
-  foreach fname $files {
-    set file [file join $moddir .. $omod $fname]
-    puts $fout "###\n# START: [file join $omod $fname]\n###"
-    set content [::practcl::cat [file join $moddir .. $omod $fname]]
-    #AutoDoc scan_text $content
-    puts $fout [::practcl::docstrip $content]
-    puts $fout "###\n# END: [file join $omod $fname]\n###"
-  }
+# We need clay
+if {![file exists  [file join $moddir .. clay clay.tcl]]} {
+  exec [info nameofexecutable] [file join $moddir .. clay build build.tcl]
 }
 
 foreach {file} {

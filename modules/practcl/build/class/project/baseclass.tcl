@@ -35,13 +35,13 @@
       }
     }
     my graft module [self]
-    array set define $contents
+    my Define_set $contents
     ::practcl::toolset select [self]
     my initialize
   }
 
   method add_object object {
-    my link object $object
+    my Link_object $object
   }
 
   method add_project {pkg info {oodefine {}}} {
@@ -65,7 +65,7 @@
     if {[info command $obj] eq {}} {
       set obj [::practcl::subproject create $obj [self] [dict merge $fossilinfo [list name $pkg pkg_name $pkg static 0 class subproject.binary] $info]]
     }
-    my link object $obj
+    my Link_object $obj
     oo::objdefine $obj $oodefine
     $obj define set masterpath $::CWD
     $obj go
@@ -89,7 +89,7 @@
     if {[info command $obj] eq {}} {
       set obj [::practcl::subproject create $obj [self] [dict merge $fossilinfo [list name $pkg pkg_name $pkg static 0] $info]]
     }
-    my link add tool $obj
+    my Link_add tool $obj
     oo::objdefine $obj $oodefine
     $obj define set masterpath $::CWD
     $obj go
@@ -129,18 +129,11 @@
     }
   }
 
-  method child which {
-    switch $which {
-      delegate -
-      organs {
-	# A library can be a project, it can be a module. Any
-	# subordinate modules will indicate their existance
-        return [list project [self] module [self]]
-      }
-    }
+  Ensemble child::delegate {
+    return [list project [self] module [self]]
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return project
   }
 

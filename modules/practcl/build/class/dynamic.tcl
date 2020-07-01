@@ -84,7 +84,7 @@
         return
       }
     }
-    puts "WARNING: NON CONFORMING FUNCTION DEFINITION: $headers $body"
+    puts "WARNING: NON CONFORMING FUNCTION DEFINITION: $header $body"
     ::practcl::cputs code(header) "$header\;"
     # Could not parse that block as a function
     # append it verbatim to our c_implementation
@@ -199,7 +199,7 @@ $body"
         lappend result $ofile [list cfile $filename extra [my define get extra] external [string is true -strict [my define get external]]]
       }
     }
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       lappend result {*}[$item project-compile-products]
     }
     return $result
@@ -243,7 +243,7 @@ $body"
     ::source $filename
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate product dynamic}
   }
 
@@ -324,7 +324,7 @@ const static Tcl_ObjectMetadataType @NAME@DataType = {
         dict set methods $name methodtype $methodtype
       }
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       ::practcl::cputs result [$obj generate-cfile-constant]
@@ -365,7 +365,7 @@ const static Tcl_ObjectMetadataType @NAME@DataType = {
       # Add the initializer wrapper for the class
       ::practcl::cputs result "static int ${thisclass}_OO_Init(Tcl_Interp *interp)\;"
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       set dat [$obj generate-cfile-header]
@@ -464,7 +464,7 @@ const static Tcl_ObjectMetadataType @NAME@DataType = {
       }
       ::practcl::cputs result "  return TCL_OK\;\n\}\n"
     }
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} continue
       ::practcl::cputs result [$obj generate-cfile-tclapi]
@@ -528,7 +528,7 @@ const static Tcl_ObjectMetadataType @NAME@DataType = {
       ::practcl::cputs result "  \}"
     }
     set result [::practcl::_tagblock $result c [my define get filename]]
-    foreach obj [my link list product] {
+    foreach obj [my Link_list product] {
       # Exclude products that will generate their own C files
       if {[$obj define get output_c] ne {}} {
         ::practcl::cputs result [$obj generate-loader-external]

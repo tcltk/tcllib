@@ -13,15 +13,10 @@
     return [my define get srcdir]
   }
 
-  method child which {
-    switch $which {
-      delegate -
-      organs {
 	# A library can be a project, it can be a module. Any
 	# subordinate modules will indicate their existance
-        return [list project [self] module [self]]
-      }
-    }
+  Ensemble child::delegate {
+    return [list project [self] module [self]]
   }
 
   method compile {} {}
@@ -38,7 +33,7 @@
   # Install project into the local build system
   method install args {}
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate package}
   }
 
@@ -152,7 +147,7 @@
     return [file exists $path]
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return {subordinate package source}
   }
 

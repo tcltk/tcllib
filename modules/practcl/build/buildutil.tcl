@@ -441,7 +441,6 @@ proc ::practcl::platform::tcl_core_options {os} {
   # Auto-guess options for the local operating system
   switch $os {
     windows {
-      #lappend tcl_config_opts --disable-stubs
     }
     linux {
     }
@@ -449,7 +448,7 @@ proc ::practcl::platform::tcl_core_options {os} {
       lappend tcl_config_opts --enable-corefoundation=yes  --enable-framework=no
     }
   }
-  lappend tcl_config_opts --with-tzdata --with-encoding utf-8
+  lappend tcl_config_opts --with-tzdata --with-encoding=utf-8
   return $tcl_config_opts
 }
 
@@ -585,7 +584,6 @@ proc ::practcl::read_Config.sh filename {
       if {$eq > 0} {
         set field [string range $line 0 [expr {$eq - 1}]]
         set value [string trim [string range $line [expr {$eq+1}] end] ']
-        #set value [read_sh_subst [string range $line [expr {$eq+1}] end] $local]
         dict set result $field $value
         incr $linecount
       }

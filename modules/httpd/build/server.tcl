@@ -53,21 +53,100 @@ namespace eval ::httpd::coro {}
   }
 
   ###
+  # Note that we will not accept connections from a host anymore
+  ###
+  method Blackhole {ipaddr reason} {
+  }
+
+
+  ###
+  # This method reads HTTP headers, and then consults the [cmd dispatch] method to
+  # determine if the request is valid, and/or what kind of reply to generate. Under
+  # normal cases, an object of class [cmd ::http::reply] is created, and that class's
+  # [cmd dispatch] method.
+  # This action passes control of the socket to
+  # the reply object. The reply object manages the rest of the transaction, including
+  # closing the socket.
+  ###
+  Ensemble connection::coroutine {uuid sock ip} {
+    ::clay::cleanup
+    yield [info coroutine]
+    chan event $sock readable {}
+    chan configure $sock \
+      -blocking 0 \
+      -encoding utf-8 -translation {auto crlf} \
+      -buffering line
+    my counter url_hit
+    set query {}
+    try {
+      set readCount [::coroutine::util::gets_safety $sock 4096 http_request]
+      set mimetxt [my HttpHeaders $sock]
+      dict set query UUID $uuid
+      dict set query mimetxt $mimetxt
+      dict set query mixin style [my clay get server/ style]
+      dict set query http [my ServerHeaders $ip $http_request $mimetxt]
+      my Headers_Process query
+      set reply [my dispatch $query]
+    } on error {err errdat} {
+      my debug [list uri: [dict getnull $query http REQUEST_URI] ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
+      my log BadRequest $uuid [list ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
+      catch {chan puts $sock "HTTP/1.0 400 Bad Request (The data is invalid)"}
+      catch {chan close $sock}
+      return
+    }
+    if {[dict size $reply]==0} {
+      set reply $query
+      my log BadLocation $uuid $query
+      dict set reply http HTTP_STATUS {404 Not Found}
+      dict set reply template notfound
+      dict set reply mixin reply ::httpd::content.template
+    }
+    set pageobj [::httpd::reply create ::httpd::object::$uuid [self]]
+    tailcall $pageobj dispatch $sock $reply
+  }
+
+  ###
   # Reply to an open socket. This method builds a coroutine to manage the remainder
   # of the connection. The coroutine's operations are driven by the [cmd Connect] method.
   ###
-  method connect {sock ip port} {
+  Ensemble connection::socket {sock up port} {
     ###
     # If an IP address is blocked drop the
     # connection
     ###
-    if {[my Validate_Connection $sock $ip]} {
+    if {[my Connection_validate $sock $ip]} {
       catch {close $sock}
       return
     }
+    set now  [clock seconds]
     set uuid [my Uuid_Generate]
-    set coro [coroutine ::httpd::coro::$uuid {*}[namespace code [list my Connect $uuid $sock $ip]]]
+    set coro [coroutine ::httpd::coro::$uuid {*}[namespace code [list my Connection_coroutine $uuid $sock $ip]]]
+    dict lappend ::httpd::timeout $now [list coro $coro uuid $uuid sock $sock ip $ip opened $now]
     chan event $sock readable $coro
+  }
+
+  ###
+  # Given a socket and an ip address, return true if this connection should
+  # be terminated, or false if it should be allowed to continue. The stock
+  # implementation always returns 0. This is intended for applications to
+  # be able to implement black lists and/or provide security based on IP
+  # address.
+  ###
+  Ensemble connection::validate {sock ip} {
+    ###
+    # Clean up open sockets
+    ###
+    set dat $::httpd::timeout
+    dict for {time replylist} $dat {
+      if {($time-$now) > 120} {
+        foreach item $replylist {
+          dict with item {
+            if {[info commands $coro]}
+          }
+        }
+      }
+    }
+    return 0
   }
 
   method ServerHeaders {ip http_request mimetxt} {
@@ -102,51 +181,6 @@ namespace eval ::httpd::coro {}
       dict set result LOCALHOST [expr {[lindex [split [dict getnull $result HTTP_HOST] :] 0] eq "localhost"}]
     }
     return $result
-  }
-
-  ###
-  # This method reads HTTP headers, and then consults the [cmd dispatch] method to
-  # determine if the request is valid, and/or what kind of reply to generate. Under
-  # normal cases, an object of class [cmd ::http::reply] is created, and that class's
-  # [cmd dispatch] method.
-  # This action passes control of the socket to
-  # the reply object. The reply object manages the rest of the transaction, including
-  # closing the socket.
-  ###
-  method Connect {uuid sock ip} {
-    ::clay::cleanup
-    yield [info coroutine]
-    chan event $sock readable {}
-    chan configure $sock \
-      -blocking 0 \
-      -encoding utf-8 -translation {auto crlf} \
-      -buffering line
-    my counter url_hit
-    try {
-      set readCount [::coroutine::util::gets_safety $sock 4096 http_request]
-      set mimetxt [my HttpHeaders $sock]
-      dict set query UUID $uuid
-      dict set query mimetxt $mimetxt
-      dict set query mixin style [my clay get server/ style]
-      dict set query http [my ServerHeaders $ip $http_request $mimetxt]
-      my Headers_Process query
-      set reply [my dispatch $query]
-    } on error {err errdat} {
-      my debug [list uri: [dict getnull $query REQUEST_URI] ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
-      my log BadRequest $uuid [list ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
-      catch {chan puts $sock "HTTP/1.0 400 Bad Request (The data is invalid)"}
-      catch {chan close $sock}
-      return
-    }
-    if {[dict size $reply]==0} {
-      set reply $query
-      my log BadLocation $uuid $query
-      dict set reply http HTTP_STATUS {404 Not Found}
-      dict set reply template notfound
-      dict set reply mixin reply ::httpd::content.template
-    }
-    set pageobj [::httpd::reply create ::httpd::object::$uuid [self]]
-    tailcall $pageobj dispatch $sock $reply
   }
 
   # Increment an internal counter.
@@ -360,14 +394,20 @@ namespace eval ::httpd::coro {}
     # Build a namespace to contain replies
     namespace eval [namespace current]::reply {}
 
+    my Database_Connect
+
     my variable socklist port_listening
     if {[my clay get server/ configuration_file] ne {}} {
       source [my clay get server/ configuration_file]
     }
     set port [my clay get server/ port]
     if { $port in {auto {}} } {
-      package require nettool
-      set port [::nettool::allocate_port 8015]
+      if {![catch {package require clay-os}]} {
+        set port [::clay::os::allocate_port 8015]
+      } else {
+        package require nettool
+        set port [::nettool::allocate_port 8015]
+      }
     }
     set port_listening $port
     set myaddr [my clay get server/ myaddr]
@@ -375,12 +415,12 @@ namespace eval ::httpd::coro {}
 
     if {$myaddr ni {all any * {}}} {
       foreach ip $myaddr {
-        lappend socklist [socket -server [namespace code [list my connect]] -myaddr $ip $port]
+        lappend socklist [socket -server [namespace code [list my Connection_socket]] -myaddr $ip $port]
       }
     } else {
-      lappend socklist [socket -server [namespace code [list my connect]] $port]
+      lappend socklist [socket -server [namespace code [list my Connection_socket]] $port]
     }
-    ::cron::every [self] 120 [namespace code {my CheckTimeout}]
+    ::clay::event::every [self] 60 [namespace code {my CheckTimeout}]
     my Thread_start
   }
 
@@ -428,31 +468,60 @@ namespace eval ::httpd::coro {}
     switch $page {
       redirect {
 return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 The page you are looking for: <b>[my request get REQUEST_PATH]</b> has moved.
 <p>
 If your browser does not automatically load the new location, it is
 <a href=\"$msg\">$msg</a>
-[my html_footer]
+</BODY>
+</HTML>
 }
       }
       internal_error {
         return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 Error serving <b>[my request get REQUEST_PATH]</b>:
 <p>
 The server encountered an internal server error: <pre>$msg</pre>
 <pre><code>
 $errorInfo
 </code></pre>
-[my html_footer]
+</BODY>
+</HTML>
         }
       }
       notfound {
         return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exist.
-[my html_footer]
+</BODY>
+</HTML>
+        }
+      }
+      forbidden {
+        return {
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
+You shall not pass.
+</BODY>
+</HTML>
+        }
+      }
+      robot_blocked {
+        return {
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
+We don't serve robots.
+</BODY>
+</HTML>
         }
       }
     }
@@ -473,17 +542,6 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
   ###
   method Uuid_Generate {} {
     return [::clay::uuid::short]
-  }
-
-  ###
-  # Given a socket and an ip address, return true if this connection should
-  # be terminated, or false if it should be allowed to continue. The stock
-  # implementation always returns 0. This is intended for applications to
-  # be able to implement black lists and/or provide security based on IP
-  # address.
-  ###
-  method Validate_Connection {sock ip} {
-    return 0
   }
 }
 

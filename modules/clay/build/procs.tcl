@@ -1,10 +1,12 @@
 namespace eval ::clay {}
+namespace eval ::oo::meta {}
+
 set ::clay::trace 0
 
-if {[info commands ::cron::object_destroy] eq {}} {
+if {[info commands ::clay::event::object_destroy] eq {}} {
   # Provide a noop if we aren't running with the cron scheduler
   namespace eval ::cron {}
-  proc ::cron::object_destroy args {}
+  proc ::clay::event::object_destroy args {}
 }
 
 ###
@@ -66,18 +68,7 @@ proc ::clay::ancestors {args} {
       lappend result $aclass
     }
   }
-  ###
-  # Screen out classes that do not participate in clay
-  # interactions
-  ###
-  set output {}
-  foreach {item} $result {
-    if {[catch {$item clay noop} err]} {
-      continue
-    }
-    lappend output $item
-  }
-  return $output
+  return $result
 }
 
 proc ::clay::args_to_dict args {
@@ -193,8 +184,18 @@ proc ::clay::leaf args {
 
 proc ::clay::K {a b} {set a}
 if {[info commands ::K] eq {}} {
-  namespace eval ::clay { namespace export K }
-  namespace eval :: { namespace import ::clay::K }
+  proc ::K {a b} {set a}
+}
+
+proc ::clay::object_class_order {object {cascade {}}} {
+  set result {}
+  dict for {f v} $cascade {
+    if {$f eq "."} continue
+    if {[info commands $v] ne {}} {
+      lappend result $v
+    }
+  }
+  lappend result {*}[::clay::ancestors [info object class $object] {*}[lreverse [info object mixins $object]]]
 }
 
 ###
@@ -208,52 +209,21 @@ if {[info commands ::noop] eq {}} {
   namespace eval :: { namespace import ::clay::noop }
 }
 
-
-###
-# Process the queue of objects to be destroyed
-###
-proc ::clay::cleanup {} {
-  set count 0
-  if {![info exists ::clay::idle_destroy]} return
-  set objlist $::clay::idle_destroy
-  set ::clay::idle_destroy {}
-  foreach obj $objlist {
-    if {![catch {$obj destroy}]} {
-      incr count
-    }
+proc ::clay::pattern_compare {a b} {
+  set aglob [string first % $a]
+  set bglob [string first % $a]
+  ###
+  # The more specific pattern is the one with the glob
+  # furthest from the start
+  ###
+  if {$aglob != $bglob} {
+    return [expr {$b-$a}]
   }
-  return $count
+  ###
+  # Otherwise use a standard string compare
+  ###
+  return [string compare -nocase $a $b]
 }
-
-proc ::clay::object_create {objname {class {}}} {
-  #if {$::clay::trace>0} {
-  #  puts [list $objname CREATE]
-  #}
-}
-
-proc ::clay::object_rename {object newname} {
-  if {$::clay::trace>0} {
-    puts [list $object RENAME -> $newname]
-  }
-}
-
-###
-# Mark an objects for destruction on the next cleanup
-###
-proc ::clay::object_destroy args {
-  if {![info exists ::clay::idle_destroy]} {
-    set ::clay::idle_destroy {}
-  }
-  foreach objname $args {
-    if {$::clay::trace>0} {
-      puts [list $objname DESTROY]
-    }
-    ::cron::object_destroy $objname
-    if {$objname in $::clay::idle_destroy} continue
-    lappend ::clay::idle_destroy $objname
-  }
-}
-
 
 proc ::clay::path args {
   set result {}

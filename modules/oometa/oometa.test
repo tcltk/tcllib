@@ -8,8 +8,11 @@ source [file join \
 
 testsNeedTcl     8.6 ;# tailcall in oo::meta
 testsNeedTcltest 2
-testsNeed        TclOO
+testsNeed        TclOO 1
 
+support {
+    use clay/clay.tcl           clay
+}
 testing {
   useLocal oometa.tcl   oo::meta
   useLocal oooption.tcl oo::option
@@ -20,9 +23,9 @@ testing {
 
 oo::class create foo {
   meta set const color: blue
-  
+
   constructor args {
-    my _staticInit
+    my InitializePublic
     my configure {*}$args
   }
 }
@@ -36,10 +39,25 @@ oo::class create bar {
   }
 }
 
+oo::class create barbar {
+  superclass ::bar
+  meta set const shape: square
+  meta set const flavor: strawberry
+
+  option color {
+    label Color
+    default purple
+  }
+}
+
+
 test oo-class-meta-001 {Test accessing properties} {
   foo meta get const color:
 } blue
 
+test oo-class-meta-001-a {Test accessing properties} {
+  ::oo::meta::info foo get const color:
+} blue
 test oo-class-meta-002 {Test accessing properties} {
   bar meta get const color:
 } blue
@@ -47,6 +65,10 @@ test oo-class-meta-002 {Test accessing properties} {
 test oo-class-meta-003 {Test accessing properties} {
   bar meta get const shape:
 } oval
+
+test oo-class-meta-004 {Test accessing properties} {
+  barbar meta get const shape:
+} square
 
 bar create cheers color pink
 # Pulling the meta data from const will return
@@ -117,27 +139,35 @@ test oo-modclass-meta-001 {Test accessing properties of an altered class} {
   foo meta get const woozle:
 } whoop
 
+test oo-modclass-meta-001-a {Test accessing properties of an altered class} {
+  ::oo::meta::info foo get const woozle:
+} whoop
+
 test oo-modclass-meta-002 {Test accessing properties of the descendent of an altered class} {
   bar meta get const woozle:
+} whoop
+
+test oo-modclass-meta-002-a {Test public API} {
+  ::oo::meta::info bar get const woozle:
 } whoop
 
 test oo-modobject-meta-001 {Test the accessing of properties of an instance of an altered class} {
   moes meta get const woozle:
 } whoop
 
-test obj-meta-for-001 {Test object meta for} {
+noop test obj-meta-for-001 {Test object meta for} {
   set output {}
   moes meta for {key value} option {
     lappend output $key $value
   }
   set output
-} {color {label: Color default: green}}
+} {color {label Color default green}}
 
 test obj-meta-with-001 {Test object meta with} {
   set result {}
   moes meta with option {}
   set color
-} {label: Color default: green}
+} {label Color default green}
 
 test class-meta-for-001 {Test class meta for} {
   set output {}
@@ -145,13 +175,15 @@ test class-meta-for-001 {Test class meta for} {
     lappend output $key $value
   }
   set output
-} {color {label: Color default: green}}
+} {color {label Color default green}}
 
 test class-meta-with-001 {Test class meta with} {
   set result {}
   bar meta with option {}
   set color
-} {label: Color default: green}
+} {label Color default green}
+
+
 
 # -------------------------------------------------------------------------
 
@@ -159,17 +191,17 @@ test class-meta-with-001 {Test class meta with} {
 
 oo::class create baz {
   superclass ::bar
-  meta set option color default: purple  
+  meta set option color default purple
 }
 
 test obj-meta-recursive-1 {Test that meta set works with recursive dicts} {
   set result {}
-  baz meta get option color default:
+  baz meta get option color default
 } {purple}
 
 test obj-meta-recursive-2 {Test that meta set works with recursive dicts} {
   set result {}
-  baz meta get option color label:
+  baz meta get option color label
 } {Color}
 
 
@@ -184,7 +216,7 @@ oo::class create mixin-test-A {
     typefield {name: {Type Field} type: integer}
   }
   constructor args {
-    my _staticInit
+    my InitializePublic
     my configure {*}$args
   }
 }
@@ -200,7 +232,7 @@ oo::class create mixin-test-B {
     default green
   }
   constructor args {
-    my _staticInit
+    my InitializePublic
     my configure {*}$args
   }
 }
@@ -215,7 +247,7 @@ MTB meta mixin mixin-test-A
 test obj-mixin-002 {Test that prior to meta mixin we don't have a color} {
   MTB meta exists const color:
 } 1
-test obj-mixin-002 {Test that after meta mixin we do have a color} {
+test obj-mixin-002a {Test that after meta mixin we do have a color} {
   MTB meta get const color:
 } blue
 test obj-mixin-003 {Test that after meta mixin we can access the field dict} {
@@ -227,6 +259,7 @@ test obj-mixin-004 {Test that after meta mixin we can access the field dict's lo
 test obj-mixin-005 {Test that mixed in data overrides conflicting local data} {
   MTB meta get field typefield type:
 } integer
+
 testsuiteCleanup
 
 # Local variables:

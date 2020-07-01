@@ -3,7 +3,6 @@
 # This class is inherited by all classes that have options.
 #
 ::oo::define ::clay::object {
-
   ###
   # description:
   # The [method clay] method allows an object access
@@ -87,16 +86,7 @@
     if {![info exists claycache]} {set claycache {}}
     if {![info exists config]} {set config {}}
     if {![info exists clayorder] || [llength $clayorder]==0} {
-      set clayorder {}
-      if {[dict exists $clay cascade]} {
-        dict for {f v} [dict get $clay cascade] {
-          if {$f eq "."} continue
-          if {[info commands $v] ne {}} {
-            lappend clayorder $v
-          }
-        }
-      }
-      lappend clayorder {*}[::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
+      set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
     }
     switch $submethod {
       ancestors {
@@ -150,18 +140,18 @@
         }
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          if {[$class clay exists {*}$path]} {
-            set value [$class clay get {*}$path]
+          if {[::clay::Info::exists $class {*}$path]} {
+            set value [::clay::Info::get $class {*}$path]
             dict set claycache {*}$path $value
             return $value
           }
-          if {[$class clay exists const {*}$path]} {
-            set value [$class clay get const {*}$path]
+          if {[::clay::Info::exists $class const {*}$path]} {
+            set value [::clay::Info::get $class const {*}$path]
             dict set claycache {*}$path $value
             return $value
           }
-          if {[$class clay exists option {*}$path default]} {
-            set value [$class clay get option {*}$path default]
+          if {[::clay::Info::exists $class option {*}$path default]} {
+            set value [::clay::Info::get $class option {*}$path default]
             dict set claycache {*}$path $value
             return $value
           }
@@ -191,20 +181,38 @@
         }
         foreach {stub object} $args {
           set stub <[string trim $stub <>]>
+          if {$stub eq "class"} {
+            # Force class to always track the object's current class
+            set object [info object class [self]]
+          }
           dict set clay .delegate $stub $object
           oo::objdefine [self] forward ${stub} $object
           oo::objdefine [self] export ${stub}
         }
+        return [dict get $clay .delegate]
       }
       dump {
         # Do a full dump of clay data
         set result {}
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          ::clay::tree::dictmerge result [$class clay dump]
+          ::clay::tree::dictmerge result [::clay::Info::dump $class]
         }
         ::clay::tree::dictmerge result $clay
         return $result
+      }
+      ensemble_build {
+        foreach {ensemble einfo} [my clay ensemble_map] {
+          #if {[dict exists $einfo _body]} continue
+          if {$ensemble eq "."} continue
+          set body [::clay::ensemble_methodbody $ensemble $einfo]
+          if {$::clay::trace>2} {
+            set rawbody $body
+            set body {puts [list [self] <object> [self method]]}
+            append body \n $rawbody
+          }
+          oo::objdefine [self] method $ensemble {{method default} args} $body
+        }
       }
       ensemble_map {
         set path [::clay::tree::storage method_ensemble]
@@ -213,8 +221,8 @@
         }
         set emap {}
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          dict for {ensemble einfo} [$class clay dget {*}$path] {
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          dict for {ensemble einfo} [::clay::Info::dget $class {*}$path] {
             if {$ensemble eq "."} continue
             dict for {method body} $einfo {
               if {$method eq "."} continue
@@ -280,7 +288,7 @@
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
           incr count
-          if {[$class clay exists {*}$path]} {
+          if {[::clay::Info::exists $class {*}$path]} {
             return $count
           }
         }
@@ -288,7 +296,7 @@
       }
       flush {
         set claycache {}
-        set clayorder [::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
+        set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
       }
       forward {
         oo::objdefine [self] forward {*}$args
@@ -300,7 +308,7 @@
           set result {}
           # Search in the in our list of classes for an answer
           foreach class $clayorder {
-            ::clay::tree::dictmerge result [$class clay dump]
+            ::clay::tree::dictmerge result [::clay::Info::dump $class]
           }
           ::clay::tree::dictmerge result $clay
           return $result
@@ -317,12 +325,12 @@
         set found 0
         set branch [dict exists $clay {*}$path .]
         foreach class $clayorder {
-          if {[$class clay exists {*}$path .]} {
+          if {[::clay::Info::exists $class {*}$path .]} {
             set found 1
             break
           }
-          if {!$branch && [$class clay exists {*}$path]} {
-            set result [$class clay dget {*}$path]
+          if {!$branch && [::clay::Info::exists $class {*}$path]} {
+            set result [::clay::Info::dget $class {*}$path]
             my clay cache $path $result
             return $result
           }
@@ -330,8 +338,8 @@
         # Path is a branch
         set result [dict getnull $clay {*}$path]
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          ::clay::tree::dictmerge result [$class clay dget {*}$path]
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          ::clay::tree::dictmerge result [::clay::Info::dget $class {*}$path]
         }
         #if {[dict exists $clay {*}$path .]} {
         #  ::clay::tree::dictmerge result
@@ -347,7 +355,7 @@
           set result {}
           # Search in the in our list of classes for an answer
           foreach class $clayorder {
-            ::clay::tree::dictmerge result [$class clay dump]
+            ::clay::tree::dictmerge result [::oo::meta::localdata $class]
           }
           ::clay::tree::dictmerge result $clay
           return [::clay::tree::sanitize $result]
@@ -367,31 +375,24 @@
         set found 0
         set branch [dict exists $clay {*}$path .]
         foreach class $clayorder {
-          if {[$class clay exists {*}$path .]} {
+          if {[::clay::Info::exists $class {*}$path .]} {
             set found 1
             break
           }
-          if {!$branch && [$class clay exists {*}$path]} {
-            set result [$class clay dget {*}$path]
+          if {!$branch && [::clay::Info::exists $class {*}$path]} {
+            set result [::clay::Info::dget $class {*}$path]
             my clay cache $path $result
             return $result
           }
         }
         # Path is a branch
         set result [dict getnull $clay {*}$path]
-        #foreach class [lreverse $clayorder] {
-        #  if {![$class clay exists {*}$path .]} continue
-        #  ::clay::tree::dictmerge result [$class clay dget {*}$path]
-        #}
         foreach class $clayorder {
-          if {![$class clay exists {*}$path .]} continue
-          ::clay::tree::dictmerge result [$class clay dget {*}$path]
+          if {![::clay::Info::exists $class {*}$path .]} continue
+          ::clay::tree::dictmerge result [::clay::Info::dget $class {*}$path]
         }
-        #if {[dict exists $clay {*}$path .]} {
-        #  ::clay::tree::dictmerge result [dict get $clay {*}$path]
-        #}
         my clay cache $path $result
-        return [clay::tree::sanitize $result]
+        return [::clay::tree::sanitize $result]
       }
       leaf {
         # Leaf searches return one data field at a time
@@ -413,8 +414,8 @@
         }
         # Search in the in our list of classes for an answer
         foreach class $clayorder {
-          if {[$class clay exists {*}$path]} {
-            set value [$class clay get {*}$path]
+          if {[::clay::Info::exists $class {*}$path]} {
+            set value [::clay::Info::get $class {*}$path]
             my clay cache $path $value
             return $value
           }
@@ -438,7 +439,7 @@
         set newmap $args
         foreach class $prior {
           if {$class ni $newmixin} {
-            set script [$class clay search mixin/ unmap-script]
+            set script [::clay::Info::search $class mixin/ unmap-script]
             if {[string length $script]} {
               if {[catch $script err errdat]} {
                 puts stderr "[self] MIXIN ERROR POPPING $class:\n[dict get $errdat -errorinfo]"
@@ -447,6 +448,8 @@
           }
         }
         ::oo::objdefine [self] mixin {*}$args
+        set clayorder {}
+        my clay ensemble_build
         ###
         # Build a compsite map of all ensembles defined by the object's current
         # class as well as all of the classes being mixed in
@@ -454,7 +457,7 @@
         my InitializePublic
         foreach class $newmixin {
           if {$class ni $prior} {
-            set script [$class clay search mixin/ map-script]
+            set script [::clay::Info::search $class mixin/ map-script]
             if {[string length $script]} {
               if {[catch $script err errdat]} {
                 puts stderr "[self] MIXIN ERROR PUSHING $class:\n[dict get $errdat -errorinfo]"
@@ -463,7 +466,7 @@
           }
         }
         foreach class $newmixin {
-          set script [$class clay search mixin/ react-script]
+          set script [::clay::Info::search $class mixin/ react-script]
           if {[string length $script]} {
             if {[catch $script err errdat]} {
               puts stderr "[self] MIXIN ERROR PEEKING $class:\n[dict get $errdat -errorinfo]"
@@ -492,13 +495,14 @@
           }
           my clay mixin {*}[lreverse $classlist]
         }
+        return [dict get $clay .mixin]
       }
       provenance {
         if {[dict exists $clay {*}$args]} {
           return self
         }
         foreach class $clayorder {
-          if {[$class clay exists {*}$args]} {
+          if {[::clay::Info::exists $class {*}$args]} {
             return $class
           }
         }
@@ -559,13 +563,14 @@
       return
     }
     set claycache {}
-    set clayorder [::clay::ancestors [info object class [self]] {*}[lreverse [info object mixins [self]]]]
     if {![info exists clay]} {
       set clay {}
     }
     if {![info exists config]} {
       set config {}
     }
+    set clayorder [::clay::object_class_order [self] [dict getnull $clay .cascade]]
+
     dict for {var value} [my clay get variable] {
       if { $var in {. clay} } continue
       set var [string trim $var :/]
@@ -638,10 +643,10 @@
   }
 }
 
-::clay::object clay branch array
-::clay::object clay branch mixin
-::clay::object clay branch option
-::clay::object clay branch dict clay
-::clay::object clay set variable DestroyEvent 0
+::clay::Info::branch ::clay::object array
+::clay::Info::branch ::clay::object mixin
+::clay::Info::branch ::clay::object option
+::clay::Info::branch ::clay::object dict clay
+::clay::Info::Set ::clay::object variable DestroyEvent 0
 
 

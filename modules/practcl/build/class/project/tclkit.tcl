@@ -189,7 +189,7 @@ foreach path {
       # We employ a NULL to prevent the package system from thinking the
       # package is actually loaded into the interpreter
       $PROJECT code header "extern Tcl_PackageInitProc $initfunc\;\n"
-      set script [list package ifneeded $statpkg [dict get $info version] [list ::load {} $statpkg]]
+      set script [dict get $info script]
       append main_init_script \n [list set ::starkit::static_packages(${statpkg}) $script]
 
       if {[dict get $info autoload]} {
@@ -324,7 +324,7 @@ if {[file exists [file join $::starkit::topdir pkgIndex.tcl]]} {
     if {![file exists $vfspath]} {
       file mkdir $vfspath
     }
-    foreach item [my link list core.library] {
+    foreach item [my Link_list core.library] {
       set name  [$item define get name]
       set libsrcdir [$item define get srcdir]
       if {[file exists [file join $libsrcdir library]]} {

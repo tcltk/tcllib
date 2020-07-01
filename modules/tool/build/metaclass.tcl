@@ -1,5 +1,5 @@
 #-------------------------------------------------------------------------
-# TITLE: 
+# TITLE:
 #    tool.tcl
 #
 # PROJECT:
@@ -78,6 +78,16 @@ set DestroyEvent 1
 }
   append body $rawbody
   ::oo::define [current_class] destructor $body
+}
+
+
+proc ::tool::define::meta {args} {
+  set class [current_class]
+  if {[lindex $args 0] in "cget set branchset"} {
+    ::oo::meta::info $class {*}$args
+  } else {
+    ::oo::meta::info $class set {*}$args
+  }
 }
 
 ###
@@ -248,6 +258,7 @@ proc ::tool::dynamic_wrongargs_message {arglist} {
 }
 
 proc ::tool::object_create {objname {class {}}} {
+  $objname clay ensemble_build
   foreach varname {
     object_info
     object_signal
@@ -259,7 +270,7 @@ proc ::tool::object_create {objname {class {}}} {
   if {$class eq {}} {
     set class [info object class $objname]
   }
-   set object_info($objname) [list class $class]
+  set object_info($objname) [list class $class]
   if {$class ne {}} {
     $objname graft class $class
     foreach command [info commands [namespace current]::dynamic_object_*] {
@@ -315,19 +326,19 @@ proc ::tool::object_destroy objname {
 #
 
 ::tool::define ::tool::object {
+  superclass ::clay::object
   # Put MOACish stuff in here
   variable signals_pending create
   variable organs {}
   variable mixins {}
-  variable mixinmap {}
   variable DestroyEvent 0
 
   constructor args {
     my Config_merge [::tool::args_to_options {*}$args]
   }
-  
+
   destructor {}
-    
+
   method ancestors {{reverse 0}} {
     set result [::oo::meta::ancestors [info object class [self]]]
     if {$reverse} {
@@ -335,19 +346,19 @@ proc ::tool::object_destroy objname {
     }
     return $result
   }
-  
+
   method DestroyEvent {} {
     my variable DestroyEvent
     return $DestroyEvent
   }
-  
+
   ###
   # title: Forward a method
   ###
   method forward {method args} {
     oo::objdefine [self] forward $method {*}$args
   }
-  
+
   ###
   # title: Direct a series of sub-functions to a seperate object
   ###
@@ -356,145 +367,11 @@ proc ::tool::object_destroy objname {
     if {[llength $args] == 1} {
       error "Need two arguments"
     }
-    set object {}
-    foreach {stub object} $args {
-      if {$stub eq "class"} {
-        # Force class to always track the object's current class
-        set obj [info object class [self]]
-      }
-      dict set organs $stub $object
-      oo::objdefine [self] forward <${stub}> $object
-      oo::objdefine [self] export <${stub}>
-    }
-    return $object
+    set organs [my clay delegate {*}$args]
   }
-  
-  # Called after all options and public variables are initialized
-  method initialize {} {}
-  
-  ###
-  # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
-  # description:
-  #    Provide a default value for all options and
-  #    publically declared variables, and locks the
-  #    pipeline mutex to prevent signal processing
-  #    while the contructor is still running.
-  #    Note, by default an odie object will ignore
-  #    signals until a later call to <i>my lock remove pipeline</i>
-  ###
-  ###
-  # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
-  # description:
-  #    Provide a default value for all options and
-  #    publically declared variables, and locks the
-  #    pipeline mutex to prevent signal processing
-  #    while the contructor is still running.
-  #    Note, by default an odie object will ignore
-  #    signals until a later call to <i>my lock remove pipeline</i>
-  ###
-  method InitializePublic {} {
-    my variable config meta
-    if {![info exists meta]} {
-      set meta {}
-    }
-    if {![info exists config]} {
-      set config {}
-    }
-    my ClassPublicApply {}
-  }
-  
-  class_method info {which} {
-    my variable cache
-    if {![info exists cache($which)]} {
-      set cache($which) {}
-      switch $which {
-        public {
-          dict set cache(public) variable [my meta branchget variable]
-          dict set cache(public) array [my meta branchget array]
-          set optinfo [my meta getnull option]
-          dict set cache(public) option_info $optinfo
-          foreach {var info} [dict getnull $cache(public) option_info] {
-            if {[dict exists $info aliases:]} {
-              foreach alias [dict exists $info aliases:] {
-                dict set cache(public) option_canonical $alias $var
-              }
-            }
-            set getcmd [dict getnull $info default-command:]
-            if {$getcmd ne {}} {
-              dict set cache(public) option_default_command $var $getcmd
-            } else {
-              dict set cache(public) option_default_value $var [dict getnull $info default:]
-            }
-            dict set cache(public) option_canonical $var $var
-          }
-        }
-      }
-    }
-    return $cache($which)
-  }
-  
-  ###
-  # Incorporate the class's variables, arrays, and options
-  ###
-  method ClassPublicApply class {
-    my variable config
-    set integrate 0
-    if {$class eq {}} {
-      set class [info object class [self]]      
-    } else {
-      set integrate 1
-    }
-    set public [$class info public]
-    foreach {var value} [dict getnull $public variable] {
-      if { $var in {meta config} } continue
-      my variable $var
-      if {![info exists $var]} {
-        set $var $value
-      }
-    }
-    foreach {var value} [dict getnull $public array] {
-      if { $var eq {meta config} } continue
-      my variable $var
-      foreach {f v} $value {
-        if {![array exists ${var}($f)]} {
-          set ${var}($f) $v
-        }
-      }
-    }
-    set dat [dict getnull $public option_info]
-    if {$integrate} {
-      my meta rmerge [list option $dat]
-    }
-    my variable option_canonical
-    array set option_canonical [dict getnull $public option_canonical]
-    set dictargs {}
-    foreach {var getcmd} [dict getnull $public option_default_command] {
-      if {[dict getnull $dat $var class:] eq "organ"} {
-        if {[my organ $var] ne {}} continue
-      }
-      if {[dict exists $config $var]} continue
-      dict set dictargs $var [{*}[string map [list %field% $var %self% [namespace which my]] $getcmd]]
-    }
-    foreach {var value} [dict getnull $public option_default_value] {
-      if {[dict getnull $dat $var class:] eq "organ"} {
-        if {[my organ $var] ne {}} continue
-      }
-      if {[dict exists $config $var]} continue
-      dict set dictargs $var $value
-    }
-    ###
-    # Apply all inputs with special rules
-    ###
-    foreach {field val} $dictargs {
-      if {[dict exists $config $field]} continue
-      set script [dict getnull $dat $field set-command:]
-      dict set config $field $val
-      if {$script ne {}} {
-        {*}[string map [list %field% [list $field] %value% [list $val] %self% [namespace which my]] $script]
-      }
-    }
-  }
-  
+
+  method initialize args {}
+
   ###
   # topic: 3c4893b65a1c79b2549b9ee88f23c9e3
   # description:
@@ -509,84 +386,19 @@ proc ::tool::object_destroy objname {
     ###
     # Mix in the class
     ###
+    my clay mixin {*}$args
     my variable mixins
-    set prior $mixins
-
-    set mixins $args
-    ::oo::objdefine [self] mixin {*}$args
-    ###
-    # Build a compsite map of all ensembles defined by the object's current
-    # class as well as all of the classes being mixed in
-    ###
-    set emap [::tool::ensemble_build_map [::info object class [self]] {*}[lreverse $args]]
-    set body [::tool::ensemble_methods $emap]
-    oo::objdefine [self] $body
-    foreach class $args {
-      if {$class ni $prior} {
-        my meta mixin $class
-      }
-      my ClassPublicApply $class
-    }
-    foreach class $prior {
-      if {$class ni $mixins } { 
-        my meta mixout $class
-      }
-    }
+    set mixins [info object mixins [self]]
   }
 
-  method mixinmap args { 
-    my variable mixinmap
-    set priorlist {}
-    foreach {slot classes} $args {
-      if {[dict exists $mixinmap $slot]} {
-        lappend priorlist {*}[dict get $mixinmap $slot]  
-        foreach class [dict get $mixinmap $slot] {
-          if {$class ni $classes && [$class meta exists mixin unmap-script:]} {
-            if {[catch [$class meta get mixin unmap-script:] err errdat]} {
-              puts stderr "[self] MIXIN ERROR POPPING $class:\n[dict get $errdat -errorinfo]"
-            }
-          }
-        }
-      }
-      dict set mixinmap $slot $classes
-    }
-    my Recompute_Mixins
-    foreach {slot classes} $args {
-      foreach class $classes {
-        if {$class ni $priorlist && [$class meta exists mixin map-script:]} {
-          if {[catch [$class meta get mixin map-script:] err errdat]} {
-            puts stderr "[self] MIXIN ERROR PUSHING $class:\n[dict get $errdat -errorinfo]"
-          }
-        }
-      }
-    }
-    foreach {slot classes} $mixinmap {
-      foreach class $classes {
-        if {[$class meta exists mixin react-script:]} {
-          if {[catch [$class meta get mixin react-script:] err errdat]} {
-            puts stderr "[self] MIXIN ERROR REACTING $class:\n[dict get $errdat -errorinfo]"
-          }
-        }
-      }
-    }
+  method mixinmap args {
+    my clay mixinmap {*}$args
   }
 
   method debug_mixinmap {} {
-    my variable mixinmap
-    return $mixinmap
+    return [my clay mixinmap]
   }
 
-  method Recompute_Mixins {} {
-    my variable mixinmap
-    set classlist {}
-    foreach {item class} $mixinmap {
-      if {$class ne {}} {
-        lappend classlist $class
-      }
-    }
-    my mixin {*}$classlist
-  }
-  
   method morph newclass {
     if {$newclass eq {}} return
     set class [string trimleft [info object class [self]]]
@@ -596,12 +408,11 @@ proc ::tool::object_destroy objname {
     }
     if { $class ne $newclass } {
       my Morph_leave
-      my variable mixins
+      my variable mixins [info object mixins [self]]
       oo::objdefine [self] class ::${newclass}
-      my graft class ::${newclass}
+      my clay delegate class ::${newclass}
       # Reapply mixins
-      my mixin {*}$mixins
-      my InitializePublic
+      my clay mixin {*}$mixins
       my Morph_enter
     }
   }
@@ -614,19 +425,15 @@ proc ::tool::object_destroy objname {
   # Commands to perform as this object transitions into this class as a new class
   ###
   method Morph_enter {} {}
-  
+
   ###
   # title: List which objects are forwarded as organs
   ###
   method organ {{stub all}} {
-    my variable organs
-    if {![info exists organs]} {
-      return {}
-    }
     if { $stub eq "all" } {
-      return $organs
+      return [my clay delegate]
     }
-    return [dict getnull $organs $stub]
+    return [my clay delegate $stub]
   }
 }
 

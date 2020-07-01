@@ -81,6 +81,11 @@
         dict set result $field $dat
       }
       set conf_result $result
+      set fout [open [file join $builddir config.txt] w]
+      dict for {f v} $result {
+        puts $fout [list $f $v]
+      }
+      close $fout
       return $result
     }
     ###
@@ -100,6 +105,11 @@
       dict set result PRACTCL_PKG_LIBS [dict get $result LIBS]
     }
     set conf_result $result
+    set fout [open [file join $builddir config.txt] w]
+    dict for {f v} $result {
+      puts $fout [list $f $v]
+    }
+    close $fout
     cd $PWD
     return $result
   }

@@ -46,14 +46,17 @@ set ::auto_index(::practcl::LOCAL) {
     fossil_url http://fossil.etoyoc.com/fossil/odie
   }
   ::practcl::LOCAL add_tool tcl {
+    uuid 1ec9da4c469c29f4717e2a967fe6b916d9c8c06e
     tag release class subproject.core
     fossil_url http://core.tcl.tk/tcl
   }
   ::practcl::LOCAL add_tool tk {
+    uuid b5a34cc57b6712927bc5fd34ae98433a14c9fdea
     tag release class subproject.core
     fossil_url http://core.tcl.tk/tcl
   }
-  ::practcl::LOCAL add_tool sqlite {
+  ::practcl::LOCAL add_tool tcl-sqlite {
+    uuid 12e72f481709032fb39525f78e0f219121948b6f
     tag practcl
     class subproject.tea
     pkg_name sqlite3

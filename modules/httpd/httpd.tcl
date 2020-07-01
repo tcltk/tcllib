@@ -4,9 +4,9 @@
 # build.tcl
 ###
 package require Tcl 8.6
-package provide httpd 4.3.4
+package provide httpd 4.4.0
 namespace eval ::httpd {}
-set ::httpd::version 4.3.4
+set ::httpd::version 4.4.0
 ###
 # START: core.tcl
 ###
@@ -19,7 +19,9 @@ package require fileutil
 package require websocket
 package require Markdown
 package require fileutil::magic::filetype
-package require clay 0.7
+package require clay 0.10
+package require cuneiform 0.2
+package require sqlite3
 namespace eval httpd::content {
 }
 namespace eval ::url {
@@ -28,6 +30,7 @@ namespace eval ::httpd {
 }
 namespace eval ::scgi {
 }
+set ::httpd::timeout {}
 clay::define ::httpd::mime {
   method ChannelCopy {in out args} {
     try {
@@ -121,16 +124,6 @@ clay::define ::httpd::mime {
   method HttpHeaders {sock {debug {}}} {
     set result {}
     set LIMIT 8192
-    ###
-    # Set up a channel event to stream the data from the socket line by
-    # line. When a blank line is read, the HttpHeaderLine method will send
-    # a flag which will terminate the vwait.
-    #
-    # We do this rather than entering blocking mode to prevent the process
-    # from locking up if it's starved for input. (Or in the case of the test
-    # suite, when we are opening a blocking channel on the other side of the
-    # socket back to ourselves.)
-    ###
     chan configure $sock -encoding utf-8 -translation {auto crlf} -blocking 0 -buffering line
     while 1 {
       set readCount [::coroutine::util::gets_safety $sock $LIMIT line]
@@ -429,8 +422,6 @@ Connection close}
     append result \n {<div id="top-menu">}
     if {[dict exists $args banner]} {
       append result "<img src=\"[dict get $args banner]\">"
-    } else {
-      append result {<img src="/images/etoyoc-banner.jpg">}
     }
     append result {</div>}
     if {[dict exists $args sideimg]} {
@@ -495,15 +486,14 @@ Connection close}
       # Return dynamic content
       ###
       set length [string length $reply_body]
+      ###
+      # Note: We don't send a comment length because browsers like Safari sometimes
+      # cock up the string length when we are transmitting UTF-8, and truncate our reply
+      ###
+      chan puts $chan [encoding convertto utf-8 [my reply output]]
       if {${length} > 0} {
-        # Causing issues with Safari. When transmitting UTF-8 encoded data there seems
-        # to be a disagreement about the actual length, and text files are being truncated
-        #my reply set Content-Length $length
-        chan puts $chan [my reply output]
         chan configure $chan -encoding utf-8 -translation binary
         chan puts $chan [encoding convertto utf-8 $reply_body]
-      } else {
-        chan puts $chan [my reply output]
       }
       catch {chan flush $chan}
       my log HttpAccess {}
@@ -758,18 +748,74 @@ namespace eval ::httpd::coro {
   destructor {
     my stop
   }
-  method connect {sock ip port} {
+  method Blackhole {ipaddr reason} {
+  }
+  Ensemble connection::coroutine {uuid sock ip} {
+    ::clay::cleanup
+    yield [info coroutine]
+    chan event $sock readable {}
+    chan configure $sock \
+      -blocking 0 \
+      -encoding utf-8 -translation {auto crlf} \
+      -buffering line
+    my counter url_hit
+    set query {}
+    try {
+      set readCount [::coroutine::util::gets_safety $sock 4096 http_request]
+      set mimetxt [my HttpHeaders $sock]
+      dict set query UUID $uuid
+      dict set query mimetxt $mimetxt
+      dict set query mixin style [my clay get server/ style]
+      dict set query http [my ServerHeaders $ip $http_request $mimetxt]
+      my Headers_Process query
+      set reply [my dispatch $query]
+    } on error {err errdat} {
+      my debug [list uri: [dict getnull $query http REQUEST_URI] ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
+      my log BadRequest $uuid [list ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
+      catch {chan puts $sock "HTTP/1.0 400 Bad Request (The data is invalid)"}
+      catch {chan close $sock}
+      return
+    }
+    if {[dict size $reply]==0} {
+      set reply $query
+      my log BadLocation $uuid $query
+      dict set reply http HTTP_STATUS {404 Not Found}
+      dict set reply template notfound
+      dict set reply mixin reply ::httpd::content.template
+    }
+    set pageobj [::httpd::reply create ::httpd::object::$uuid [self]]
+    tailcall $pageobj dispatch $sock $reply
+  }
+  Ensemble connection::socket {sock up port} {
     ###
     # If an IP address is blocked drop the
     # connection
     ###
-    if {[my Validate_Connection $sock $ip]} {
+    if {[my Connection_validate $sock $ip]} {
       catch {close $sock}
       return
     }
+    set now  [clock seconds]
     set uuid [my Uuid_Generate]
-    set coro [coroutine ::httpd::coro::$uuid {*}[namespace code [list my Connect $uuid $sock $ip]]]
+    set coro [coroutine ::httpd::coro::$uuid {*}[namespace code [list my Connection_coroutine $uuid $sock $ip]]]
+    dict lappend ::httpd::timeout $now [list coro $coro uuid $uuid sock $sock ip $ip opened $now]
     chan event $sock readable $coro
+  }
+  Ensemble connection::validate {sock ip} {
+    ###
+    # Clean up open sockets
+    ###
+    set dat $::httpd::timeout
+    dict for {time replylist} $dat {
+      if {($time-$now) > 120} {
+        foreach item $replylist {
+          dict with item {
+            if {[info commands $coro]}
+          }
+        }
+      }
+    }
+    return 0
   }
   method ServerHeaders {ip http_request mimetxt} {
     set result {}
@@ -803,41 +849,6 @@ namespace eval ::httpd::coro {
       dict set result LOCALHOST [expr {[lindex [split [dict getnull $result HTTP_HOST] :] 0] eq "localhost"}]
     }
     return $result
-  }
-  method Connect {uuid sock ip} {
-    ::clay::cleanup
-    yield [info coroutine]
-    chan event $sock readable {}
-    chan configure $sock \
-      -blocking 0 \
-      -encoding utf-8 -translation {auto crlf} \
-      -buffering line
-    my counter url_hit
-    try {
-      set readCount [::coroutine::util::gets_safety $sock 4096 http_request]
-      set mimetxt [my HttpHeaders $sock]
-      dict set query UUID $uuid
-      dict set query mimetxt $mimetxt
-      dict set query mixin style [my clay get server/ style]
-      dict set query http [my ServerHeaders $ip $http_request $mimetxt]
-      my Headers_Process query
-      set reply [my dispatch $query]
-    } on error {err errdat} {
-      my debug [list uri: [dict getnull $query REQUEST_URI] ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
-      my log BadRequest $uuid [list ip: $ip error: $err errorinfo: [dict get $errdat -errorinfo]]
-      catch {chan puts $sock "HTTP/1.0 400 Bad Request (The data is invalid)"}
-      catch {chan close $sock}
-      return
-    }
-    if {[dict size $reply]==0} {
-      set reply $query
-      my log BadLocation $uuid $query
-      dict set reply http HTTP_STATUS {404 Not Found}
-      dict set reply template notfound
-      dict set reply mixin reply ::httpd::content.template
-    }
-    set pageobj [::httpd::reply create ::httpd::object::$uuid [self]]
-    tailcall $pageobj dispatch $sock $reply
   }
   method counter which {
     my variable counters
@@ -981,14 +992,20 @@ namespace eval ::httpd::coro {
     # Build a namespace to contain replies
     namespace eval [namespace current]::reply {}
 
+    my Database_Connect
+
     my variable socklist port_listening
     if {[my clay get server/ configuration_file] ne {}} {
       source [my clay get server/ configuration_file]
     }
     set port [my clay get server/ port]
     if { $port in {auto {}} } {
-      package require nettool
-      set port [::nettool::allocate_port 8015]
+      if {![catch {package require clay-os}]} {
+        set port [::clay::os::allocate_port 8015]
+      } else {
+        package require nettool
+        set port [::nettool::allocate_port 8015]
+      }
     }
     set port_listening $port
     set myaddr [my clay get server/ myaddr]
@@ -996,12 +1013,12 @@ namespace eval ::httpd::coro {
 
     if {$myaddr ni {all any * {}}} {
       foreach ip $myaddr {
-        lappend socklist [socket -server [namespace code [list my connect]] -myaddr $ip $port]
+        lappend socklist [socket -server [namespace code [list my Connection_socket]] -myaddr $ip $port]
       }
     } else {
-      lappend socklist [socket -server [namespace code [list my connect]] $port]
+      lappend socklist [socket -server [namespace code [list my Connection_socket]] $port]
     }
-    ::cron::every [self] 120 [namespace code {my CheckTimeout}]
+    ::clay::event::every [self] 60 [namespace code {my CheckTimeout}]
     my Thread_start
   }
   method stop {} {
@@ -1039,31 +1056,60 @@ namespace eval ::httpd::coro {
     switch $page {
       redirect {
 return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 The page you are looking for: <b>[my request get REQUEST_PATH]</b> has moved.
 <p>
 If your browser does not automatically load the new location, it is
 <a href=\"$msg\">$msg</a>
-[my html_footer]
+</BODY>
+</HTML>
 }
       }
       internal_error {
         return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 Error serving <b>[my request get REQUEST_PATH]</b>:
 <p>
 The server encountered an internal server error: <pre>$msg</pre>
 <pre><code>
 $errorInfo
 </code></pre>
-[my html_footer]
+</BODY>
+</HTML>
         }
       }
       notfound {
         return {
-[my html_header "$HTTP_STATUS"]
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
 The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exist.
-[my html_footer]
+</BODY>
+</HTML>
+        }
+      }
+      forbidden {
+        return {
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
+You shall not pass.
+</BODY>
+</HTML>
+        }
+      }
+      robot_blocked {
+        return {
+<HTML>
+<HEAD><TITLE>$HTTP_STATUS</TITLE></HEAD>
+<BODY>
+We don't serve robots.
+</BODY>
+</HTML>
         }
       }
     }
@@ -1071,9 +1117,6 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
   method Thread_start {} {}
   method Uuid_Generate {} {
     return [::clay::uuid::short]
-  }
-  method Validate_Connection {sock ip} {
-    return 0
   }
 }
 ::clay::define ::httpd::server::dispatch {
@@ -1164,6 +1207,12 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
     if {[file exists [file join $path $fname.tcl]]} {
       return [file join $path $fname.tcl]
     }
+    if {[file exists [file join $path $fname.clay]]} {
+      return [file join $path $fname.clay]
+    }
+    if {[file exists [file join $path $fname.info]]} {
+      return [file join $path $fname.info]
+    }
     return {}
   }
   method DirectoryListing {local_file} {
@@ -1239,6 +1288,42 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
         set is_binary 1
         my reply set Content-Type {image/bmp}
         set reply_file $local_file
+      }
+      .clay - .info {
+        package require cuneiform
+        set is_binary 0
+        my reply set Content-Type {text/html; charset=UTF-8}
+        set data [::cuneiform::markdown $local_file]
+        dict set map cuneiform ::cuneiform::document.html
+        dict for {f v} $data {
+          switch $f {
+            mixinmap {
+              dict for {if iv} $v {
+                dict set map $if $iv
+              }
+            }
+            default {
+              my clay set html $f $v
+            }
+          }
+        }
+        my clay mixinmap {*}$map
+        my cuneiform_structure
+        if {[dict getnull $data format] ne "clay"} {
+          dict with headers {}
+          dict with data {}
+          my <content> append [subst [dict get $data body]]
+        } else {
+          if {[catch {
+            eval [dict get $data body]
+          } err errdat]} {
+            my <content> append "<HR>"
+            my <content> append "<h1>Internal Error</h1>"
+            my <content> append "<pre>[dict get $errdat -errorinfo]</pre>"
+          }
+        }
+        my variable reply_body
+        set reply_body [encoding convertto utf-8 [my html_output]]
       }
       .css {
         my reply set Content-Type {text/css}
@@ -1333,9 +1418,6 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
     }
     if {$chan eq {}} return
     catch {
-      # Causing random issues. Technically a socket is always open for read and write
-      # anyway
-      #my wait writable $chan
       if {![info exists reply_file]} {
         tailcall my DoOutput
       }
@@ -1354,11 +1436,7 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
       ###
       # Output the file contents. With no -size flag, channel will copy until EOF
       ###
-      if {$is_binary} {
-        chan configure $reply_chan -encoding binary -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
-      } else {
-        chan configure $reply_chan -encoding utf-8 -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
-      }
+      chan configure $reply_chan -encoding binary -translation {binary binary} -buffersize 4096 -buffering full -blocking 0
       if {$size < 409600} {
         # Raw copy small files
         chan copy $reply_chan $chan
@@ -2002,13 +2080,6 @@ package require tcl::chan::memchan
 
 ###
 # END: plugin.tcl
-###
-###
-# START: cuneiform.tcl
-###
-
-###
-# END: cuneiform.tcl
 ###
 
     namespace eval ::httpd {

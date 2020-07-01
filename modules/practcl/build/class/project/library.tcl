@@ -27,7 +27,7 @@
 
   method project-compile-products {} {
     set result {}
-    foreach item [my link list subordinate] {
+    foreach item [my Link_list subordinate] {
       lappend result {*}[$item project-compile-products]
     }
     set filename [my define get output_c]
@@ -45,7 +45,7 @@
     set name [my define getnull name]
     if {$name eq {}} {
       set name generic
-      my define name generic
+      my define set name generic
     }
     if {[my define get tk] eq {@TEA_TK_EXTENSION@}} {
       my define set tk 0
@@ -188,7 +188,7 @@ char *
     my go
     my Collate_Source $path
     set errs {}
-    foreach item [my link list dynamic] {
+    foreach item [my Link_list dynamic] {
       if {[catch {$item implement $path} err errdat]} {
         lappend errs "Skipped $item: [$item define get filename] $err"
         if {[dict exists $errdat -errorinfo]} {
@@ -198,7 +198,7 @@ char *
         }
       }
     }
-    foreach item [my link list module] {
+    foreach item [my Link_list module] {
       if {[catch {$item implement $path} err errdat]} {
         lappend errs "Skipped $item: [$item define get filename] $err"
         if {[dict exists $errdat -errorinfo]} {
@@ -260,7 +260,7 @@ char *
     my build-Makefile $path [self]
   }
 
-  method linktype {} {
+  Ensemble link::object_type {} {
     return library
   }
 

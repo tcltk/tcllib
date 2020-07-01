@@ -1,5 +1,5 @@
 [comment {-*- tcl -*- doctools manpage}]
-[vset PACKAGE_VERSION 0.16.4]
+[vset PACKAGE_VERSION 0.17]
 [manpage_begin practcl n [vset PACKAGE_VERSION]]
 [keywords practcl]
 [copyright {2016-2018 Sean Woods <yoda@etoyoc.com>}]
@@ -420,7 +420,7 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "constructor"]]
 
 
-[call method [cmd "argspec"] [arg argspec]]
+[call method [cmd "argspec"] [opt "[arg args]"]]
 
  Process an argument list into an informational dict.
  This method also understands non-positional
@@ -497,7 +497,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "keyword.proc"] [arg commentblock] [arg name] [arg argspec]]
+[call method [cmd "keyword.proc"] [arg commentblock] [arg name] [opt "[arg args]"]]
 
  Process a proc statement
 
@@ -565,27 +565,56 @@ Converts a XXX.sh file into a series of Tcl variables
 [para]
 
 [subsection {Class  practcl::metaclass}]
+[emph "ancestors"]: [class clay::yggdrasil]
+[para]
 
  The metaclass for all practcl objects
 
 
 
 [para]
+[class {Variable}]
+[list_begin definitions]
+[call variable [cmd define]]
+
+[list_end]
+[para]
 [class {Methods}]
 [list_begin definitions]
 [call method [cmd "_MorphPatterns"]]
 
 
-[call method [cmd "define"] [arg submethod] [opt "[arg args]"]]
+[call method [cmd "define {} _preamble"]]
+
+
+[call method [cmd "define {} add"] [arg field] [opt "[arg args]"]]
+
+
+[call method [cmd "define {} dump"]]
+
+
+[call method [cmd "define {} exists"] [arg field]]
+
+
+[call method [cmd "{define get}"] [arg field] [opt "[arg default] [const ""]"]]
+
+
+[call method [cmd "{define getnull}"] [arg field] [opt "[arg default] [const ""]"]]
+
+
+[call method [cmd "{define cget}"] [arg field] [opt "[arg default] [const ""]"]]
+
+
+[call method [cmd "define {} remove"] [arg field] [opt "[arg args]"]]
+
+
+[call method [cmd "define {} set"] [opt "[arg args]"]]
 
 
 [call method [cmd "graft"] [opt "[arg args]"]]
 
 
 [call method [cmd "initialize"]]
-
-
-[call method [cmd "link"] [arg command] [opt "[arg args]"]]
 
 
 [call method [cmd "morph"] [arg classname]]
@@ -811,9 +840,6 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "constructor"] [arg parent] [opt "[arg args]"]]
 
 
-[call method [cmd "child"] [arg method]]
-
-
 [call method [cmd "go"]]
 
 
@@ -895,7 +921,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [call method [cmd "generate-cfile-constant"]]
@@ -1049,7 +1075,7 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "generate-tcl-post"]]
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [call method [cmd "Ofile"] [arg filename]]
@@ -1227,7 +1253,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "make {} target"] [arg name] [arg Info] [arg body]]
+[call method [cmd "make {} task"] [arg name] [arg Info] [opt "[arg body] [const ""]"]]
 
 
 [call method [cmd "make {} todo"]]
@@ -1242,7 +1268,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "child"] [arg which]]
+[call method [cmd "child {} delegate"]]
 
 
 [call method [cmd "generate-c"]]
@@ -1270,7 +1296,7 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "implement"] [arg path]]
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [list_end]
@@ -1310,10 +1336,10 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "child"] [arg which]]
+[call method [cmd "child {} delegate"]]
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [call method [cmd "project"] [arg pkg] [opt "[arg args]"]]
@@ -1364,7 +1390,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [call method [cmd "package-ifneeded"] [opt "[arg args]"]]
@@ -1599,7 +1625,10 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "BuildDir"] [arg PWD]]
 
 
-[call method [cmd "child"] [arg which]]
+[call method [cmd "child {} delegate"]]
+ A library can be a project, it can be a module. Any
+ subordinate modules will indicate their existance
+
 
 
 [call method [cmd "compile"]]
@@ -1613,7 +1642,7 @@ Converts a XXX.sh file into a series of Tcl variables
 
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [call method [cmd "linker-products"] [arg configdict]]
@@ -1696,7 +1725,7 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "env-present"]]
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [list_end]
@@ -1912,7 +1941,7 @@ Converts a XXX.sh file into a series of Tcl variables
 [call method [cmd "go"]]
 
 
-[call method [cmd "linktype"]]
+[call method [cmd "link {} object_type"]]
 
 
 [list_end]

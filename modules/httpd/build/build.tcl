@@ -10,7 +10,7 @@ if {[file exists [file join $moddir .. .. scripts practcl.tcl]]} {
 }
 
 ::practcl::doctool create AutoDoc
-set version 4.3.4
+set version 4.4.0
 set tclversion 8.6
 set module [file tail $moddir]
 set filename $module
@@ -33,7 +33,7 @@ set ::%module%::version %version%}]
 
 # Track what files we have included so far
 set loaded {}
-lappend loaded build.tcl cgi.tcl
+lappend loaded build.tcl cgi.tcl init.tcl
 # These files must be loaded in a particular order
 foreach {file} {
   core.tcl

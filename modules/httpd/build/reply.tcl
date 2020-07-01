@@ -264,8 +264,6 @@
     append result \n {<div id="top-menu">}
     if {[dict exists $args banner]} {
       append result "<img src=\"[dict get $args banner]\">"
-    } else {
-      append result {<img src="/images/etoyoc-banner.jpg">}
     }
     append result {</div>}
     if {[dict exists $args sideimg]} {
@@ -351,15 +349,14 @@
       # Return dynamic content
       ###
       set length [string length $reply_body]
+      ###
+      # Note: We don't send a comment length because browsers like Safari sometimes
+      # cock up the string length when we are transmitting UTF-8, and truncate our reply
+      ###
+      chan puts $chan [encoding convertto utf-8 [my reply output]]
       if {${length} > 0} {
-        # Causing issues with Safari. When transmitting UTF-8 encoded data there seems
-        # to be a disagreement about the actual length, and text files are being truncated
-        #my reply set Content-Length $length
-        chan puts $chan [my reply output]
         chan configure $chan -encoding utf-8 -translation binary
         chan puts $chan [encoding convertto utf-8 $reply_body]
-      } else {
-        chan puts $chan [my reply output]
       }
       catch {chan flush $chan}
       my log HttpAccess {}

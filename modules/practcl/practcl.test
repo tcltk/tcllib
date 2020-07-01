@@ -1,38 +1,49 @@
-# practcl.test - Copyright (c) 2018 Sean Woods
+# httpd.test - Copyright (c) 2015 Sean Woods
+
 # -------------------------------------------------------------------------
+set TESTDIR [file dirname [file normalize [info script]]]
+set MODDIR [file dirname $TESTDIR]
+if {[file exists [file join $MODDIR devtools testutilities.tcl]]} {
+  # Running inside tcllib
+  set TCLLIBMOD $MODDIR
+} else {
+  set TCLLIBMOD [file join $MODDIR .. .. tcllib modules]
+}
+source [file join $TCLLIBMOD devtools testutilities.tcl]
 
-#source [file join  #	[file dirname [file dirname [file dirname [file join [pwd] [info script]]]]]  #	compat devtools testutilities.tcl]
-set TestPwd [file dirname [file join [pwd] [info script]]]
-source [file join  [file dirname [file dirname [file join [pwd] [info script]]]]  devtools testutilities.tcl]
-
-
-testsNeedTcl     8.6
+testsNeedTcl     8.6 ;# tool requires 8.6
 testsNeedTcltest 2
-testsNeed        TclOO 1
+set NOW [clock seconds]
+testsNeed TclOO 1
 
+if 0 {
 support {
-   use clay/clay.tcl           clay
+#    use [file join ${MODDIR} clay clay.tcl]               clay
+}
+testing {
+    useLocal practcl-old.tcl practcl
+}
+} else {
+support {
+    use [file join ${MODDIR} clay clay.tcl]               clay
 }
 testing {
     useLocal practcl.tcl practcl
 }
-
-proc makeFile path {
-  file mkdir [file dirname $path]
-  set fout [open $path w]
-  puts $fout [list FILE $path]
-  close $fout
 }
-file mkdir test
+::practcl::project create PROJECT {}
 
-cd $TestPwd
-makeFile test/one.tcl
-makeFile test/sub/two.tcl
-makeFile test/sub/sub/three.tcl
+::practcl::tclkit create BASEKIT {}
 
-test dict-compare-001 {Test our testing method} {
-  ::practcl::findByPattern test *.tcl
-} {test/one.tcl test/sub/two.tcl test/sub/sub/three.tcl}
+file mkdir tmp
+set fout [open tmp/hello.c w]
+puts $fout {#include <stdio.h>
 
-file delete -force test
+main() {
+  printf("Hello World!");
+  return 0;
+}
+}
+BASEKIT add tmp/hello.c
+puts [BASEKIT project-compile-products]
 

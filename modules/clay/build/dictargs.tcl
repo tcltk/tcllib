@@ -41,11 +41,31 @@ if {[info commands ::dictargs::parse] eq {}} {
 ###
 # Named Procedures as new command
 ###
-proc ::dictargs::proc {name argspec body} {
+proc ::dictargs::proc {name args} {
+  set tclargs {}
+  set argspec {}
+  set body [lindex $args end]
+  switch [llength $args] {
+    2 {
+      set argspec [lindex $args 0]
+    }
+    3 {
+      set tclargs [lindex $args 0]
+      set argspec [lindex $args 1]
+    }
+    default {
+      error "Usage: ::dictargs::proc ?argspec? dictargspec body"
+    }
+  }
+  if {[dict size $argspec]==0} {
+    # No argspec to process
+    uplevel 1 [list ::proc $name [list {*}$tclargs args] $body]
+    return
+  }
   set result {}
   append result "::dictargs::parse \{$argspec\} \$args" \;
   append result $body
-  uplevel 1 [list ::proc $name [list [list args [list dictargs $argspec]]] $result]
+  uplevel 1 [list ::proc $name [list {*}$tclargs [list args [list dictargs $argspec]]] $result]
 }
 
 proc ::dictargs::method {name argspec body} {
