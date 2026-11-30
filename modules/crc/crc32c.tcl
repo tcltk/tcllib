@@ -34,21 +34,24 @@ package provide crcc 1.3.5
 #
 
 namespace eval ::crc {
+    critcl::ccode {
+        #include <stdint.h>
+    }
+
     critcl::ccommand Crc32_c {dummy interp objc objv} {
         /*
-         * The CRC is kept in an unsigned 64-bit value and exchanged with
-         * Tcl as a wide integer, on every platform. This is what the code
-         * always did where a C long is 64 bits (Linux, macOS), so the
-         * results there are unchanged. A C long is only 32 bits on
-         * Windows, which made Tcl_NewLongObj return negative values and
-         * Tcl_GetLongFromObj reject the sums Crc32Update passed back in.
+         * CRC-32 is 32 bits by definition. The seed must be in the range
+         * -2^31 .. 2^32-1, so that both the unsigned and the signed 32-bit
+         * form of a value are accepted, and it is reduced to unsigned 32
+         * bits (-1 is 0xFFFFFFFF). Anything wider is rejected. All
+         * arithmetic is done in uint32_t, and the result is returned as
+         * an unsigned 32-bit value, on every platform. This matches
+         * ::crc::Crc32_tcl.
          *
-         * Seeds are accepted in the same 64-bit range as before, and their
-         * upper bits take part in the computation, as before. Crc32Final
-         * reduces the result to 32 bits.
+         * Do not use C longs here: they are only 32 bits on Windows.
          */
         int r = TCL_OK;
-        Tcl_WideUInt t = 0xFFFFFFFF;
+        uint32_t t = 0xFFFFFFFFU;
         Tcl_WideInt w;
 
         if (objc < 2 || objc > 3) {
@@ -56,29 +59,32 @@ namespace eval ::crc {
             return TCL_ERROR;
         }
         if (objc == 3) {
-#if TCL_MAJOR_VERSION >= 9
+            double d;
+
+            r = Tcl_GetWideIntFromObj(interp, objv[2], &w);
             /*
-             * Tcl 9's Tcl_GetWideIntFromObj stops at 2^63-1, while its
-             * Tcl_GetLongFromObj accepted unsigned values up to 2^64-1
-             * for a 64-bit long. Try the unsigned conversion first to
-             * keep that range; negative values and errors fall through.
+             * Tcl 8.6 wraps values up to 2^64-1 into a Tcl_WideInt
+             * (0xFFFFFFFFFFFFFFFF becomes -1), so check the range on
+             * the value as a double as well. Every integer near the
+             * limits is exact as a double.
              */
-            Tcl_WideUInt u;
-            if (Tcl_GetWideUIntFromObj(NULL, objv[2], &u) == TCL_OK) {
-                t = u;
-            } else
-#endif
-            {
-                r = Tcl_GetWideIntFromObj(interp, objv[2], &w);
-                if (r == TCL_OK) {
-                    t = (Tcl_WideUInt) w;
-                }
+            if (r == TCL_OK
+                && (w < -(Tcl_WideInt) 0x80000000 || w > (Tcl_WideInt) 0xFFFFFFFF
+                    || Tcl_GetDoubleFromObj(NULL, objv[2], &d) != TCL_OK
+                    || d < -2147483648.0 || d > 4294967295.0)) {
+                const char *msg = "integer value too large to represent";
+                Tcl_SetObjResult(interp, Tcl_NewStringObj(msg, -1));
+                Tcl_SetErrorCode(interp, "ARITH", "IOVERFLOW", msg, (char *) NULL);
+                return TCL_ERROR;
+            }
+            if (r == TCL_OK) {
+                t = (uint32_t) (w & 0xFFFFFFFF);
             }
         }
         if (r == TCL_OK) {
             Tcl_Size cn, size, ndx;
             unsigned char *data;
-            Tcl_WideUInt lkp;
+            uint32_t lkp;
             Tcl_Obj *tblPtr, *lkpPtr;
 
             tblPtr = Tcl_GetVar2Ex(interp, "::crc::crc32_tbl", NULL,
@@ -97,7 +103,7 @@ namespace eval ::crc {
                     r = Tcl_GetWideIntFromObj(interp, lkpPtr, &w);
                 }
                 if (r == TCL_OK) {
-                    lkp = (Tcl_WideUInt) (w & 0xFFFFFFFF);
+                    lkp = (uint32_t) (w & 0xFFFFFFFF);
                     t = lkp ^ (t >> 8);
                 }
             }
