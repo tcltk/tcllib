@@ -73,7 +73,7 @@ namespace eval ::crc {
                     || Tcl_GetDoubleFromObj(NULL, objv[2], &d) != TCL_OK
                     || d < -2147483648.0 || d > 4294967295.0)) {
                 const char *msg = "integer value too large to represent";
-                Tcl_SetObjResult(interp, Tcl_NewStringObj(msg, -1));
+                Tcl_SetObjResult(interp, Tcl_NewStringObj(msg, -1)); /* OK tcl9 */
                 Tcl_SetErrorCode(interp, "ARITH", "IOVERFLOW", msg, (char *) NULL);
                 return TCL_ERROR;
             }
