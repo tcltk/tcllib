@@ -238,6 +238,131 @@ test crc16-api-6.5 {-implementation overrides the command default} -setup {
 } -result {65535 0}
 
 # -------------------------------------------------------------------------
+# Seed range. A seed for a W bit CRC must be in the range -2^(W-1) ..
+# 2^W-1 and is reduced to unsigned W bits, so the signed and the unsigned
+# form of a value give the same result, on every platform. Anything wider
+# is rejected. The expected values come from an independent bitwise CRC
+# model.
+
+proc seedresult {script} {
+    set code [catch {uplevel 1 $script} msg opts]
+    if {$code} {
+        return [list $code $msg [dict get $opts -errorcode]]
+    }
+    return [list $code $msg]
+}
+set overflow {1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}}
+
+set n 0
+foreach cmd $commands {
+    incr n
+    if {$cmd eq "crc-32"} {
+        set seeds {-1 0xFFFFFFFF -0x80000000 0x80000000 -2 0xFFFFFFFE}
+    } else {
+        set seeds {-1 0xFFFF -0x8000 0x8000 -2 0xFFFE}
+    }
+    test crc16-api-7.$n "$cmd: signed and unsigned seeds give the same result" -body {
+        set r {}
+        foreach {signed unsigned} $seeds {
+            foreach data {{} abc 123456789} {
+                lappend r [expr {[::crc::$cmd -seed $signed -- $data]
+                                 == [::crc::$cmd -seed $unsigned -- $data]}]
+            }
+        }
+        lsort -unique $r
+    } -cleanup {
+        unset r signed unsigned data
+    } -result 1
+}
+unset seeds
+
+test crc16-api-7.20 {crc16: seeds at the limits of the range} -body {
+    set r {}; foreach seed {-0x8000 -1 0 0xFFFF} {lappend r [::crc::crc16 -seed $seed -- abc]}; set r
+} -cleanup {
+    unset r seed
+} -result {22361 22345 38712 22345}
+
+test crc16-api-7.21 {crc-ccitt: seeds at the limits of the range} -body {
+    set r {}; foreach seed {-0x8000 -1 0 0xFFFF} {lappend r [::crc::crc-ccitt -seed $seed -- abc]}; set r
+} -cleanup {
+    unset r seed
+} -result {42636 20810 40406 20810}
+
+test crc16-api-7.22 {crc-32: seeds at the limits of the range} -body {
+    set r {}; foreach seed {-0x80000000 -1 0 0xFFFFFFFF} {lappend r [::crc::crc-32 -seed $seed -- abc]}; set r
+} -cleanup {
+    unset r seed
+} -result {899311535 891568578 899311407 891568578}
+
+test crc16-api-7.23 {seeds just outside the range are rejected} -body {
+    list \
+        [seedresult {::crc::crc16 -seed -0x8001 -- abc}] \
+        [seedresult {::crc::crc16 -seed 0x10000 -- abc}] \
+        [seedresult {::crc::crc-ccitt -seed -0x8001 -- abc}] \
+        [seedresult {::crc::crc-ccitt -seed 0x10000 -- abc}] \
+        [seedresult {::crc::crc-32 -seed -0x80000001 -- abc}] \
+        [seedresult {::crc::crc-32 -seed 0x100000000 -- abc}]
+} -result [lrepeat 6 $overflow]
+
+test crc16-api-7.24 {wide seeds are rejected, also with empty data} -body {
+    set r {}
+    foreach cmd {crc16 crc-ccitt crc-32} {
+        foreach seed {
+            0x1FFFFFFFF 0x7FFFFFFFFFFFFFFF 0xFFFFFFFFFFFFFFFF
+            -0x8000000000000000 -0xFFFFFFFFFFFFFFFF 0x10000000000000000
+        } {
+            lappend r [lrange [seedresult {::crc::$cmd -seed $seed -- abc}] 0 1]
+        }
+        lappend r [lrange [seedresult {::crc::$cmd -seed 0x1FFFFFFFF -- {}}] 0 1]
+    }
+    lsort -unique $r
+} -cleanup {
+    unset r seed
+} -result [list [lrange $overflow 0 1]]
+
+test crc16-api-7.25 {seeds that are not integers are rejected} -body {
+    list \
+        [seedresult {::crc::crc16 -seed abc -- abc}] \
+        [seedresult {::crc::crc-ccitt -seed 1.5 -- abc}] \
+        [seedresult {::crc::crc-32 -seed {} -- abc}]
+} -result {{1 {expected integer but got "abc"} {TCL VALUE NUMBER}} {1 {expected integer but got "1.5"} {TCL VALUE NUMBER}} {1 {expected integer but got ""} {TCL VALUE NUMBER}}}
+
+test crc16-api-7.26 {the result is always within the width of the CRC} -body {
+    list [::crc::crc16 -seed -1 -- {}] [::crc::crc-ccitt -seed -0x8000 -- {}] \
+        [::crc::crc-32 -seed -0x80000000 -- {}] [::crc::xmodem -seed -2 -- {}]
+} -result {65535 32768 2147483647 65534}
+
+test crc16-api-7.27 {-filename with a bad seed leaves no channel open} -setup {
+    set name [makeFile {} crc16-api.dat]
+    writefile $name "Hello, World!"
+    set before [lsort [chan names]]
+} -body {
+    list [seedresult {::crc::crc16 -seed 0x10000 -filename $name}] \
+        [seedresult {::crc::crc-ccitt -seed abc -filename $name}] \
+        [expr {[lsort [chan names]] eq $before}]
+} -cleanup {
+    removeFile crc16-api.dat
+    unset name before
+} -result [list $overflow {1 {expected integer but got "abc"} {TCL VALUE NUMBER}} 1]
+
+test crc16-api-7.28 {-channel with a bad seed restores the translation} -setup {
+    set name [makeFile {} crc16-api.dat]
+    writefile $name "Hello, World!"
+    set f [open $name r]
+    fconfigure $f -translation crlf
+} -body {
+    list [seedresult {::crc::crc16 -seed 0x10000 -channel $f}] \
+        [fconfigure $f -translation] [expr {$f in [chan names]}]
+} -cleanup {
+    close $f
+    removeFile crc16-api.dat
+    unset name f
+} -result [list $overflow crlf 1]
+
+rename seedresult {}
+unset overflow
+
+# -------------------------------------------------------------------------
 
 rename writefile {}
 unset allbytes pattern commands n cmd
