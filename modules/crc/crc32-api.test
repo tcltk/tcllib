@@ -300,6 +300,125 @@ test crc32-api-4.8 {independent tokens} -body {
 } -result {3964322768 3904355907}
 
 # -------------------------------------------------------------------------
+# Seeds. CRC-32 is 32 bits by definition. Both implementations accept seeds
+# from -2^31 to 2^32-1, so the unsigned and the signed 32-bit form of a
+# value are the same seed (-1 is 0xFFFFFFFF), reduce them to unsigned 32
+# bits, reject anything wider, and calculate in unsigned 32 bits. The
+# results are the same for every implementation, platform and Tcl version.
+# Expected values come from an independent bitwise CRC-32 model.
+
+proc seedresult {script} {
+    set code [catch {uplevel 1 $script} msg opts]
+    if {$code} {
+        return [list $code $msg [dict get $opts -errorcode]]
+    }
+    return [list $code $msg]
+}
+
+set overflow {1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}}
+
+foreach impl [implementations] {
+    select_implementation $impl
+
+    test crc32-api-5.1.$impl "-seed: signed and unsigned forms are the same seed ($impl)" -body {
+        set r {}
+        foreach {u s} {0xFFFFFFFF -1 0x80000000 -2147483648 0xFFFFFFFE -2 0x80000001 -2147483647} {
+            lappend r [::crc::crc32 -seed $u "Hello, World!"] \
+                [::crc::crc32 -seed $s "Hello, World!"]
+        }
+        set r
+    } -cleanup {
+        unset r u s
+    } -result {3964322768 3964322768 4207178668 4207178668 836508245 836508245 659728937 659728937}
+
+    test crc32-api-5.2.$impl "-seed: the limits of the range ($impl)" -body {
+        list [::crc::crc32 -seed -2147483648 abc] [::crc::crc32 -seed 4294967295 abc] \
+            [::crc::crc32 -seed 0x7FFFFFFF abc] [::crc::crc32 -seed 0 abc]
+    } -result {899311535 891568578 891568450 899311407}
+
+    test crc32-api-5.3.$impl "-seed: just outside the range ($impl)" -body {
+        list [seedresult {::crc::crc32 -seed -2147483649 abc}] \
+            [seedresult {::crc::crc32 -seed 4294967296 abc}]
+    } -result [list $overflow $overflow]
+
+    test crc32-api-5.4.$impl "-seed: 64-bit and wider values ($impl)" -body {
+        set r {}
+        foreach seed {
+            0x1FFFFFFFF 0x7FFFFFFFFFFFFFFF 0xFFFFFFFFFFFFFFFF
+            -0x8000000000000000 -0xFFFFFFFFFFFFFFFF 0x10000000000000000
+        } {
+            lappend r [lrange [seedresult {::crc::crc32 -seed $seed abc}] 0 1]
+        }
+        set r
+    } -cleanup {
+        unset r seed
+    } -result [lrepeat 6 [lrange $overflow 0 1]]
+
+    test crc32-api-5.5.$impl "-seed: not an integer ($impl)" -body {
+        list [seedresult {::crc::crc32 -seed abc abc}] \
+            [seedresult {::crc::crc32 -seed 1.5 abc}]
+    } -result {{1 {expected integer but got "abc"} {TCL VALUE NUMBER}} {1 {expected integer but got "1.5"} {TCL VALUE NUMBER}}}
+
+    test crc32-api-5.6.$impl "-seed: a CRC stored as a signed 32-bit integer chains ($impl)" -body {
+        set u [expr {[::crc::crc32 abc] ^ 0xFFFFFFFF}]
+        binary scan [binary format i $u] i s
+        list $u $s [::crc::crc32 -seed $u def] [::crc::crc32 -seed $s def] \
+            [::crc::crc32 abcdef]
+    } -cleanup {
+        unset u s
+    } -result {3403398717 -891568579 1267612143 1267612143 1267612143}
+
+    test crc32-api-5.7.$impl "Crc32Init: seed range ($impl)" -body {
+        set tok [::crc::Crc32Init -2147483648]
+        ::crc::Crc32Update $tok abc
+        list [::crc::Crc32Final $tok] \
+            [seedresult {::crc::Crc32Init 4294967296}] \
+            [seedresult {::crc::Crc32Init -2147483649}]
+    } -cleanup {
+        unset tok
+    } -result [list 899311535 $overflow $overflow]
+
+    test crc32-api-5.8.$impl "-filename: a bad seed leaves no channel open ($impl)" -setup {
+        set name [makeFile {} crc32-api.dat]
+        writefile $name abc
+        set before [lsort [file channels]]
+    } -body {
+        list [seedresult {::crc::crc32 -seed 4294967296 -filename $name}] \
+            [string equal $before [lsort [file channels]]]
+    } -cleanup {
+        removeFile crc32-api.dat
+        unset name before
+    } -result [list $overflow 1]
+
+    reset_implementation
+}
+
+tcltest::testConstraint crc32critcl [expr {
+    [info exists preserve(critcl)] && $preserve(critcl)
+}]
+
+test crc32-api-5.9 {Crc32_c and Crc32_tcl give the same results} -constraints {
+    crc32critcl
+} -body {
+    set bad {}
+    foreach seed {0 1 -1 -2 0x7FFFFFFF 0x80000000 -2147483648 0xFFFFFFFF 0x12345678 -0x12345678} {
+        foreach data [list {} a abc "Hello, World!" $allbytes $pattern] {
+            set c [::crc::Crc32_c $data $seed]
+            set t [::crc::Crc32_tcl $data $seed]
+            if {$c != $t || $c < 0 || $c > 0xFFFFFFFF} {
+                lappend bad [list $seed [string length $data] $c $t]
+            }
+        }
+    }
+    set bad
+} -cleanup {
+    unset bad seed data c t
+} -result {}
+
+rename seedresult {}
+unset overflow
+
+# -------------------------------------------------------------------------
 
 rename implementations {}
 rename select_implementation {}
