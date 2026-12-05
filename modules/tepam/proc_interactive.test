@@ -36,7 +36,14 @@ namespace import tepam::*
 # Evaluate the default font name. Use the 'font actual' command to evaluate the real font
 # names (Tk8.5 uses pseudo font names like 'TkDefaultFont').
 set DefaultFontOrig [[label .lfont] cget -font]
-set DefaultFont [list [font actual $DefaultFontOrig -family] \
+# The font widget falls back to the first entry of [font families] if the default
+# font family is not part of this list (e.g. the hidden macOS system font
+# '.AppleSystemUIFont').
+set DefaultFamily [font actual $DefaultFontOrig -family]
+if {[lsearch -exact [font families] $DefaultFamily]<0} {
+   set DefaultFamily [lindex [font families] 0]
+}
+set DefaultFont [list $DefaultFamily \
                       [expr [font actual $DefaultFontOrig -size]<6 ? 6 : [font actual $DefaultFontOrig -size]]]
 
    # Procedure declaration
