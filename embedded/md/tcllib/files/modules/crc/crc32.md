@@ -2,7 +2,7 @@
 [//000000001]: # (crc32 \- Cyclic Redundancy Checks)
 [//000000002]: # (Generated from file 'crc32\.man' by tcllib/doctools with format 'markdown')
 [//000000003]: # (Copyright &copy; 2002, Pat Thoyts)
-[//000000004]: # (crc32\(n\) 1\.3\.4 tcllib "Cyclic Redundancy Checks")
+[//000000004]: # (crc32\(n\) 1\.3\.5 tcllib "Cyclic Redundancy Checks")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -46,7 +46,7 @@ crc32 \- Perform a 32bit Cyclic Redundancy Check
 # <a name='synopsis'></a>SYNOPSIS
 
 package require Tcl 8\.5 9  
-package require crc32 ?1\.3\.4?  
+package require crc32 ?1\.3\.5?  
 
 [__::crc::crc32__ ?\-format *format*? ?\-seed *value*? \[ *\-channel chan* &#124; *\-filename file* &#124; *message* \]](#1)  
 [__::crc::Crc32Init__ ?*seed*?](#2)  
@@ -95,11 +95,22 @@ calculation\.
     0xffffffff\. This can be useful for calculating the CRC for data structures
     without first converting the whole structure into a string\. The CRC of the
     previous member can be used as the seed for calculating the CRC of the next
-    member\. Note that the crc32 algorithm includes a final XOR step\. If
-    incremental processing is desired then this must be undone before using the
-    output of the algorithm as the seed for further processing\. A simpler
-    alternative is to use the [PROGRAMMING INTERFACE](#section4) which is
-    intended for this mode of operation\.
+    member\.
+
+    The seed is a 32 bit value\. Any integer from \-2147483648 to 4294967295 is
+    accepted\. Negative values are taken as signed 32 bit integers and converted
+    to the unsigned value with the same bits, so \-1 is the same seed as
+    0xffffffff, and a CRC stored as a signed 32 bit integer can still be used as
+    a seed\. A value outside this range raises the error *integer value too
+    large to represent*, and a value that is not an integer raises an error as
+    well\. The result is the same with every implementation and on every
+    platform\.
+
+    Note that the crc32 algorithm includes a final XOR step\. If incremental
+    processing is desired then this must be undone before using the output of
+    the algorithm as the seed for further processing\. A simpler alternative is
+    to use the [PROGRAMMING INTERFACE](#section4) which is intended for
+    this mode of operation\.
 
 # <a name='section4'></a>PROGRAMMING INTERFACE
 
@@ -113,7 +124,9 @@ and can help to avoid excessive memory consumption\.
   - <a name='2'></a>__::crc::Crc32Init__ ?*seed*?
 
     Begins a new CRC32 context\. Returns a token ID that must be used for the
-    remaining functions\. An optional seed may be specified if required\.
+    remaining functions\. An optional seed may be specified if required\. It
+    accepts the same values as the __\-seed__ option of __::crc::crc32__,
+    and an invalid seed raises the same errors\.
 
   - <a name='3'></a>__::crc::Crc32Update__ *token* *data*
 
@@ -153,8 +166,8 @@ Pat Thoyts
 If you find errors in this document or bugs or problems with the package it
 describes, or if you want to suggest improvements for the documentation or the
 package, please use the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *crc* as the
-category\.
+Trackers](https://core\.tcl\-lang\.org/tcllib/reportlist) and specify *crc* as
+the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.
