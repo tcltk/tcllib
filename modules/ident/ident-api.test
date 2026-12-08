@@ -24,9 +24,10 @@ testing {
 
 # A fake ident server runs in a child process (the blocking query does not
 # enter the event loop). It answers each request line with
-# "<request> : <reply>", or with the request itself as the user-id (-echo). ident::query always connects to the "ident"
-# port (113), which cannot be bound by an ordinary user, so a proc
-# ident::socket redirects that connection to the fake server.
+# "<request> : <reply>", or with the request itself as the user-id (-echo).
+# ident::query always connects to the "ident" port (113), which cannot be
+# bound by an ordinary user, so a proc ident::socket redirects that
+# connection to the fake server.
 
 set identServerScript {
     fconfigure stdout -buffering line
@@ -314,6 +315,11 @@ test ident-api-5.5 {USERID with charset, user-id is decoded} -constraints {
 } -result "resp-type USERID opsys UNIX user-id \u0142\u00f3d\u017a"
 
 # -------------------------------------------------------------------------
+
+foreach p {identStart identStop pairOpen pairAccept pairClose pairRequest waitFor collect} {
+    rename $p {}
+}
+unset -nocomplain p identServerScript
 
 testsuiteCleanup
 
