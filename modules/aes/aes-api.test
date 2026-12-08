@@ -552,7 +552,7 @@ test aes-api-5.27 {aes, no key state left behind} -body {
 
 rename H {}
 rename X {}
-unset k128 p128 c128 k192 c192 k256 c256 kcbc ivcbc pcbc ccbc zero16
+unset k128 p128 c128 k192 c192 k256 c256 kcbc ivcbc pcbc ccbc zero16 n key
 testsuiteCleanup
 
 # Local variables:
