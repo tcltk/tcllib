@@ -16,7 +16,7 @@ source [file join \
 	[file dirname [file dirname [file join [pwd] [info script]]]] \
 	devtools testutilities.tcl]
 
-testsNeedTcl     8.5
+testsNeedTcl     8.6
 testsNeedTcltest 2.0
 
 # -------------------------------------------------------------------------
@@ -118,9 +118,10 @@ test devtools-tu-2.1 {testsNeedTcl, not satisfied, returns from caller} -constra
     unset -nocomplain r out
 } -match glob -result [list {} "    Aborting the tests found in \"*\"\n    Requiring at least Tcl 8.99, have [info patchlevel].\n"]
 
-test devtools-tu-2.1.1 {testsNeedTcl, unsatisfied 9.x requirement} -constraints knownBug -setup {
+test devtools-tu-2.1.1 {testsNeedTcl, unsatisfied 9.x requirement} -constraints {tcl9plus knownBug} -setup {
     # The check is [package vsatisfies $tcl $version 9], so any 9.x
-    # satisfies every requirement on Tcl 9.
+    # satisfies every requirement on Tcl 9.  On Tcl 8 the requirement
+    # is checked correctly.
     proc t {} {testsNeedTcl 9.99 ; return continued}
 } -body {
     set out [outputOf stdout {set r [t]}]
@@ -232,7 +233,7 @@ test devtools-tu-3.0 {InitializeTclTest, idempotent} -body {
 
 test devtools-tu-3.1 {standard constraints} -body {
     set r {}
-    foreach c {tcl8.5only tcl8.6only tcl8.6plus tcl8.6not8.7 tcl8.6not10 tcl8.6.10plus tcl8.7plus tcl9plus tcl8} {
+    foreach c {tcl8.5only tcl8.6only tcl8.6plus tcl8.6not8.7 tcl8.6.10plus tcl8.7plus tcl9plus tcl8} {
 	lappend r $c [testConstraint $c]
     }
     set r
@@ -243,7 +244,6 @@ test devtools-tu-3.1 {standard constraints} -body {
 	       tcl8.6only [expr {[package vsatisfies [info patchlevel] 8.6-8.999]}] \
 	       tcl8.6plus 1 \
 	       tcl8.6not8.7 [expr {[package vsatisfies [info patchlevel] 8.6-8.7]}] \
-	       tcl8.6not10 [expr {[package vsatisfies [info patchlevel] 8.6-8.6.10] || [package vsatisfies [info patchlevel] 9-]}] \
 	       tcl8.6.10plus 1 \
 	       tcl8.7plus [expr {[package vsatisfies [info patchlevel] 8.7-]}] \
 	       tcl9plus [expr {[package vsatisfies [info patchlevel] 9-]}] \
@@ -254,6 +254,10 @@ test devtools-tu-3.1.1 {constraint tcl8.6not10 is false on Tcl 9} -constraints {
     # on Tcl 9.
     testConstraint tcl8.6not10
 } -result 0
+
+test devtools-tu-3.1.2 {constraint tcl8.6not10 on Tcl 8} -constraints tcl8 -body {
+    testConstraint tcl8.6not10
+} -result [expr {[package vsatisfies [info patchlevel] 8.6-8.6.10]}]
 
 test devtools-tu-3.2 {constraint tcl8.7not9} -body {
     testConstraint tcl8.7not9
