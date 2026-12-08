@@ -351,7 +351,13 @@ foreach {type vals expected} {
 
 # SHORT and LONG are documented as unsigned, values with the highest
 # bit set are read as 64 bit (Tcl 8.6) or 32 bit (Tcl 9) unsigned
-# numbers of the sign extended value (LONG: Tcl 8.6 only).
+# numbers of the sign extended value (LONG: Tcl 8.6 only, so the LONG
+# test is a knownBug only there).
+if {[package vsatisfies [package provide Tcl] 9]} {
+    set longBug {}
+} else {
+    set longBug knownBug
+}
 test tiff-api-11.48 {getEntry, data type 3 (SHORT), high bit set} -constraints {
     knownBug
 } -setup {
@@ -363,9 +369,7 @@ test tiff-api-11.48 {getEntry, data type 3 (SHORT), high bit set} -constraints {
     unset f
 } -result {c000 {1 65535}}
 
-test tiff-api-11.49 {getEntry, data type 4 (LONG), high bit set} -constraints {
-    knownBug
-} -setup {
+test tiff-api-11.49 {getEntry, data type 4 (LONG), high bit set} -constraints $longBug -setup {
     set f [mkTiff [makeFile {} t.tif] big [list {{{c000 4 4294967295}}}]]
 } -body {
     tiff::getEntry $f c000
@@ -924,6 +928,7 @@ test tiff-api-19.2 {debug, not a tiff file} -setup {
 } -returnCodes error -result {not a tiff file}
 
 # -------------------------------------------------------------------------
+unset -nocomplain n order type vals expected longBug
 rename mkTiff {}
 rename rgbEntries {}
 rename rgbPixels {}
