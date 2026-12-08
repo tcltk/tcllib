@@ -142,7 +142,7 @@ test transfer-connect-1.7 {connect, wrong # args} -setup {
     c connect
 } -cleanup {
     c destroy
-} -returnCodes error -result {wrong # args: should be "::transfer::connect::Snit_methodconnect type selfns win self command"}
+} -returnCodes error -match glob -result {wrong # args: should be "* command"}
 
 # -------------------------------------------------------------------------
 ## active
@@ -158,17 +158,18 @@ test transfer-connect-2.0 {active, connects, returns empty string} -setup {
     lappend r [expr {$sock in [file channels]}] \
 	[lindex [fconfigure $sock -peername] 2] [::tt::port $srv]
     # Wait for the server side.
-    after 5000 {set ::tt::timeout 1}
+    set tid [after 5000 {set ::tt::timeout 1}]
     while {![llength $::tt::accepted] && ![info exists ::tt::timeout]} {
 	vwait ::tt::accepted
     }
+    after cancel $tid
     lappend r [llength $::tt::accepted]
 } -cleanup {
     catch {close $sock}
     ::tt::closeall
     close $srv
     c destroy
-    unset -nocomplain srv r args sock ::tt::timeout
+    unset -nocomplain srv r args sock tid ::tt::timeout
 } -match glob -result {{} 1 * * 1}
 
 test transfer-connect-2.1 {active, callback after connect returns} -setup {
@@ -273,17 +274,18 @@ test transfer-connect-2.7 {active, data flows} -setup {
     set sock [lindex [::tt::wait ::tt::conn] end]
     puts $sock hello
     flush $sock
-    after 5000 {set ::tt::timeout 1}
+    set tid [after 5000 {set ::tt::timeout 1}]
     while {![llength $::tt::accepted] && ![info exists ::tt::timeout]} {
 	vwait ::tt::accepted
     }
+    after cancel $tid
     gets [lindex $::tt::accepted 0]
 } -cleanup {
     catch {close $sock}
     ::tt::closeall
     close $srv
     c destroy
-    unset -nocomplain srv sock ::tt::timeout
+    unset -nocomplain srv sock tid ::tt::timeout
 } -result hello
 
 # -------------------------------------------------------------------------

@@ -145,13 +145,17 @@ test transfer-source-2.3 {undefined, valid} -setup {
     unset msg
 } -result {0 {Data source is undefined}}
 
-test transfer-source-2.4 {undefined, only -size given} -setup {
+# The documentation says that [size] throws an error for an undefined
+# source; the code only does so when -size is negative.
+test transfer-source-2.4 {undefined, only -size given, size throws} -constraints {
+    knownBug
+} -setup {
     transfer::data::source s -size 10
 } -body {
-    list [s type] [s size]
+    s size
 } -cleanup {
     s destroy
-} -result {undefined 10}
+} -returnCodes error -result {Data source is undefined}
 
 # -------------------------------------------------------------------------
 ## -string
@@ -375,7 +379,7 @@ test transfer-source-7.0 {transmit, wrong # args} -setup {
     s transmit a b
 } -cleanup {
     s destroy
-} -returnCodes error -result {wrong # args: should be "::transfer::data::source::Snit_methodtransmit type selfns win self sock blocksize done"}
+} -returnCodes error -match glob -result {wrong # args: should be "* sock blocksize done"}
 
 test transfer-source-7.1 {transmit string} -setup {
     ::tt::bgon

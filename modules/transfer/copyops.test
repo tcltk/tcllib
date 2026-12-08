@@ -362,7 +362,8 @@ test transfer-copy-3.10 {string, encoding applied during transfer} -setup {
     set c [open $::tt::out w]
     fconfigure $c -translation binary
 } -body {
-    transfer::copy::string "ąć" $c -command ::tt::done -encoding iso8859-2
+    # U+0105 U+0107 (escapes: Tcl 8.6 reads the file in the system encoding)
+    transfer::copy::string "\u0105\u0107" $c -command ::tt::done -encoding iso8859-2
     ::tt::wait ::tt::fin
     close $c
     binary scan [::tt::get $::tt::out] cu* r
@@ -424,6 +425,7 @@ test transfer-copy-3.15 {string, empty string} -setup {
     ::tt::wait ::tt::fin
 } -cleanup {
     close $c
+    ::tt::drain
     ::tt::restore
     unset c
 } -result 0

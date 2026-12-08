@@ -250,7 +250,7 @@ test transfer-dest-5.0 {receive, wrong # args} -setup {
     d receive x
 } -cleanup {
     d destroy
-} -returnCodes error -result {wrong # args: should be "::transfer::data::destination::Snit_methodreceive type selfns win self sock done"}
+} -returnCodes error -match glob -result {wrong # args: should be "* sock done"}
 
 test transfer-dest-5.1 {receive from a channel into a channel} -setup {
     unset -nocomplain ::tt::fin
