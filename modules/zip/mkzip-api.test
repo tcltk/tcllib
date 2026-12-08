@@ -184,21 +184,22 @@ test zipfile-mkzip-api-2.2 {default comment is empty} -setup {
 } -result {}
 
 # mkzip stores comments and names in UTF-8 and sets the UTF-8 flag,
-# zipfile::decode returns the raw bytes.
+# zipfile::decode returns the raw bytes.  The Cyrillic names are written
+# as \u escapes because Tcl 8.6 sources test files in the system encoding.
 test zipfile-mkzip-api-2.3 {-comment and file names in UTF-8} -constraints {
     knownBug
 } -setup {
     set src [makeDirectory mkzip-api-src]
-    writefile [file join $src "файл.txt"] data
+    writefile [file join $src "\u0444\u0430\u0439\u043b.txt"] data
     set zip [makeFile {} mkzip-api.zip]
 } -body {
-    zipfile::mkzip::mkzip $zip -comment "їжак" -directory $src
+    zipfile::mkzip::mkzip $zip -comment "\u0457\u0436\u0430\u043a" -directory $src
     zipdata $zip
 } -cleanup {
     removeDirectory mkzip-api-src
     removeFile mkzip-api.zip
     unset src zip
-} -result [list "їжак" "файл.txt" data]
+} -result [list "\u0457\u0436\u0430\u043a" "\u0444\u0430\u0439\u043b.txt" data]
 
 # -------------------------------------------------------------------------
 # Path arguments and --

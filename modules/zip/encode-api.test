@@ -355,7 +355,8 @@ test zipfile-encode-api-4.4 {write: archive can be written twice} -setup {
 } -result {{{} f data} {c f data}}
 
 # Names and comments are written in UTF-8, but zipfile::decode returns
-# the raw bytes.
+# the raw bytes.  The Cyrillic names are written as \u escapes because
+# Tcl 8.6 sources test files in the system encoding.
 test zipfile-encode-api-4.5 {write: non-ASCII comment and names} -constraints {
     knownBug
 } -setup {
@@ -364,8 +365,8 @@ test zipfile-encode-api-4.5 {write: non-ASCII comment and names} -constraints {
     set zip [makeFile {} encode-api.zip]
     zipfile::encode ::zea
 } -body {
-    ::zea comment: "їжак"
-    ::zea file: "файл.txt" 0 $src
+    ::zea comment: "\u0457\u0436\u0430\u043a"
+    ::zea file: "\u0444\u0430\u0439\u043b.txt" 0 $src
     ::zea write $zip
     zipdata $zip
 } -cleanup {
@@ -373,7 +374,7 @@ test zipfile-encode-api-4.5 {write: non-ASCII comment and names} -constraints {
     removeFile encode-api-src.txt
     removeFile encode-api.zip
     unset src zip
-} -result [list "їжак" "файл.txt" data]
+} -result [list "\u0457\u0436\u0430\u043a" "\u0444\u0430\u0439\u043b.txt" data]
 
 # -------------------------------------------------------------------------
 
