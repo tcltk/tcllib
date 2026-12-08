@@ -483,6 +483,11 @@ test multiplexer-api-7.0 {destroy closes the connections to the clients} -constr
 
 rename mpStart {}
 rename mpConnect {}
+rename mpFilterA {}
+rename mpFilterB {}
+rename mpAccess {}
+rename mpExit {}
+rename mpExitError {}
 rename mpRead {}
 rename mpWait {}
 rename mpWaitClients {}
