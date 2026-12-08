@@ -615,9 +615,11 @@ test generator-8.3 {from dict, keys and values separately} -body {
     unset g
 } -result {a 1 b 2 {}}
 
+# The last character is Cyrillic short i, written as an escape because
+# Tcl 8.6 sources test files in the system encoding.
 test generator-8.4 {from string, characters} -body {
-    generator to list [generator from string "a bй"]
-} -result [list a { } b й]
+    generator to list [generator from string "a b\u0439"]
+} -result [list a { } b \u0439]
 
 test generator-8.5 {to, wrong # args} -body {
     generator to
