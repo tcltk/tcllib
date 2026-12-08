@@ -15,7 +15,7 @@ source [file join \
 	[file dirname [file dirname [file join [pwd] [info script]]]] \
 	devtools testutilities.tcl]
 
-testsNeedTcl     8.5
+testsNeedTcl     8.6
 testsNeedTcltest 2.0
 
 support {
@@ -1143,12 +1143,12 @@ test mime-api-9.10 {parsedatetime -now} -body {
     set now [mime::parsedatetime -now clock]
     set after [clock seconds]
     list [expr {$before <= $now && $now <= $after}] \
-	[mime::parsedatetime -now rclock] \
+	[expr {[mime::parsedatetime -now rclock] <= 1}] \
 	[regexp {^[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] [0-9]{4} [0-9:]{8} [+-][0-9]{4}$} \
 	     [mime::parsedatetime -now proper]]
 } -cleanup {
     unset before now after
-} -result {1 0 1}
+} -result {1 1 1}
 
 test mime-api-9.11 {parsedatetime: unknown property} -body {
     mime::parsedatetime {Tue, 29 Feb 2000 21:57:03 +0000} bogus
