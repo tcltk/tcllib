@@ -433,6 +433,8 @@ test record-api-9.4 {delete record, removes all its instances and the record com
     struct::record delete record raplain
     list [info commands ::raplain] [info commands ::ri*] [info commands ::rj*] \
 	[struct::record exists record raplain] [struct::record exists instance ri]
+} -cleanup {
+    delrecs
 } -result {{} {} {} 0 0}
 
 test record-api-9.5 {delete record, name can be reused} -setup {

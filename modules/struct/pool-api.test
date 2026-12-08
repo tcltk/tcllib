@@ -14,7 +14,7 @@ source [file join \
 	[file dirname [file dirname [file join [pwd] [info script]]]] \
 	devtools testutilities.tcl]
 
-testsNeedTcl     8.5
+testsNeedTcl     8.6
 testsNeedTcltest 2.0
 
 support {
@@ -111,8 +111,9 @@ test pool-api-1.8 {two pools are independent} -setup {
 test pool-api-2.0 {add, result, state of new items} -setup {
     struct::pool mypool
 } -body {
-    list [mypool add a b c] [mypool info cursize] [mypool info allitems] \
-	[mypool info freeitems] [mypool info allocstate] [mypool info allocID b]
+    list [mypool add a b c] [mypool info cursize] [lsort [mypool info allitems]] \
+	[mypool info freeitems] [lsort -stride 2 [mypool info allocstate]] \
+	[mypool info allocID b]
 } -cleanup {
     mypool destroy
 } -result {{} 3 {a b c} {a b c} {a -1 b -1 c -1} -1}
@@ -196,7 +197,7 @@ test pool-api-3.4 {request, both options} -setup {
     struct::pool mypool
     mypool add a b
 } -body {
-    list [mypool request it -allocID me -prefer b] $it [mypool info allocstate]
+    list [mypool request it -allocID me -prefer b] $it [lsort -stride 2 [mypool info allocstate]]
 } -cleanup {
     mypool destroy -force
     unset -nocomplain it
@@ -293,7 +294,7 @@ test pool-api-5.0 {remove, free item} -setup {
     struct::pool mypool
     mypool add a b c
 } -body {
-    list [mypool remove b] [mypool info allitems] [mypool info freeitems] [mypool info cursize]
+    list [mypool remove b] [lsort [mypool info allitems]] [mypool info freeitems] [mypool info cursize]
 } -cleanup {
     mypool destroy
 } -result {{} {a c} {a c} 2}

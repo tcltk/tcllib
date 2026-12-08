@@ -54,15 +54,15 @@ TestAccelDo struct::graph impl {
     # ---------------------------------------------------------------------
     ## GreedyMaxMatching
 
-    test graphop-api-${impl}-GreedyMaxMatching-1.0 {wrong # args, not enough} -body {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-1.0 {wrong # args, not enough} -body {
 	struct::graph::op::GreedyMaxMatching
     } -returnCodes error -result {wrong # args: should be "struct::graph::op::GreedyMaxMatching G"}
 
-    test graphop-api-${impl}-GreedyMaxMatching-1.1 {wrong # args, too many} -body {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-1.1 {wrong # args, too many} -body {
 	struct::graph::op::GreedyMaxMatching g x
     } -returnCodes error -result {wrong # args: should be "struct::graph::op::GreedyMaxMatching G"}
 
-    test graphop-api-${impl}-GreedyMaxMatching-2.0 {empty graph} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-2.0 {empty graph} -setup {
 	struct::graph g
     } -body {
 	struct::graph::op::GreedyMaxMatching g
@@ -70,7 +70,7 @@ TestAccelDo struct::graph impl {
 	g destroy
     } -result {}
 
-    test graphop-api-${impl}-GreedyMaxMatching-2.1 {path, cheapest arcs first} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-2.1 {path, cheapest arcs first} -setup {
 	struct::graph g
 	g node insert a b c d
 	g arc insert a b ab ; g arc setweight ab 1
@@ -82,7 +82,7 @@ TestAccelDo struct::graph impl {
 	g destroy
     } -result {ab cd}
 
-    test graphop-api-${impl}-GreedyMaxMatching-2.2 {path, cheap middle arc blocks both ends} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-2.2 {path, cheap middle arc blocks both ends} -setup {
 	struct::graph g
 	g node insert a b c d
 	g arc insert a b ab ; g arc setweight ab 5
@@ -94,7 +94,7 @@ TestAccelDo struct::graph impl {
 	g destroy
     } -result bc
 
-    test graphop-api-${impl}-GreedyMaxMatching-2.3 {result is a maximal matching} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-2.3 {result is a maximal matching} -setup {
 	struct::graph g
 	g node insert a b c d e f
 	foreach {u v w} {a b 4 b c 1 c d 2 d e 3 e f 1 f a 2 a d 5} {
@@ -121,7 +121,7 @@ TestAccelDo struct::graph impl {
 	unset -nocomplain m nodes disjoint maximal a
     } -result {{ad bc ef} 1 1}
 
-    test graphop-api-${impl}-GreedyMaxMatching-2.4 {unweighted graph} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-GreedyMaxMatching-2.4 {unweighted graph} -setup {
 	struct::graph g
 	g node insert a b
 	g arc insert a b ab
@@ -136,15 +136,15 @@ TestAccelDo struct::graph impl {
     # ---------------------------------------------------------------------
     ## createLevelGraph
 
-    test graphop-api-${impl}-createLevelGraph-1.0 {wrong # args, not enough} -body {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-createLevelGraph-1.0 {wrong # args, not enough} -body {
 	struct::graph::op::createLevelGraph g
     } -returnCodes error -result {wrong # args: should be "struct::graph::op::createLevelGraph Gf s"}
 
-    test graphop-api-${impl}-createLevelGraph-1.1 {wrong # args, too many} -body {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-createLevelGraph-1.1 {wrong # args, too many} -body {
 	struct::graph::op::createLevelGraph g s x
     } -returnCodes error -result {wrong # args: should be "struct::graph::op::createLevelGraph Gf s"}
 
-    test graphop-api-${impl}-createLevelGraph-2.0 {level graph of a residual network} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-createLevelGraph-2.0 {level graph of a residual network} -setup {
 	struct::graph g
 	g node insert s x y t
 	foreach {n u v c} {sx s x 3 sy s y 2 xt x t 2 yt y t 0 xy x y 1} {
@@ -164,7 +164,7 @@ TestAccelDo struct::graph impl {
 	unset -nocomplain L r
     } -result {{s t x y} {{s x} {s y} {x t}} {0 1 1 2} {3 2 2} {1 1 1}}
 
-    test graphop-api-${impl}-createLevelGraph-2.1 {level graph is a new graph object} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-createLevelGraph-2.1 {level graph is a new graph object} -setup {
 	struct::graph g
 	g node insert s t
 	g arc insert s t st
@@ -181,7 +181,7 @@ TestAccelDo struct::graph impl {
     # ---------------------------------------------------------------------
     ## EdmondsKarp
 
-    test graphop-api-${impl}-EdmondsKarp-1.0 {documented command exists} -setup {
+    test graphop-api-t${treeimpl}-g${impl}-s${setimpl}-st${stkimpl}-q${queimpl}-EdmondsKarp-1.0 {documented command exists} -setup {
 	struct::graph g
 	g node insert s a t
 	g arc insert s a sa ; g arc setweight sa 2
