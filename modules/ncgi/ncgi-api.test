@@ -393,16 +393,18 @@ test ncgi-api-9.1.2 {encode, double quote, Tcl 9} -constraints {
     ncgi::encode {a"b}
 } -result a%22b
 
+# Non-ASCII as \u escapes: Tcl 8.6 sources this file in the system
+# encoding, so literals would break on Windows.
 test ncgi-api-9.2 {encode/decode round trip, Latin-1} -body {
-    ncgi::decode [ncgi::encode "café"]
-} -result "café"
+    ncgi::decode [ncgi::encode "caf\u00e9"]
+} -result "caf\u00e9"
 
 # Ticket 1f29f7baf9: characters above U+00FF cannot be encoded.
 test ncgi-api-9.3 {encode/decode round trip, characters above U+00FF} -constraints {
     knownBug
 } -body {
-    ncgi::decode [ncgi::encode "ą†"]
-} -result "ą†"
+    ncgi::decode [ncgi::encode "\u0105\u2020"]
+} -result "\u0105\u2020"
 
 # Ticket 66063baec4: 4-byte UTF-8 sequences are not decoded.
 test ncgi-api-9.4 {decode, 4-byte UTF-8 sequence} -constraints {
