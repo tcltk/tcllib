@@ -86,15 +86,18 @@ test md5crypt-api-3.7 {md5crypt, empty password} -body {
 } -result {$1$xyz$kjXWClpYD0.j9bPLUk/Ii.}
 
 # -------------------------------------------------------------------------
-# Non-ASCII passwords, as bytes (results checked with "openssl passwd")
+# Non-ASCII passwords, as bytes (results checked with "openssl passwd").
+# The passwords are written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, so literals would break on Windows.
 
 test md5crypt-api-4.0 {md5crypt, ISO 8859-1 password} -body {
-    ::md5crypt::md5crypt "café" ab
+    ::md5crypt::md5crypt "caf\u00e9" ab
 } -result {$1$ab$k/QpeKJ5j3PDthiHvPKU4.}
 
 test md5crypt-api-4.1 {md5crypt, UTF-8 encoded password} -body {
-    ::md5crypt::md5crypt [encoding convertto utf-8 пароль] ab
-} -result {$1$ab$4ki.6dLIJdFQKQc3PVsJz1}
+    # Ukrainian "yizhak" (hedgehog)
+    ::md5crypt::md5crypt [encoding convertto utf-8 "\u0457\u0436\u0430\u043a"] ab
+} -result {$1$ab$1klUP8YUjDKMJRUy3AznT0}
 
 # -------------------------------------------------------------------------
 # salt
