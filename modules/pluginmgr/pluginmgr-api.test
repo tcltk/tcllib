@@ -549,7 +549,7 @@ test pluginmgr-6.9 {-check false unloads the candidate} -constraints {
 } -cleanup {
     m destroy
     foreach i [::tpm::children] {if {$i ni $before} {interp delete $i}}
-    unset before i
+    unset -nocomplain before i
 } -result 1
 
 # The candidate interpreter is not deleted.
@@ -564,7 +564,7 @@ test pluginmgr-6.10 {failed load leaves no interpreter behind} -constraints {
 } -cleanup {
     m destroy
     foreach i [::tpm::children] {if {$i ni $before} {interp delete $i}}
-    unset before i
+    unset -nocomplain before i
 } -result 1
 
 # -------------------------------------------------------------------------
@@ -891,8 +891,10 @@ test pluginmgr-10.8 {list, pattern matches whole package names} -constraints {
     m destroy
 } -result {}
 
+# On Tcl 9 the plugins in the added path are not visible at all (see
+# pathKB above), so the result is empty for the wrong reason; Tcl 8 only.
 test pluginmgr-10.9 {list, pattern matches whole package names, path} -constraints {
-    knownBug
+    knownBug tcl8
 } -setup {
     pluginmgr m -pattern test::*
     m path $::tpm::dir
@@ -902,9 +904,9 @@ test pluginmgr-10.9 {list, pattern matches whole package names, path} -constrain
     m destroy
 } -result {}
 
-test pluginmgr-10.7 {load after list} -constraints {
-    knownBug
-} -setup {
+# Passes on Tcl 8; on Tcl 9 "load" fails only because plugin paths do not
+# work there (see pathKB above).
+test pluginmgr-10.7 {load after list} -constraints $pathKB -setup {
     pluginmgr m -pattern tpmtest::*
     m path $::tpm::dir
 } -body {
