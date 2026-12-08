@@ -41,9 +41,13 @@ test me-tcl-api-cmd-1.0 {dispatch, no method} -body {
 } -returnCodes error -result {wrong # args: should be "grammar::me::tcl cmd ?arg ...?"}
 
 test me-tcl-api-cmd-2.0 {dispatch to init} -body {
-    list [grammar::me::tcl init mynext {a 0 b 1}] \
-	[grammar::me::tcl next] [lsort -stride 2 [grammar::me::tcl ord]]
-} -result {{} mynext {a 0 b 1}}
+    set r   [grammar::me::tcl init mynext {a 0 b 1}]
+    set ord [grammar::me::tcl ord]
+    # ord is an 'array get' result, its order is undefined.
+    list $r [grammar::me::tcl next] [dict size $ord] [dict get $ord a] [dict get $ord b]
+} -cleanup {
+    unset r ord
+} -result {{} mynext 2 0 1}
 
 test me-tcl-api-cmd-2.1 {dispatch passes argument errors through} -body {
     grammar::me::tcl init

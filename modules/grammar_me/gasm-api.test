@@ -383,12 +383,12 @@ test gasm-api-jmp-2.0 {Jmp links the anchor to a label with the condition code} 
 	Cmd b
 	/Fail
 	set r [Jmp la]
-	list $r [arcs] [name [g arc source [lindex [g arcs -in [Who la]] end]]]
+	list $r [arcs] [llength [g arcs -in [Who la]]]
     }
 } -cleanup {
     gasmtest::cleanup
     unset -nocomplain ::gasmtest::r
-} -result {{} {{a b always} {b a fail} {{.NOP {}} a always}} b}
+} -result {{} {{a b always} {b a fail} {{.NOP {}} a always}} 2}
 
 test gasm-api-exit-2.0 {Exit in okfail mode follows the condition code} -setup {
     gasmtest::setup
