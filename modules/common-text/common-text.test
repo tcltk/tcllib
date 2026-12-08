@@ -31,6 +31,10 @@ support {
     use doctools/doctools.tcl doctools
 }
 
+# Run the formatting engines in the C locale; the original settings are
+# restored at the end.
+set savedEnv [array get env LANG*]
+lappend savedEnv {*}[array get env LC_*]
 array_unset env LANG*
 array_unset env LC_*
 set env(LANG) C
@@ -217,5 +221,9 @@ rename manpages {}
 rename relname {}
 set auto_path $savedAutoPath
 unset savedAutoPath
+array_unset env LANG*
+array_unset env LC_*
+array set env $savedEnv
+unset savedEnv
 testsuiteCleanup
 return
