@@ -56,8 +56,8 @@ test rc4-api-1.4 {rc4: -infile with a missing file} -body {
 } -returnCodes error -match glob -result {couldn't open "*nonexistent.rc4": no such file or directory}
 
 test rc4-api-1.5 {rc4: data looking like an option} -body {
-    rc4::rc4 -hex -key k -foo
-} -result [rc4::Hex [rc4::rc4 -key k -- -foo]]
+    list [rc4::rc4 -hex -key k -foo] [rc4::rc4 -hex -key k -- -foo]
+} -result {4284cf3e 4284cf3e}
 
 test rc4-api-1.6 {rc4: empty data} -body {
     rc4::rc4 -hex -key k {}
