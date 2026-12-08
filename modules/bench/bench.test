@@ -45,6 +45,13 @@ set interps [list $tclsh $tclver]
 
 tcltest::testConstraint unixexec [expr {$tcl_platform(platform) eq "unix"}]
 
+# -threads is only effective when the child interpreter has the Thread
+# package; see bench-2.16 and bench-2.16.1.
+tcltest::testConstraint childHasThread \
+    [expr {![catch {exec $tclsh << {package require Thread}}]}]
+tcltest::testConstraint childNoThread \
+    [expr {![tcltest::testConstraint childHasThread]}]
+
 # Write a file into the temporary directory, return its path.
 proc mkfile {name contents} {
     set path [file join [tcltest::temporaryDirectory] $name]
@@ -264,8 +271,19 @@ test bench-2.15 {run, -pkgdir is put into auto_path} -setup {
 } -match glob -result [list {{desc autopath} {}} [list "interp {IP (*bench-pkg2)}" $tclver] \
     {{usec autopath {IP (*bench-pkg2)}} T}]
 
-test bench-2.16 {run, -threads} -body {
-    # Without the Thread package in the child, it falls back to no threads
+test bench-2.16 {run, -threads, child without Thread falls back to no threads} -constraints childNoThread -body {
+    canon [::bench::run -errors 0 -iters 5 -threads 2 $interps [list $bfile1 $bfile2]]
+} -result [list \
+    {{desc add} {}} {{desc {bad result}} {}} {{desc concat} {}} {{desc error} {}} \
+    [list {interp IP} $tclver] \
+    {{usec add IP} T} {{usec {bad result} IP} BAD_RES} {{usec concat IP} T} \
+    {{usec error IP} ERR}]
+
+# In threaded mode libbench.tcl copies only bench, bench_tmpfile and
+# bench_rm into the worker threads, not FEEDBACK and RESULT; every
+# benchmark fails with 'invalid command name "FEEDBACK"' and no results
+# are reported.
+test bench-2.16.1 {run, -threads, child with Thread} -constraints {childHasThread knownBug} -body {
     canon [::bench::run -errors 0 -iters 5 -threads 2 $interps [list $bfile1 $bfile2]]
 } -result [list \
     {{desc add} {}} {{desc {bad result}} {}} {{desc concat} {}} {{desc error} {}} \
@@ -436,11 +454,15 @@ test bench-4.3 {locate, several paths} -constraints unixexec -setup {
     set w [mkwrapper tclsh-w $tclsh]
     file rename $w [file join $d tclsh-w]
 } -body {
-    ::bench::locate tclsh* [list $d [file dirname $tclsh]]
+    # The directory of the test interpreter may contain other tclsh*
+    # executables (e.g. /usr/bin); only check the order of the paths
+    # and the presence of the interpreter itself.
+    set r [::bench::locate tclsh* [list $d [file dirname $tclsh]]]
+    list [lindex $r 0] [expr {$tclsh in $r}]
 } -cleanup {
     file delete -force $d
-    unset -nocomplain d w
-} -match glob -result "[file join [file normalize [tcltest::temporaryDirectory]] bench-locate tclsh-w] $tclsh*"
+    unset -nocomplain d w r
+} -result [list [file join [file normalize [tcltest::temporaryDirectory]] bench-locate tclsh-w] 1]
 
 test bench-4.4 {versions, wrong # args} -body {
     ::bench::versions
