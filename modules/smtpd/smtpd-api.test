@@ -580,6 +580,9 @@ test smtpd-4.12 {deliver callback as command prefix, ticket 1dd19ccd14} -constra
     unset got port
 } -result {{220 250 250 250 354 250 221} {<a@example.com> <b@example.com>}}
 
+# The recipient list of the first transaction is not cleared after
+# DATA: the second message is delivered to b@ and d@ (RFC 5321 4.1.1.4
+# requires the mail transaction state to be reset after DATA).
 test smtpd-4.13 {second message in the same session} -constraints {
     knownBug
 } -setup {
