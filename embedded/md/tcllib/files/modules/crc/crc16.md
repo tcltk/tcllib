@@ -2,7 +2,7 @@
 [//000000001]: # (crc16 \- Cyclic Redundancy Checks)
 [//000000002]: # (Generated from file 'crc16\.man' by tcllib/doctools with format 'markdown')
 [//000000003]: # (Copyright &copy; 2002, 2017, Pat Thoyts)
-[//000000004]: # (crc16\(n\) 1\.1\.5 tcllib "Cyclic Redundancy Checks")
+[//000000004]: # (crc16\(n\) 1\.1\.6 tcllib "Cyclic Redundancy Checks")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -44,7 +44,7 @@ crc16 \- Perform a 16bit Cyclic Redundancy Check
 # <a name='synopsis'></a>SYNOPSIS
 
 package require Tcl 8\.5 9  
-package require crc16 ?1\.1\.5?  
+package require crc16 ?1\.1\.6?  
 
 [__::crc::crc16__ ?\-format *format*? ?\-seed *value*? ?\-implementation *procname*? __\-\-__ *message*](#1)  
 [__::crc::crc16__ ?\-format *format*? ?\-seed *value*? ?\-implementation *procname*? \-filename *file*](#2)  
@@ -199,12 +199,26 @@ package can handle all of them\. Defaults are set up for the most common cases\.
     used as the seed for calculating the CRC of the next member\. It is also used
     for accumulating a checksum from fragments of a large message \(or file\)
 
+    The seed has the width of the checksum, 16 bits for the commands above\. Any
+    integer from \-32768 to 65535 is accepted\. Negative values are taken as
+    signed 16 bit integers and converted to the unsigned value with the same
+    bits, so \-1 is the same seed as 0xFFFF\. \(For the CRC\-32 example mentioned
+    above the seed is 32 bits, from \-2147483648 to 4294967295, and \-1 is the
+    same as 0xFFFFFFFF\.\) A value outside this range raises the error *integer
+    value too large to represent*, and a value that is not an integer raises an
+    error as well\. The result is always an unsigned value of the width of the
+    checksum, and is the same on every platform\.
+
   - \-implementation *procname*
 
     This hook is provided to allow users to provide their own implementation
     \(perhaps a C compiled extension\)\. The procedure specfied is called with two
     parameters\. The first is the data to be checksummed and the second is the
-    seed value\. An integer is expected as the result\.
+    seed value\. An integer is expected as the result\. The seed is passed to the
+    procedure unchecked, so the range described for __\-seed__ applies only
+    to the implementations provided by the package\. If the procedure raises an
+    error, a file opened for __\-filename__ is closed before the error is
+    returned\.
 
     The package provides some implementations of standard CRC polynomials for
     the XMODEM, CCITT and the usual CRC\-16 checksum\. For convenience, additional
@@ -241,8 +255,8 @@ Pat Thoyts
 If you find errors in this document or bugs or problems with the package it
 describes, or if you want to suggest improvements for the documentation or the
 package, please use the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *crc* as the
-category\.
+Trackers](https://core\.tcl\-lang\.org/tcllib/reportlist) and specify *crc* as
+the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

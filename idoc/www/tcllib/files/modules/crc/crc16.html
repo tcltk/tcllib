@@ -109,7 +109,7 @@
 &#124; <a href="../../../../toc2.html">Applications</a>
  ] <hr>
 <div class="doctools">
-<h1 class="doctools_title">crc16(n) 1.1.5 tcllib &quot;Cyclic Redundancy Checks&quot;</h1>
+<h1 class="doctools_title">crc16(n) 1.1.6 tcllib &quot;Cyclic Redundancy Checks&quot;</h1>
 <div id="name" class="doctools_section"><h2><a name="name">Name</a></h2>
 <p>crc16 - Perform a 16bit Cyclic Redundancy Check</p>
 </div>
@@ -133,7 +133,7 @@
 <div class="doctools_synopsis">
 <ul class="doctools_requirements">
 <li>package require <b class="pkgname">Tcl 8.5 9</b></li>
-<li>package require <b class="pkgname">crc16 <span class="opt">?1.1.5?</span></b></li>
+<li>package require <b class="pkgname">crc16 <span class="opt">?1.1.6?</span></b></li>
 </ul>
 <ul class="doctools_syntax">
 <li><a href="#1"><b class="cmd">::crc::crc16</b> <span class="opt">?-format <i class="arg">format</i>?</span> <span class="opt">?-seed <i class="arg">value</i>?</span> <span class="opt">?-implementation <i class="arg">procname</i>?</span> <b class="const">--</b> <i class="arg">message</i></a></li>
@@ -285,13 +285,27 @@ This can be useful for calculating the CRC for data
 structures without first converting the whole structure into a
 string. The CRC of the previous member can be used as the seed for
 calculating the CRC of the next member. It is also used for
-accumulating a checksum from fragments of a large message (or file)</p></dd>
+accumulating a checksum from fragments of a large message (or file)</p>
+<p>The seed has the width of the checksum, 16 bits for the commands
+above. Any integer from -32768 to 65535 is accepted. Negative values
+are taken as signed 16 bit integers and converted to the unsigned
+value with the same bits, so -1 is the same seed as 0xFFFF. (For the
+CRC-32 example mentioned above the seed is 32 bits, from -2147483648
+to 4294967295, and -1 is the same as 0xFFFFFFFF.) A value outside this
+range raises the error
+<em>integer value too large to represent</em>, and a value that is not
+an integer raises an error as well. The result is always an unsigned
+value of the width of the checksum, and is the same on every platform.</p></dd>
 <dt>-implementation <i class="arg">procname</i></dt>
 <dd><p>This hook is provided to allow users to provide their own
 implementation (perhaps a C compiled extension). The
 procedure specfied is called with two parameters. The first is the
 data to be checksummed and the second is the seed value. An
-integer is expected as the result.</p>
+integer is expected as the result. The seed is passed to the procedure
+unchecked, so the range described for <b class="option">-seed</b> applies only to
+the implementations provided by the package. If the procedure raises
+an error, a file opened for <b class="option">-filename</b> is closed before the
+error is returned.</p>
 <p>The package provides some implementations of standard CRC polynomials
 for the XMODEM, CCITT and the usual CRC-16 checksum. For convenience,
 additional commands have been provided that make use of these

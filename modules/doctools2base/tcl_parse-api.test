@@ -34,10 +34,6 @@ testing {
 # file tempfile needs Tcl 8.6.
 tcltest::testConstraint fileTempfile [package vsatisfies [package provide Tcl] 8.6-]
 
-# "parse file" uses "-encoding binary", which Tcl 9 no longer supports.
-# Ticket [146ae829a9].
-set fileBug [expr {[package vsatisfies [package provide Tcl] 9] ? "knownBug" : ""}]
-
 # Dumps the subtree below node as a list of {depth type text} triples
 # (node names are not part of the dump).
 proc dump {t {node root}} {
@@ -184,7 +180,7 @@ test tcl-parse-api-2.3 {error message mentions line and column} -setup {
 # -------------------------------------------------------------------------
 # parse file
 
-test tcl-parse-api-3.1 {parse file, same as text} -constraints "fileTempfile $fileBug" -setup {
+test tcl-parse-api-3.1 {parse file, same as text} -constraints fileTempfile -setup {
     struct::tree A
     struct::tree B
     set data "line 1 \[cmd a \{b c\}\]\nline 2 \\\n continued\n"
@@ -213,7 +209,7 @@ test tcl-parse-api-3.2 {parse file, given root node} -constraints {knownBug file
     unset -nocomplain path
 } -result {1 {{2 Command x}}}
 
-test tcl-parse-api-3.3 {parse file, error code} -constraints "fileTempfile $fileBug" -setup {
+test tcl-parse-api-3.3 {parse file, error code} -constraints fileTempfile -setup {
     struct::tree T
     set path [mkTemp {[foo}]
 } -body {
@@ -236,6 +232,5 @@ test tcl-parse-api-3.4 {parse file, no such file} -setup {
 
 rename dump {}
 rename mkTemp {}
-unset fileBug
 testsuiteCleanup
 return
