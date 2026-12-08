@@ -658,12 +658,16 @@ test html-api-12.4 {html::html_entities, Latin-1 characters} -body {
     html::html_entities "\xa0\xa9\xe9\xff"
 } -result {&nbsp;&copy;&eacute;&yuml;}
 
+# Non-ASCII characters are written as \u escapes: Tcl 8.6 sources test
+# files in the system encoding, which is not UTF-8 on Windows.
 test html-api-12.5 {html::html_entities, named entities above Latin-1} -body {
-    html::html_entities "αΩ—€≤"
+    # alpha, Omega, em dash, euro sign, less-than or equal to
+    html::html_entities "\u03b1\u03a9\u2014\u20ac\u2264"
 } -result {&alpha;&Omega;&mdash;&euro;&le;}
 
 test html-api-12.6 {html::html_entities, other characters as numeric references} -body {
-    html::html_entities "ćй Łx"
+    # c with acute, Cyrillic short i, L with stroke
+    html::html_entities "\u0107\u0439 \u0141x"
 } -result {&#263;&#1081; &#321;x}
 
 test html-api-12.7 {html::html_entities, empty string} -body {
