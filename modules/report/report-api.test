@@ -828,8 +828,10 @@ test report-api-6.9 {multi-line cells with a fixed size} -setup {
 | |hree| |
 }
 
+# U+6A61 is a double-width CJK character; written as an escape because
+# Tcl 8.6 sources test files in the system encoding.
 test report-api-6.10 {double-width characters in a fixed size column} -setup {
-    mkmatrix m [list [list a 橡 x]]
+    mkmatrix m [list [list a \u6A61 x]]
     report::report r 3
     r data set {| | | |}
     r size 1 4
@@ -839,7 +841,7 @@ test report-api-6.10 {double-width characters in a fixed size column} -setup {
 } -cleanup {
     r destroy
     m destroy
-} -result "|a|  橡|x|\n"
+} -result "|a|  \u6A61|x|\n"
 
 # -------------------------------------------------------------------------
 # printmatrix / printmatrix2channel
