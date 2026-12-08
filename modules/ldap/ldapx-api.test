@@ -33,6 +33,10 @@ source [asset fakeldap.tcl]
 
 # -------------------------------------------------------------------------
 # Helpers
+#
+# The non-ASCII sample value "\u0439\u043e\u0441\u0438\u043f" (the Ukrainian name
+# Yosyp) is written with \u escapes: Tcl 8.6 sources test files in the
+# system encoding, so a literal would break on Windows.
 
 # Write LDIF text to a file and open it for reading.
 proc ldiffile {text} {
@@ -348,7 +352,7 @@ test ldapx-api-2.2 {ldif read: without version line} -setup {
 test ldapx-api-2.3 {ldif read: base64 encoded UTF-8 value} -setup {
     ::ldapx::ldif create li
     ::ldapx::entry create e
-    set c [ldiffile "dn: uid=joe,o=org\ncn:: [base64::encode [encoding convertto utf-8 "йосип"]]\n"]
+    set c [ldiffile "dn: uid=joe,o=org\ncn:: [base64::encode [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]]\n"]
     li channel $c
 } -body {
     li read e
@@ -359,7 +363,7 @@ test ldapx-api-2.3 {ldif read: base64 encoded UTF-8 value} -setup {
     e destroy
     removeFile ldapx-api.ldif
     unset c
-} -result "йосип"
+} -result "\u0439\u043e\u0441\u0438\u043f"
 
 test ldapx-api-2.4 {ldif read: -utf8 excludes binary attributes} -setup {
     ::ldapx::ldif create li -utf8 {{.*} {jpegphoto}}
@@ -630,7 +634,7 @@ test ldapx-api-3.2 {ldif write: non-ASCII value is base64 encoded UTF-8} -setup 
     li channel $c
 } -body {
     e dn uid=joe,o=org
-    e set1 cn "йосип"
+    e set1 cn "\u0439\u043e\u0441\u0438\u043f"
     li write e
     close $c
     ldiftext
@@ -639,7 +643,7 @@ test ldapx-api-3.2 {ldif write: non-ASCII value is base64 encoded UTF-8} -setup 
     e destroy
     removeFile ldapx-api.ldif
     unset c
-} -result "version: 1\n\ndn: uid=joe,o=org\ncn:: [base64::encode [encoding convertto utf-8 "йосип"]]\n\n"
+} -result "version: 1\n\ndn: uid=joe,o=org\ncn:: [base64::encode [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]]\n\n"
 
 test ldapx-api-3.3 {ldif write: change entries} -setup {
     ::ldapx::ldif create li
@@ -1024,7 +1028,7 @@ test ldapx-api-4.13 {ldap traverse: server error} -setup {
 test ldapx-api-4.14 {ldap traverse: UTF-8 values are decoded} -setup {
     fakeldap::start
     set fakeldap::entries [list [list uid=a,o=org [list \
-        cn [list [encoding convertto utf-8 "йосип"]] \
+        cn [list [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]] \
         jpegPhoto [list \xc3\xa9]]]]
     ::ldapx::ldap create la -utf8 {{.*} {jpegphoto}}
     la connect [url]
@@ -1040,7 +1044,7 @@ test ldapx-api-4.14 {ldap traverse: UTF-8 values are decoded} -setup {
     la destroy
     fakeldap::stop
     unset r
-} -result [list "йосип" 2]
+} -result [list "\u0439\u043e\u0441\u0438\u043f" 2]
 
 test ldapx-api-4.15 {ldap search: returns backed-up entries} -setup {
     fakeldap::start
@@ -1163,7 +1167,7 @@ test ldapx-api-4.20 {ldap commit: values are UTF-8 encoded} -setup {
     ::ldapx::entry create c1
 } -body {
     c1 dn uid=a,o=org
-    c1 change [list [list mod [list [list modrepl cn "йосип"]]]]
+    c1 change [list [list mod [list [list modrepl cn "\u0439\u043e\u0441\u0438\u043f"]]]]
     la commit c1
     lindex [fakeldap::requests] 0 2 0 2
 } -cleanup {
@@ -1171,7 +1175,7 @@ test ldapx-api-4.20 {ldap commit: values are UTF-8 encoded} -setup {
     la disconnect
     la destroy
     fakeldap::stop
-} -result [list [encoding convertto utf-8 "йосип"]]
+} -result [list [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]]
 
 test ldapx-api-4.21 {ldap commit: server error} -setup {
     fakeldap::start
