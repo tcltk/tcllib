@@ -34,9 +34,10 @@ testing {
     useLocal ansi/ctrlunix.tcl term::ansi::ctrl::unix
 }
 
-# script(1) of util-linux, with option -e (return the exit code of the child)
+# script(1) of util-linux, with option -e (return the exit code of the
+# child), and timeout(1).
 tcltest::testConstraint script [expr {
-    [llength [auto_execok script]] &&
+    [llength [auto_execok script]] && [llength [auto_execok timeout]] &&
     ![catch {exec script -qec true /dev/null </dev/null}]
 }]
 
@@ -53,7 +54,12 @@ proc inTerminal {body} {
     puts $c {exec stty rows 33 cols 111 <@stdin}
     puts $c $body
     close $c
-    set cmd [list [info nameofexecutable] $path]
+    # script runs the command through the shell: quote for it
+    set cmd {}
+    foreach w [list [info nameofexecutable] $path] {
+        lappend cmd '[string map {' '\\''} $w]'
+    }
+    set cmd [join $cmd]
     set env [array get ::env]
     unset -nocomplain ::env(LINES) ::env(COLUMNS)
     try {
