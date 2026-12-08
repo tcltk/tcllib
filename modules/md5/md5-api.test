@@ -87,9 +87,11 @@ test md5-api-1.3 {md5: -hex with too many data arguments} -body {
     ::md5::md5 -hex -- a b
 } -returnCodes error -result {wrong # args: should be "md5 ?-hex? -filename file | string"}
 
+# The error message of md5x.tcl currently ends in a stray debugging
+# suffix ("\nlen: N"); only the documented part is matched.
 test md5-api-1.4 {md5: unknown option} -body {
     ::md5::md5 -bogus abc
-} -returnCodes error -result "bad option -bogus: must be one of -channel, -chunksize, -filename, -hex\nlen: 2"
+} -returnCodes error -match glob -result {bad option -bogus: must be one of -channel, -chunksize, -filename, -hex*}
 
 test md5-api-1.5 {md5: -file of a missing file} -setup {
     set name [makeFile {} md5-api-missing.dat]
