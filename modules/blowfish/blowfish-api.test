@@ -504,7 +504,7 @@ unset preserve
 rename H {}
 rename X {}
 rename mkin {}
-unset k0 p0 c0 k1 p1 c1 kc ivc pc cc zero8
+unset k0 p0 c0 k1 p1 c1 kc ivc pc cc zero8 n key
 testsuiteCleanup
 
 # Local variables:
