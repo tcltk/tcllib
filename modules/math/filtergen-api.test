@@ -56,9 +56,8 @@ set moduleDir [file dirname [file join [pwd] [info script]]]
 # -------------------------------------------------------------------------
 # Package
 
-test filtergen-api-0.1 {package require through pkgIndex.tcl} -constraints {
-    knownBug
-} -setup {
+# The version in pkgIndex.tcl must be the one provided by filtergen.tcl
+test filtergen-api-0.1 {package require through pkgIndex.tcl} -setup {
     set ip [interp create]
 } -body {
     $ip eval [list set dir $moduleDir]
@@ -69,7 +68,7 @@ test filtergen-api-0.1 {package require through pkgIndex.tcl} -constraints {
 } -cleanup {
     interp delete $ip
     unset ip
-} -result 0.4
+} -result [package provide math::filters]
 
 # -------------------------------------------------------------------------
 # filterButterworth
@@ -94,9 +93,11 @@ test filtergen-api-1.5 {filterButterworth, zero cutoff frequency} -body {
     ::math::filters::filterButterworth 1 2 100 0
 } -returnCodes error -result {The frequencies must be positive}
 
+# The message says "higher", the check is for "lower"; matched loosely so
+# that a corrected message does not break the test.
 test filtergen-api-1.6 {filterButterworth, cutoff above half the sample frequency} -body {
     ::math::filters::filterButterworth 1 2 100 60
-} -returnCodes error -result {The cutoff frequency must be higher than half the sample frequency}
+} -returnCodes error -match glob -result {The cutoff frequency must be * half the sample frequency}
 
 test filtergen-api-1.7 {filterButterworth, wrong # args} -body {
     ::math::filters::filterButterworth 1 2 100
@@ -152,7 +153,7 @@ test filtergen-api-2.2 {filterChebyshev, negative frequency} -body {
 
 test filtergen-api-2.3 {filterChebyshev, cutoff above half the sample frequency} -body {
     ::math::filters::filterChebyshev 1 2 100 60
-} -returnCodes error -result {The cutoff frequency must be higher than half the sample frequency}
+} -returnCodes error -match glob -result {The cutoff frequency must be * half the sample frequency}
 
 test filtergen-api-2.4 {filterChebyshev, cutoff must be less than half the sample frequency} -constraints {
     knownBug

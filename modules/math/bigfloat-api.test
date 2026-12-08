@@ -148,8 +148,8 @@ test bigfloat-api-3.5 "todouble: with tcl_precision set" -setup {
 } -result {1 1 1 1}
 
 # Tcl 9 no longer has the tcl_precision variable, todouble reads it
-# unconditionally.
-test bigfloat-api-3.6 "todouble: without tcl_precision (Tcl 9)" -constraints knownBug -body {
+# unconditionally. (Tcl 8 has the variable, there the test passes.)
+test bigfloat-api-3.6 "todouble: without tcl_precision (Tcl 9)" -constraints {tcl9plus knownBug} -body {
     expr {[bf {todouble [fromstr 1.50000]}] == 1.5}
 } -result 1
 

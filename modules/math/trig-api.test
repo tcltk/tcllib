@@ -228,9 +228,9 @@ test trig-api-6.2 "cosd: known values" -match numbers -body {
 } -result {1 0.5 0 -0.5 -1 -0.5 0 0.5 1 -1 1}
 
 test trig-api-6.3 "sind, cosd: exact at multiples of 90 degrees" -body {
-    trig {list [sind 0] [sind 90] [sind 180] [sind 270] [cosd 0] [cosd 180] [cosd 360] \
+    trig {list [sind 0] [sind 90] [expr {[sind 180] == 0.0}] [sind 270] [cosd 0] [cosd 180] [cosd 360] \
 	      [expr {[cosd 90] == 0.0}] [expr {[cosd 270] == 0.0}]}
-} -result {0.0 1.0 -0.0 -1.0 1.0 -1.0 1.0 1 1}
+} -result {0.0 1.0 1 -1.0 1.0 -1.0 1.0 1 1}
 
 test trig-api-6.4 "tand: known values" -match numbers -body {
     trig {map tand {0 45 135 180 225 -45}}

@@ -2,7 +2,7 @@
 '\" Generated from file 'crc16\&.man' by tcllib/doctools with format 'nroff'
 '\" Copyright (c) 2002, 2017, Pat Thoyts
 '\"
-.TH "crc16" n 1\&.1\&.5 tcllib "Cyclic Redundancy Checks"
+.TH "crc16" n 1\&.1\&.6 tcllib "Cyclic Redundancy Checks"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -276,7 +276,7 @@ crc16 \- Perform a 16bit Cyclic Redundancy Check
 .SH SYNOPSIS
 package require \fBTcl 8\&.5 9\fR
 .sp
-package require \fBcrc16 ?1\&.1\&.5?\fR
+package require \fBcrc16 ?1\&.1\&.6?\fR
 .sp
 \fB::crc::crc16\fR ?-format \fIformat\fR? ?-seed \fIvalue\fR? ?-implementation \fIprocname\fR? \fB--\fR \fImessage\fR
 .sp
@@ -465,13 +465,28 @@ structures without first converting the whole structure into a
 string\&. The CRC of the previous member can be used as the seed for
 calculating the CRC of the next member\&. It is also used for
 accumulating a checksum from fragments of a large message (or file)
+.sp
+The seed has the width of the checksum, 16 bits for the commands
+above\&. Any integer from -32768 to 65535 is accepted\&. Negative values
+are taken as signed 16 bit integers and converted to the unsigned
+value with the same bits, so -1 is the same seed as 0xFFFF\&. (For the
+CRC-32 example mentioned above the seed is 32 bits, from -2147483648
+to 4294967295, and -1 is the same as 0xFFFFFFFF\&.) A value outside this
+range raises the error
+\fIinteger value too large to represent\fR, and a value that is not
+an integer raises an error as well\&. The result is always an unsigned
+value of the width of the checksum, and is the same on every platform\&.
 .TP
 -implementation \fIprocname\fR
 This hook is provided to allow users to provide their own
 implementation (perhaps a C compiled extension)\&. The
 procedure specfied is called with two parameters\&. The first is the
 data to be checksummed and the second is the seed value\&. An
-integer is expected as the result\&.
+integer is expected as the result\&. The seed is passed to the procedure
+unchecked, so the range described for \fB-seed\fR applies only to
+the implementations provided by the package\&. If the procedure raises
+an error, a file opened for \fB-filename\fR is closed before the
+error is returned\&.
 .sp
 The package provides some implementations of standard CRC polynomials
 for the XMODEM, CCITT and the usual CRC-16 checksum\&. For convenience,
@@ -525,7 +540,7 @@ Pat Thoyts
 If you find errors in this document or bugs or problems with the
 package it describes, or if you want to suggest improvements for the
 documentation or the package, please use the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fITcllib Trackers\fR [https://core\&.tcl-lang\&.org/tcllib/reportlist] and specify
 \fIcrc\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,
