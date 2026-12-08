@@ -33,6 +33,9 @@ testing {
     useLocal dtplite.tcl dtplite
 }
 
+# Use the C locale while the tests run; the original settings are
+# restored at the end of the file.
+set savedLocale [concat [array get env LANG*] [array get env LC_*]]
 array_unset env LANG*
 array_unset env LC_*
 set env(LANG) C
@@ -687,6 +690,10 @@ rename collect {}
 rename dodt {}
 rename resetdt {}
 rename setupdocs {}
+array_unset env LANG*
+array_unset env LC_*
+array set env $savedLocale
+unset savedLocale
 set auto_path $savedAutoPath
 unset savedAutoPath
 testsuiteCleanup
