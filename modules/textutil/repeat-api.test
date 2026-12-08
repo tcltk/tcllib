@@ -50,9 +50,11 @@ test textutil-repeat-2.3 {strRepeat, large negative count} -body {
     ::textutil::repeat::strRepeat ab -100
 } -result ""
 
+# Non-ASCII text is written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, which is not UTF-8 on Windows.
 test textutil-repeat-2.4 {strRepeat, non-ASCII text} -body {
-    ::textutil::repeat::strRepeat "ґ" 3
-} -result "ґґґ"
+    ::textutil::repeat::strRepeat "\u0491" 3
+} -result "\u0491\u0491\u0491"
 
 test textutil-repeat-2.5 {strRepeat, odd count} -body {
     string length [::textutil::repeat::strRepeat xyz 7]

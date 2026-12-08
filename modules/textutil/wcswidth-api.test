@@ -19,36 +19,39 @@ testing {
 # -------------------------------------------------------------------------
 ## wcswidth
 
+# Non-ASCII text is written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, which is not UTF-8 on Windows.
+
 test textutil-wcswidth-1.0 {wcswidth, empty string} -body {
     ::textutil::wcswidth ""
 } -result 0
 
 test textutil-wcswidth-1.1 {wcswidth, example from the manual} -body {
-    ::textutil::wcswidth "Δ÷☕M☔ℤ"
+    ::textutil::wcswidth "\u0394\u00F7\u2615M\u2614\u2124"
 } -result 8
 
 test textutil-wcswidth-1.2 {wcswidth, ambiguous characters count as narrow} -body {
-    ::textutil::wcswidth "¡§Δ"
+    ::textutil::wcswidth "\u00A1\u00A7\u0394"
 } -result 3
 
 test textutil-wcswidth-1.3 {wcswidth, fullwidth forms} -body {
-    ::textutil::wcswidth "ＡＢＣ"
+    ::textutil::wcswidth "\uFF21\uFF22\uFF23"
 } -result 6
 
 test textutil-wcswidth-1.4 {wcswidth, halfwidth forms} -body {
-    ::textutil::wcswidth "ｱｲ"
+    ::textutil::wcswidth "\uFF71\uFF72"
 } -result 2
 
 test textutil-wcswidth-1.5 {wcswidth, Hangul syllables} -body {
-    ::textutil::wcswidth "가힣"
+    ::textutil::wcswidth "\uAC00\uD7A3"
 } -result 4
 
 test textutil-wcswidth-1.6 {wcswidth, ideographic space} -body {
-    ::textutil::wcswidth "a　b"
+    ::textutil::wcswidth "a\u3000b"
 } -result 4
 
 test textutil-wcswidth-1.7 {wcswidth, sum of wcswidth_char} -body {
-    set s "Ukrainian: ґє | CJK: 漢字"
+    set s "Ukrainian: \u0491\u0454 | CJK: \u6F22\u5B57"
     set sum 0
     foreach c [split $s ""] {
 	incr sum [::textutil::wcswidth_char [scan $c %c]]

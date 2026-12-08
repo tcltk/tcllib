@@ -142,9 +142,11 @@ test textutil-trim-4.10 {trimPrefix, case sensitive} -body {
     ::textutil::trim::trimPrefix "Abc" "a"
 } -result "Abc"
 
+# Non-ASCII text is written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, which is not UTF-8 on Windows.
 test textutil-trim-4.11 {trimPrefix, non-ASCII} -body {
-    ::textutil::trim::trimPrefix "пере-клад" "пере-"
-} -result "клад"
+    ::textutil::trim::trimPrefix "\u043F\u0435\u0440\u0435-\u043A\u043B\u0430\u0434" "\u043F\u0435\u0440\u0435-"
+} -result "\u043A\u043B\u0430\u0434"
 
 # -------------------------------------------------------------------------
 ## trimEmptyHeading

@@ -47,9 +47,11 @@ test textutil-string-3.0 {chop, two characters} -body {
     ::textutil::string::chop ab
 } -result a
 
+# Non-ASCII text is written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, which is not UTF-8 on Windows.
 test textutil-string-3.1 {chop, non-ASCII} -body {
-    ::textutil::string::chop "жовтий"
-} -result "жовти"
+    ::textutil::string::chop "\u0436\u043E\u0432\u0442\u0438\u0439"
+} -result "\u0436\u043E\u0432\u0442\u0438"
 
 test textutil-string-3.2 {chop, trailing newline} -body {
     ::textutil::string::chop "line\n"
@@ -64,8 +66,8 @@ test textutil-string-4.0 {tail, two characters} -body {
 } -result b
 
 test textutil-string-4.1 {tail, non-ASCII} -body {
-    ::textutil::string::tail "їжак"
-} -result "жак"
+    ::textutil::string::tail "\u0457\u0436\u0430\u043A"
+} -result "\u0436\u0430\u043A"
 
 test textutil-string-4.2 {tail, leading newline} -body {
     ::textutil::string::tail "\nline"
@@ -75,8 +77,8 @@ test textutil-string-4.2 {tail, leading newline} -body {
 ## cap, uncap
 
 test textutil-string-5.0 {cap, non-ASCII} -body {
-    ::textutil::string::cap "їжак"
-} -result "Їжак"
+    ::textutil::string::cap "\u0457\u0436\u0430\u043A"
+} -result "\u0407\u0436\u0430\u043A"
 
 test textutil-string-5.1 {cap, only the first character changes} -body {
     ::textutil::string::cap "hELLO wORLD"
@@ -91,8 +93,8 @@ test textutil-string-5.3 {cap, leading space is the first character} -body {
 } -result " abc"
 
 test textutil-string-6.0 {uncap, non-ASCII} -body {
-    ::textutil::string::uncap "ŁÓDŹ"
-} -result "łÓDŹ"
+    ::textutil::string::uncap "\u0141\u00D3D\u0179"
+} -result "\u0142\u00D3D\u0179"
 
 test textutil-string-6.1 {uncap, only the first character changes} -body {
     ::textutil::string::uncap "Hello World"
@@ -110,8 +112,8 @@ test textutil-string-7.0 {capEachWord, whitespace is preserved} -body {
 } -result "  One\tTwo\nThree  "
 
 test textutil-string-7.1 {capEachWord, non-ASCII} -body {
-    ::textutil::string::capEachWord "zażółć gęślą jaźń"
-} -result "Zażółć Gęślą Jaźń"
+    ::textutil::string::capEachWord "za\u017C\u00F3\u0142\u0107 g\u0119\u015Bl\u0105 ja\u017A\u0144"
+} -result "Za\u017C\u00F3\u0142\u0107 G\u0119\u015Bl\u0105 Ja\u017A\u0144"
 
 test textutil-string-7.2 {capEachWord, rest of each word unchanged} -body {
     ::textutil::string::capEachWord "hELLO wORLD"
@@ -149,8 +151,8 @@ test textutil-string-8.4 {longestCommonPrefixList, common path prefix} -body {
 } -result /usr/local/lib
 
 test textutil-string-8.5 {longestCommonPrefixList, non-ASCII} -body {
-    ::textutil::string::longestCommonPrefixList {Łomża Łowicz Łosice}
-} -result "Ło"
+    ::textutil::string::longestCommonPrefixList "\u0141om\u017Ca \u0141owicz \u0141osice"
+} -result "\u0141o"
 
 test textutil-string-8.6 {longestCommonPrefixList, case sensitive} -body {
     ::textutil::string::longestCommonPrefixList {Abc abc}

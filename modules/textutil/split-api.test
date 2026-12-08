@@ -58,9 +58,11 @@ test textutil-split-2.4 {splitn, chunks with spaces} -body {
     ::textutil::split::splitn "a b c d" 2
 } -result {{a } {b } {c } d}
 
+# Non-ASCII text is written with \u escapes: Tcl 8.6 sources test files
+# in the system encoding, which is not UTF-8 on Windows.
 test textutil-split-2.5 {splitn, non-ASCII characters} -body {
-    ::textutil::split::splitn "щастя" 2
-} -result {ща ст я}
+    ::textutil::split::splitn "\u0449\u0430\u0441\u0442\u044F" 2
+} -result "\u0449\u0430 \u0441\u0442 \u044F"
 
 test textutil-split-2.6 {splitn, default size equals split ""} -body {
     string equal [::textutil::split::splitn "a b\nc"] [split "a b\nc" ""]
@@ -114,8 +116,8 @@ test textutil-split-4.5 {splitx, capturing group is included} -body {
 } -result {a 1 b 22 c}
 
 test textutil-split-4.6 {splitx, non-ASCII separator} -body {
-    ::textutil::split::splitx "раз—два—три" —
-} -result {раз два три}
+    ::textutil::split::splitx "\u0440\u0430\u0437\u2014\u0434\u0432\u0430\u2014\u0442\u0440\u0438" "\u2014"
+} -result "\u0440\u0430\u0437 \u0434\u0432\u0430 \u0442\u0440\u0438"
 
 test textutil-split-4.7 {splitx, default regexp includes carriage return} -body {
     ::textutil::split::splitx "a\r\nb"
