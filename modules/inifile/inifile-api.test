@@ -915,30 +915,36 @@ test inifile-api-11.4 {revert, file opened with -encoding} -constraints knownBug
 
 # -------------------------------------------------------------------------
 # Encodings
+#
+# Non-ASCII text is written as \u escapes: Tcl 8.6 sources test files in
+# the system encoding, which is not UTF-8 on Windows.  12.0 uses Ukrainian
+# (section, key, value), 12.1 Polish (fits iso8859-2).
 
 test inifile-api-12.0 {open, -encoding utf-8 for reading} -setup {
-    set f [mkini "\[секція\]\nключ=значення\n" utf-8]
+    set f [mkini "\[\u0441\u0435\u043a\u0446\u0456\u044f\]\n\u043a\u043b\u044e\u0447=\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f\n" utf-8]
 } -body {
     set h [ini::open $f -encoding utf-8 r]
-    list [ini::sections $h] [ini::get $h секція]
+    list [ini::sections $h] [ini::get $h \u0441\u0435\u043a\u0446\u0456\u044f]
 } -cleanup {
     ini::close $h
     rmini
     unset f h
-} -result [list секція [list ключ значення]]
+} -result [list \u0441\u0435\u043a\u0446\u0456\u044f [list \u043a\u043b\u044e\u0447 \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f]]
 
 test inifile-api-12.1 {commit, -encoding used for writing} -setup {
     set f [mkini "\[s\]\nk=v\n" iso8859-2]
 } -body {
     set h [ini::open $f -encoding iso8859-2]
-    ini::set $h s k "zażółć"
+    ini::set $h s k "za\u017c\u00f3\u0142\u0107"
     ini::commit $h
     ini::close $h
-    list [readfile $f iso8859-2] [file size $f]
+    # 14 characters when read byte by byte (not 18 as UTF-8); the file
+    # size itself is not used, commit writes CRLF line ends on Windows.
+    list [readfile $f iso8859-2] [string length [readfile $f iso8859-1]]
 } -cleanup {
     rmini
     unset f h
-} -result [list "\[s\]\nk=zażółć\n\n" 14]
+} -result [list "\[s\]\nk=za\u017c\u00f3\u0142\u0107\n\n" 14]
 
 test inifile-api-12.2 {open, -- ends options} -setup {
     set f [mkini $sample]
@@ -967,5 +973,5 @@ test inifile-api-12.3 {open, invalid encoding releases the channel} -setup {
 rename mkini {}
 rename rmini {}
 rename readfile {}
-unset sample
+unset -nocomplain sample h n cmd args
 testsuiteCleanup
