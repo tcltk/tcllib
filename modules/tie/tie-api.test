@@ -301,7 +301,7 @@ test tie-api-5.1 {file, data is restored by a new tie} -setup {
     array set av {}
     tie::tie av file $path
     set av(a) 1
-    set av(b) "ą †"
+    set av(b) "\u0105 \u2020"	;# non-ASCII as escapes (Tcl 8.6 sources in the system encoding)
     array set av {c 3}
     unset av(c)
     tie::untie av
@@ -314,7 +314,7 @@ test tie-api-5.1 {file, data is restored by a new tie} -setup {
     tie::untie av
     file delete $path
     unset -nocomplain av path
-} -result [list a 1 b "ą †"]
+} -result [list a 1 b "\u0105 \u2020"]
 
 test tie-api-5.2 {file, -save replaces the file contents} -setup {
     set path [tmpfile]
