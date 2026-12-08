@@ -59,11 +59,18 @@ proc beeapi_reset {} {
 }
 
 # -------------------------------------------------------------------------
+# Non-ASCII characters are written as \uXXXX escapes: Tcl 8.6 sources
+# test files in the system encoding, so literal UTF-8 breaks on Windows.
+# \u0394\u00f7\u2122 = Delta, division sign, trade mark sign.
+# \u20ac\u2154\u2022 = euro, two thirds, bullet; \u03b1 \u03c9 = alpha, omega.
+# \u201c \u201d = curly quotes, \u265e = black chess knight, \u2124 = double-struck Z.
+
+# -------------------------------------------------------------------------
 # encodeString
 
 test bee-api-1.0 {encodeString, length counts characters, not bytes} {
-    bee::encodeString "Δ÷™"
-} "3:Δ÷™"
+    bee::encodeString "\u0394\u00f7\u2122"
+} "3:\u0394\u00f7\u2122"
 
 test bee-api-1.1 {encodeString, data containing colons, digits and e} {
     bee::encodeString "12:e:i5e"
@@ -183,7 +190,7 @@ test bee-api-5.5 {decode, endVar in caller's scope} -body {
 } -result {{1 2} 8}
 
 test bee-api-5.6 {decode, sequence of separate values (manpage example)} -body {
-    set stream [bee::encodeString "€⅔•"][bee::encodeNumber -91][bee::encodeString "α-ω"][bee::encodeNumber 68]
+    set stream [bee::encodeString "\u20ac\u2154\u2022"][bee::encodeNumber -91][bee::encodeString "\u03b1-\u03c9"][bee::encodeNumber 68]
     set items {}
     for {set i 0} {$i < [string length $stream]} {} {
 	lappend items [bee::decode $stream i $i]
@@ -191,11 +198,11 @@ test bee-api-5.6 {decode, sequence of separate values (manpage example)} -body {
     set items
 } -cleanup {
     unset stream items i
-} -result [list "€⅔•" -91 "α-ω" 68]
+} -result [list "\u20ac\u2154\u2022" -91 "\u03b1-\u03c9" 68]
 
 test bee-api-5.7 {decode, string with unicode characters} {
-    bee::decode "3:Δ÷™"
-} "Δ÷™"
+    bee::decode "3:\u0394\u00f7\u2122"
+} "\u0394\u00f7\u2122"
 
 test bee-api-5.8 {decode, start index beyond the string} -body {
     bee::decode i1e {} 5
@@ -240,12 +247,12 @@ test bee-api-6.2 {decodeIndices, start index into list} -body {
 } -result {{list 3 7 {{integer 4 6}}} 8}
 
 test bee-api-6.3 {decodeIndices, manpage example} -body {
-    set enc [bee::encodeString "Δ÷ “Utf-8” ♞ℤ"]
+    set enc [bee::encodeString "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
     lassign [bee::decodeIndices $enc] type i j
     list $type $i $j [bee::decode [string range $enc $i $j]]
 } -cleanup {
     unset enc type i j
-} -result [list string 0 15 "Δ÷ “Utf-8” ♞ℤ"]
+} -result [list string 0 15 "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
 
 test bee-api-6.4 {decodeIndices, error} -body {
     bee::decodeIndices x
