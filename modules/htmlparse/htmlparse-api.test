@@ -220,19 +220,22 @@ test htmlparse-api-3.2 {queue mode: generated scripts call with clientdata} -set
     unset tags
 } -result {{.w r {} {} {}} {.w a {} {} 1} {.w a / {} {}} {.w b {} {} 2} {.w b / {} {}}}
 
+# 22 tags (vroot start, 20 tags, vroot end) make 3 scripts; only the
+# first two are full, the length of the last one is not checked (see
+# htmlparse-api-3.6).
 test htmlparse-api-3.3 {queue mode: default split size is 10} -setup {
     struct::queue q
 } -body {
     htmlparse::parse -cmd cb -queue q [string repeat <x>y</x> 10]
     set res [q size]
-    foreach s [q peek [q size]] {
+    foreach s [lrange [q peek [q size]] 0 1] {
 	lappend res [llength [split $s \n]]
     }
     set res
 } -cleanup {
     q destroy
     unset res s
-} -result {3 10 10 10}
+} -result {3 10 10}
 
 test htmlparse-api-3.4 {queue mode: each invocation starts with the vroot} -setup {
     set tags {}
@@ -310,9 +313,11 @@ test htmlparse-api-5.3 {mapEscapes: Tcl special characters around entities} -bod
     htmlparse::mapEscapes {&amp;[set y] \&lt;$z}
 } -result {&[set y] \<$z}
 
+# Expected values use \u escapes: Tcl 8.6 reads this file in the system
+# encoding, so non-ASCII literals would break on Windows.
 test htmlparse-api-5.4 {mapEscapes: more named entities} -body {
     htmlparse::mapEscapes {&nbsp;&quot;&copy;&eacute;&auml;}
-} -result " \"©éä"
+} -result "\u00a0\"\u00a9\u00e9\u00e4"
 
 test htmlparse-api-5.5 {mapEscapes: numeric references without semicolon} -body {
     htmlparse::mapEscapes {&#65 &#x42 &lt x}
@@ -320,7 +325,7 @@ test htmlparse-api-5.5 {mapEscapes: numeric references without semicolon} -body 
 
 test htmlparse-api-5.6 {mapEscapes: upper limit of numeric references} -body {
     htmlparse::mapEscapes {&#65533; &#65534; &#xFFFD; &#xfffe;}
-} -result "� &#65534; � &#xfffe;"
+} -result "\ufffd &#65534; \ufffd &#xfffe;"
 
 test htmlparse-api-5.7 {mapEscapes: empty string} -body {
     htmlparse::mapEscapes {}
