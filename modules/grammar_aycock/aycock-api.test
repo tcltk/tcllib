@@ -397,8 +397,9 @@ test aycock-api-4.5 {terminals of a grammar with nullable rules} -setup {
     unset p
 } -result {a b}
 
-# The internal names of the rewritten nullable symbols (with suffix
-# "{Ø}") are listed, although they are not defined in the grammar.
+# The internal names of the rewritten nullable symbols (with the suffix
+# "{\u00d8}", a capital O with stroke in braces) are listed, although they
+# are not defined in the grammar.
 test aycock-api-4.6 {nonterminals of a grammar with nullable rules} -constraints {
     knownBug
 } -setup {
@@ -493,7 +494,7 @@ test aycock-api-5.6 {save: script needs only grammar::aycock::runtime} -setup {
     interp delete $i
     $p destroy
     unset p i
-} -result {1.1 1 10}
+} -result [list [package present grammar::aycock::runtime] 1 10]
 
 test aycock-api-5.7 {destroy removes the parser command} -body {
     set p [calculator]
