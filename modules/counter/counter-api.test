@@ -247,10 +247,14 @@ test counter-api-3.9 {get, -histVar} -setup {
 } -body {
     foreach v {1 12 15 33} {counter::count c $v}
     set var [counter::get c -histVar]
-    list $var [lsort -stride 2 -integer [array get $var]]
+    set hist {}
+    foreach i [lsort -integer [array names $var]] {
+	lappend hist $i [set ${var}($i)]
+    }
+    list $var $hist
 } -cleanup {
     cleanCounters
-    unset -nocomplain v var
+    unset -nocomplain v var hist i
 } -result {::counter::H-c {0 1 1 2 3 1}}
 
 test counter-api-3.10 {get, -histHourVar and -histDayVar} -setup {
