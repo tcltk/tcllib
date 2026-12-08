@@ -13,7 +13,7 @@ source [file join \
 	[file dirname [file dirname [file join [pwd] [info script]]]] \
 	devtools testutilities.tcl]
 
-testsNeedTcl     8.5
+testsNeedTcl     8.6 ;# zlib
 testsNeedTcltest 2.0
 
 support {
@@ -37,6 +37,12 @@ proc chunk {type data {crc {}}} {
 proc ihdr {w h {depth 8} {color 2}} {
     chunk IHDR [binary format IIccccc $w $h $depth $color 0 0 0]
 }
+
+# Non-ASCII text used in the comment tests is written with \u escapes:
+# Tcl 8.6 sources test files in the system encoding.
+set latin1  "caf\u00e9 \u00bd"
+set uk1     "\u041d\u0430\u0437\u0432\u0430"   ;# Nazva
+set uk2     "\u041f\u0440\u0438\u0432\u0456\u0442" ;# Pryvit
 
 # A minimal valid 1x1 RGB image (filter 0, pixel #ff0000).
 proc idat {} {
@@ -354,11 +360,15 @@ test png-api-4.0 {imageInfo, generated file} -setup {
 
 test png-api-4.1 {imageInfo, header checksum failed} -setup {
     set f [binfile pngapi.png $sig[chunk IHDR [binary format IIccccc 1 1 8 2 0 0 0] 1][idat][iend]]
+    set before [chan names]
 } -body {
     ::png::imageInfo $f
 } -cleanup {
+    # The file is left open on error (see png-api-4.2); close it, an
+    # open file cannot be deleted on Windows.
+    foreach c [chan names] {if {$c ni $before} {close $c}}
     removeFile pngapi.png
-    unset f
+    unset f before c
 } -returnCodes error -result {header checksum failed}
 
 # Bug: imageInfo returns the checksum error without closing the file.
@@ -458,11 +468,15 @@ test png-api-5.6 {setTimestamp, no timestamp or data chunk} -setup {
 
 test png-api-5.7 {setTimestamp, not an integer} -setup {
     set f [assetcopy basn2c08.png pngapi.png]
+    set before [chan names]
 } -body {
     ::png::setTimestamp $f foo
 } -cleanup {
+    # The file is left open on error; close it, an open file cannot be
+    # deleted on Windows.
+    foreach c [chan names] {if {$c ni $before} {close $c}}
     removeFile pngapi.png
-    unset f
+    unset f before c
 } -returnCodes error -match glob -result {*"foo"*}
 
 # -------------------------------------------------------------------------
@@ -503,12 +517,12 @@ test png-api-6.2 {addComment, empty text} -setup {
 test png-api-6.3 {addComment, Latin-1 text} -setup {
     set f [assetcopy basn2c08.png pngapi.png]
 } -body {
-    ::png::addComment $f Title "café ½"
+    ::png::addComment $f Title $latin1
     list [::png::validate $f] [::png::getComments $f]
 } -cleanup {
     removeFile pngapi.png
     unset f
-} -result [list OK [list [list Title "café ½"]]]
+} -result [list OK [list [list Title $latin1]]]
 
 test png-api-6.4 {addComment, international comment} -setup {
     set f [assetcopy basn2c08.png pngapi.png]
@@ -525,17 +539,17 @@ test png-api-6.4 {addComment, international comment} -setup {
 test png-api-6.5 {addComment, international comment, non-ASCII text} -constraints knownBug -setup {
     set f [assetcopy basn2c08.png pngapi.png]
 } -body {
-    ::png::addComment $f Title uk Назва Привіт
+    ::png::addComment $f Title uk $uk1 $uk2
     list [::png::validate $f] [::png::getComments $f]
 } -cleanup {
     removeFile pngapi.png
     unset f
-} -result [list OK [list [list Title uk Назва Привіт]]]
+} -result [list OK [list [list Title uk $uk1 $uk2]]]
 
 test png-api-6.6 {addComment, international comment stored as UTF-8} -setup {
     set f [assetcopy basn2c08.png pngapi.png]
 } -body {
-    ::png::addComment $f Title uk Назва Привіт
+    ::png::addComment $f Title uk $uk1 $uk2
     set data [readbin $f]
     set i [string first iTXt $data]
     binary scan $data @[expr {$i - 4}]I len
@@ -543,7 +557,7 @@ test png-api-6.6 {addComment, international comment stored as UTF-8} -setup {
 } -cleanup {
     removeFile pngapi.png
     unset f data i len
-} -result [encoding convertto utf-8 "Title\x00\x00\x00uk\x00Назва\x00Привіт"]
+} -result [encoding convertto utf-8 "Title\x00\x00\x00uk\x00$uk1\x00$uk2"]
 
 test png-api-6.7 {addComment, plain and international mixed} -setup {
     set f [assetcopy basn2c08.png pngapi.png]
@@ -767,5 +781,5 @@ rename readbin {}
 rename assetcopy {}
 rename chunktypes {}
 rename flat {}
-unset sig notpng
+unset sig notpng latin1 uk1 uk2
 testsuiteCleanup
