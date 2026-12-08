@@ -15,9 +15,13 @@ testsNeedTcl     8.5
 testsNeedTcltest 2.0
 
 support {
-    use      log/log.tcl   log
-    use      md5/md5x.tcl  md5
-    use      mime/mime.tcl mime
+    use      log/log.tcl                    log
+    use      md5/md5x.tcl                   md5
+    use      virtchannel_core/core.tcl      tcl::chan::core
+    use      virtchannel_core/events.tcl    tcl::chan::events
+    use      virtchannel_base/memchan.tcl   tcl::chan::memchan
+    use      base64/base64.tcl              base64
+    use      mime/mime.tcl                  mime
 }
 testing {
     useLocalKeep pop3d.tcl pop3d
