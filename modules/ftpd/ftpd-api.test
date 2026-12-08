@@ -34,6 +34,7 @@ testing {
 ::ftpd::config -logCmd {apply {args {}}}
 
 testConstraint unix [string equal $tcl_platform(platform) unix]
+testConstraint tcl9 [package vsatisfies [package provide Tcl] 9]
 
 # -------------------------------------------------------------------------
 # A small tree of files used as the document root.
@@ -80,7 +81,7 @@ proc fs {args} {
 # Loading, variables
 
 test ftpd-0.1 {package loads on Tcl 9, ticket 34a589f660} -constraints {
-    knownBug
+    tcl9 knownBug
 } -setup {
     set ip [interp create]
 } -body {
@@ -651,6 +652,18 @@ proc readdata {data} {
     return $res
 }
 
+# Waits (at most 5 seconds) for the server to connect to the listener
+# of a PORT command; the listener sets ::portsock.
+proc waitportsock {} {
+    if {[info exists ::portsock]} return
+    set id [after 5000 {set ::portsock TIMEOUT}]
+    vwait ::portsock
+    after cancel $id
+    if {$::portsock eq "TIMEOUT"} {
+	error "server did not connect to the PORT address"
+    }
+}
+
 # Transfers with a passive data connection.
 proc download {sock command} {
     set data [pasv $sock]
@@ -1181,11 +1194,13 @@ test ftpd-9.0 {PASV} -setup {
 test ftpd-9.1 {RETR} -setup {
     set sock [ftplogin]
 } -body {
-    list [download $sock "RETR sub/b.txt"] [srv {set authfile}] [srv {set xfers}]
+    # The filename argument of xferDoneCmd is checked in ftpd-9.5.
+    list [download $sock "RETR sub/b.txt"] [srv {set authfile}] \
+	[lreplace [lindex [srv {set xfers}] 0] 3 3]
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result [list [list {150 Copy Started (binary)} "line1\nline2\n" {226 Transfer complete (12 bytes)}] {{anonymous sub/b.txt read}} {{1 0 12 {} {}}}]
+} -result [list [list {150 Copy Started (binary)} "line1\nline2\n" {226 Transfer complete (12 bytes)}] {{anonymous sub/b.txt read}} {1 0 12 {}}]
 
 test ftpd-9.2 {RETR, relative to the current directory} -setup {
     set sock [ftplogin]
@@ -1231,12 +1246,13 @@ test ftpd-9.5 {RETR, xferDoneCmd gets the path (documented)} -constraints {
 test ftpd-9.6 {STOR} -setup {
     set sock [ftplogin]
 } -body {
+    # The filename argument of xferDoneCmd is checked in ftpd-9.5.
     list [upload $sock "STOR new.bin" "\x00\x01\r\n\xff"] \
-	[readfile [file join $root new.bin]] [srv {set xfers}]
+	[readfile [file join $root new.bin]] [lreplace [lindex [srv {set xfers}] 0] 3 3]
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result [list {{150 Copy Started (binary)} {226 Transfer complete (5 bytes)}} "\x00\x01\r\n\xff" {{1 0 5 {} {}}}]
+} -result [list {{150 Copy Started (binary)} {226 Transfer complete (5 bytes)}} "\x00\x01\r\n\xff" {1 0 5 {}}]
 
 test ftpd-9.7 {STOR, replaces an existing file} -setup {
     set sock [ftplogin]
@@ -1354,7 +1370,7 @@ test ftpd-9.16 {PORT} -setup {
 } -body {
     set r1 [cmd $sock "PORT 127,0,0,1,[expr {$lport >> 8}],[expr {$lport & 255}]"]
     set r2 [cmd $sock "RETR a.txt"]
-    if {![info exists ::portsock]} {vwait ::portsock}
+    waitportsock
     fconfigure $::portsock -translation binary
     list $r1 $r2 [readdata $::portsock] [reply $sock]
 } -cleanup {
@@ -1370,7 +1386,7 @@ test ftpd-9.17 {PORT, STOR} -setup {
 } -body {
     cmd $sock "PORT 127,0,0,1,[expr {$lport >> 8}],[expr {$lport & 255}]"
     set r [cmd $sock "STOR new.txt"]
-    if {![info exists ::portsock]} {vwait ::portsock}
+    waitportsock
     fconfigure $::portsock -translation binary
     puts -nonewline $::portsock "port data\n"
     close $::portsock
@@ -1424,7 +1440,7 @@ test ftpd-10.0 {-fsCmd, custom file system} -setup {
 
 srvstop
 foreach p {mktree readfile fs srvstart srv srvstop waitreadable reply cmd
-    ftpopen ftplogin ftpclose pasv readdata download upload} {
+    ftpopen ftplogin ftpclose pasv readdata waitportsock download upload} {
     rename $p {}
 }
 unset -nocomplain p childScript root port greeting ftpwait
