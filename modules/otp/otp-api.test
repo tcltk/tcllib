@@ -162,9 +162,10 @@ test otp-api-3.8 {otp, invalid hash type} -body {
     otp::otp -hash foo -seed s data
 } -returnCodes error -result {invalid hash type "foo": must be one of md4, md5, rmd160 or sha1}
 
+# The current message has two spaces before "bits"; do not depend on it.
 test otp-api-3.9 {otp_encode, wrong data length} -body {
     otp::otp_encode abc
-} -returnCodes error -result {invalid input: 64 bits of data required and 24  bits provided}
+} -returnCodes error -match glob -result {invalid input: 64 bits of data required and 24 *bits provided}
 
 # Bug: a non-numeric count is compared as a string and the loop never
 # ends. The child interpreter with a command limit keeps the test from
