@@ -33,7 +33,10 @@ proc writebinary {name data} {
     return $path
 }
 
-set utf8line "Δ÷ “Utf-8” ♞ℤ"
+# The manpage example text (Greek Delta, division sign, curly quotes,
+# chess knight, double-struck Z) as \u escapes: Tcl 8 sources test
+# files in the system encoding.
+set utf8line "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"
 
 # -------------------------------------------------------------------------
 # ::uuencode::encode / ::uuencode::decode
@@ -58,11 +61,13 @@ test uuencode-api-1.4 {encode, more than one line of data is not split} -body {
     string length [::uuencode::encode [string repeat x 90]]
 } -result 120
 
+# The error comes from [binary scan]; its message changed between Tcl 9.0
+# and 9.1.
 test uuencode-api-1.5 {encode, error on non-binary string} -constraints {
     tcl9plus
 } -body {
-    ::uuencode::encode Ā
-} -returnCodes error -match glob -result {expected code point values below 0xff*}
+    ::uuencode::encode \u0100
+} -returnCodes error -match regexp -result {^expected (byte sequence|code point values below 0xff)}
 
 # The documentation promises an error for strings which are neither
 # binary nor 7-bit ASCII. On Tcl 8 the characters are silently
@@ -70,7 +75,7 @@ test uuencode-api-1.5 {encode, error on non-binary string} -constraints {
 test uuencode-api-1.6 {encode, error on non-binary string, Tcl 8} -constraints {
     tcl8.6only knownBug
 } -body {
-    ::uuencode::encode Ā
+    ::uuencode::encode \u0100
 } -returnCodes error -match glob -result *
 
 test uuencode-api-1.7 {round trip of all byte values} -body {

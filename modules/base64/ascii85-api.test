@@ -64,11 +64,13 @@ test ascii85-api-1.6 {encode, -maxlen 0 ignores -wrapchar} -body {
     ascii85::encode -maxlen 0 -wrapchar - $xyz
 } -result {G^4U[H$X^\H?a^]G^4U[H$X^\H?a^]G^4U[H$X^\H?a^]G^4U[H$X^\H?a^]G^4U[H$X^\H?a^]G^4U[H$X^\H?a^]}
 
+# The error comes from [binary scan]; its message changed between Tcl 9.0
+# and 9.1.
 test ascii85-api-1.7 {encode, error on non-binary string} -constraints {
     tcl9plus
 } -body {
-    ascii85::encode Ā
-} -returnCodes error -match glob -result {expected code point values below 0xff*}
+    ascii85::encode \u0100
+} -returnCodes error -match regexp -result {^expected (byte sequence|code point values below 0xff)}
 
 # The documentation promises an error for strings which are neither
 # binary nor 7-bit ASCII. On Tcl 8 the characters are silently
@@ -76,7 +78,7 @@ test ascii85-api-1.7 {encode, error on non-binary string} -constraints {
 test ascii85-api-1.8 {encode, error on non-binary string, Tcl 8} -constraints {
     tcl8.6only knownBug
 } -body {
-    ascii85::encode Ā
+    ascii85::encode \u0100
 } -returnCodes error -match glob -result *
 
 test ascii85-api-1.9 {encode, too many arguments} -body {
@@ -87,8 +89,11 @@ test ascii85-api-1.10 {encode, maxlen error checked for empty data} -body {
     ascii85::encode -maxlen -1 {}
 } -returnCodes error -result {expected positive integer but got "-1"}
 
+# The manpage example text (Greek Delta, division sign, curly quotes,
+# chess knight, double-struck Z) as \u escapes: Tcl 8 sources test
+# files in the system encoding.
 test ascii85-api-1.11 {encode, manpage example, UTF-8 text} -body {
-    ascii85::encode [encoding convertto utf-8 "Δ÷ “Utf-8” ♞ℤ"]
+    ascii85::encode [encoding convertto utf-8 "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
 } -result {cBQ5U+Q@pA<HMh)39#IZ+QAf\ie4*}
 
 test ascii85-api-1.12 {encode, manpage example, 7-bit ASCII text} -body {
@@ -121,7 +126,7 @@ test ascii85-api-2.4 {decode, z followed by a group} -body {
 test ascii85-api-2.5 {decode, manpage examples} -body {
     list [encoding convertfrom utf-8 [ascii85::decode {cBQ5U+Q@pA<HMh)39#IZ+QAf\ie4*}]] \
 	[ascii85::decode {+Wr]q@VKp,5uU-B8K`A/?@;}]
-} -result [list "Δ÷ “Utf-8” ♞ℤ" {! 7-bit ASCII {~^}}]
+} -result [list "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124" {! 7-bit ASCII {~^}}]
 
 test ascii85-api-2.6 {decode, character above u} -body {
     ascii85::decode abcdv

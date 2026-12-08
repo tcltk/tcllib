@@ -36,7 +36,10 @@ proc writebinary {name data} {
     return $path
 }
 
-set utf8line "Δ÷ “Utf-8” ♞ℤ"
+# The manpage example text (Greek Delta, division sign, curly quotes,
+# chess knight, double-struck Z) as \u escapes: Tcl 8 sources test
+# files in the system encoding.
+set utf8line "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"
 
 # -------------------------------------------------------------------------
 # ::yencode::encode / ::yencode::decode
@@ -62,11 +65,13 @@ test yencode-api-1.4 {round trip of all byte values} -body {
     string equal [allbytes] [::yencode::decode [::yencode::encode [allbytes]]]
 } -result 1
 
+# The error comes from [binary scan]; its message changed between Tcl 9.0
+# and 9.1.
 test yencode-api-1.5 {encode, error on non-binary string} -constraints {
     tcl9plus
 } -body {
-    ::yencode::encode Ā
-} -returnCodes error -match glob -result {expected code point values below 0xff*}
+    ::yencode::encode \u0100
+} -returnCodes error -match regexp -result {^expected (byte sequence|code point values below 0xff)}
 
 # The documentation promises an error for strings which are neither
 # binary nor 7-bit ASCII. On Tcl 8 the characters are silently
@@ -74,7 +79,7 @@ test yencode-api-1.5 {encode, error on non-binary string} -constraints {
 test yencode-api-1.6 {encode, error on non-binary string, Tcl 8} -constraints {
     tcl8.6only knownBug
 } -body {
-    ::yencode::encode Ā
+    ::yencode::encode \u0100
 } -returnCodes error -match glob -result *
 
 test yencode-api-1.7 {manpage example, UTF-8 text} -body {
@@ -233,9 +238,11 @@ test yencode-api-3.10 {ydecode, default name when there is none} -body {
 } -result [list default.bin 1 a]
 
 # Ticket 69d33816bb: -file reads the file in text mode, which breaks
-# on 8-bit data on Tcl 9 (on Tcl 8 the result depends on the system encoding).
+# on 8-bit data on Tcl 9.  On Tcl 8 the result depends on the system
+# encoding (the lenient utf-8 decoder lets it pass), so the test is
+# restricted to Tcl 9.
 test yencode-api-3.11 {ydecode, -file} -constraints {
-    knownBug
+    tcl9plus knownBug
 } -setup {
     set path [writebinary yencode-api.y [::yencode::yencode -crc32 0 [allbytes]]]
 } -body {

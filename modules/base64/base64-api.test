@@ -60,11 +60,13 @@ test base64-api-1.8 {encode, 77 characters are wrapped} -body {
     base64::encode [string repeat x 58]
 } -result "[string repeat eHh4 19]\neA=="
 
+# The error comes from [binary scan]; its message changed between Tcl 9.0
+# and 9.1.
 test base64-api-1.9 {encode, error on non-binary string} -constraints {
     tcl9plus
 } -body {
-    base64::encode Ā
-} -returnCodes error -match glob -result {expected code point values below 0xff*}
+    base64::encode \u0100
+} -returnCodes error -match regexp -result {^expected (byte sequence|code point values below 0xff)}
 
 # The documentation promises an error for strings which are neither
 # binary nor 7-bit ASCII. On Tcl 8 the characters are silently
@@ -72,7 +74,7 @@ test base64-api-1.9 {encode, error on non-binary string} -constraints {
 test base64-api-1.10 {encode, error on non-binary string, Tcl 8} -constraints {
     tcl8.6only knownBug
 } -body {
-    base64::encode Ā
+    base64::encode \u0100
 } -returnCodes error -match glob -result *
 
 test base64-api-1.11 {encode, binary data} -body {
@@ -139,13 +141,16 @@ test base64-api-3.2 {encoded lines have at most maxlen characters} -body {
     unset -nocomplain res line
 } -result {}
 
+# The manpage example text (Greek Delta, division sign, curly quotes,
+# chess knight, double-struck Z) as \u escapes: Tcl 8 sources test
+# files in the system encoding.
 test base64-api-3.3 {UTF-8 text round trip} -body {
-    set bytes [encoding convertto utf-8 "Δ÷ “Utf-8” ♞ℤ"]
+    set bytes [encoding convertto utf-8 "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
     set enc [base64::encode $bytes]
     list $enc [encoding convertfrom utf-8 [base64::decode $enc]]
 } -cleanup {
     unset -nocomplain bytes enc
-} -result [list zpTDtyDigJxVdGYtOOKAnSDimZ7ihKQ= "Δ÷ “Utf-8” ♞ℤ"]
+} -result [list zpTDtyDigJxVdGYtOOKAnSDimZ7ihKQ= "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
 
 # -------------------------------------------------------------------------
 
