@@ -67,6 +67,14 @@ proc pause {ms} {
     vwait ::ctest::pause
 }
 
+# Bounded wait until the expression COND, evaluated globally, is true.
+proc ::ctest::waituntil {cond} {
+    for {set i 0} {$i < 250 && ![uplevel #0 [list expr $cond]]} {incr i} {
+	pause 20
+    }
+    return
+}
+
 proc ::ctest::callback {args} {
     set ::ctest::cb $args
 }
@@ -251,7 +259,7 @@ test comm-api-2.10 {-silent 0 reports failed protocol negotiation} -setup {
     set s [socket 127.0.0.1 [::ctest::B self]]
     puts $s garbage
     flush $s
-    pause 100
+    ::ctest::waituntil {[llength $::ctest::bgerrs]}
     set ::ctest::bgerrs
 } -cleanup {
     close $s
@@ -482,14 +490,15 @@ test comm-api-5.5 {eval hook: variables} -body {
     }
     ::ctest::A send [::ctest::B self] list x
     set r [list $::ctest::h]
+    unset ::ctest::h
     ::ctest::A send -async [::ctest::B self] list y
-    ::ctest::waitvar ::ctest::dummy
+    ::ctest::waitvar ::ctest::h
     lappend r $::ctest::h
 } -setup {
     ::ctest::setup
-    after 200 {set ::ctest::dummy 1}
+    unset -nocomplain ::ctest::h
 } -cleanup {
-    ::ctest::cleanup ::ctest::h ::ctest::dummy r
+    ::ctest::cleanup ::ctest::h r
 } -result {{::ctest::B 1 send {list x}} {::ctest::B 1 async {list y}}}
 
 test comm-api-5.6 {eval hook: modify the buffer} -setup {
@@ -644,7 +653,7 @@ test comm-api-6.1 {return_async: future delivers an error} -setup {
 
 test comm-api-6.2 {future configure/cget -command, destroyed after return} -setup {
     ::ctest::setup
-    unset -nocomplain ::ctest::cb
+    unset -nocomplain ::ctest::cb ::ctest::h
     proc ::ctest::later {} {
 	set ::ctest::future [::ctest::B return_async]
 	set ::ctest::h [list [$::ctest::future cget -command] \
@@ -654,7 +663,7 @@ test comm-api-6.2 {future configure/cget -command, destroyed after return} -setu
     }
 } -body {
     ::ctest::A send -command ::ctest::callback [::ctest::B self] ::ctest::later
-    pause 100
+    ::ctest::waitvar ::ctest::h
     set r [list $::ctest::h [llength [info commands $::ctest::future]]]
     $::ctest::future return done
     array set res [::ctest::waitvar ::ctest::cb]
@@ -666,7 +675,7 @@ test comm-api-6.2 {future configure/cget -command, destroyed after return} -setu
 
 test comm-api-6.3 {future -command is called when the invoker is lost} -setup {
     ::ctest::setup
-    unset -nocomplain ::ctest::lostf
+    unset -nocomplain ::ctest::lostf ::ctest::future
     proc ::ctest::later {} {
 	set ::ctest::future [::ctest::B return_async]
 	$::ctest::future configure -command {set ::ctest::lostf}
@@ -674,7 +683,7 @@ test comm-api-6.3 {future -command is called when the invoker is lost} -setup {
     }
 } -body {
     ::ctest::A send -async [::ctest::B self] ::ctest::later
-    pause 100
+    ::ctest::waitvar ::ctest::future
     ::ctest::A shutdown [::ctest::B self]
     set r [expr {[::ctest::waitvar ::ctest::lostf] eq $::ctest::future}]
     # Delivering the result now just destroys the future.
