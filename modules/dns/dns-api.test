@@ -215,6 +215,24 @@ proc restoreconf {} {
     unset ::savedconf
 }
 
+# Capture the error messages of the package's logger in ::logged. The
+# logger package has no command to restore the default output of a
+# level (logproc with the name of the default procedure is a no-op), so
+# the original log procedure is saved and redefined.
+proc logcapture {} {
+    set ::logged {}
+    set ::savedlog [list [info args ${::dns::log}::errorcmd] \
+                        [info body ${::dns::log}::errorcmd]]
+    ${::dns::log}::logproc error logged
+}
+proc logged {text} {
+    lappend ::logged $text
+}
+proc logrestore {} {
+    proc ${::dns::log}::errorcmd {*}$::savedlog
+    unset ::logged ::savedlog
+}
+
 # -------------------------------------------------------------------------
 # dns::configure
 # -------------------------------------------------------------------------
@@ -681,14 +699,12 @@ test dns-api-3.21 {resolve: reply split over several reads} -setup {
     set fakedns::records [list \
         [list www.example.org 1 1 60 [binary format c4 {192 0 2 9}]]]
     # silence the spurious id error, see dns-api-3.22
-    proc logcapture {text} {}
-    ${::dns::log}::logproc error logcapture
+    logcapture
 } -body {
     set tok [fakedns::resolve www.example.org]
     list [dns::status $tok] [dns::address $tok]
 } -cleanup {
-    ${::dns::log}::logproc error ${::dns::log}::errorcmd
-    rename logcapture {}
+    logrestore
     dns::cleanup $tok
     fakedns::stop
     unset tok
@@ -702,18 +718,15 @@ test dns-api-3.22 {resolve: no spurious error for a reply split over reads} -con
     set fakedns::mode split
     set fakedns::records [list \
         [list www.example.org 1 1 60 [binary format c4 {192 0 2 9}]]]
-    set logged {}
-    proc logcapture {text} {lappend ::logged $text}
-    ${::dns::log}::logproc error logcapture
+    logcapture
 } -body {
     set tok [fakedns::resolve www.example.org]
     list [dns::status $tok] $logged
 } -cleanup {
-    ${::dns::log}::logproc error ${::dns::log}::errorcmd
-    rename logcapture {}
+    logrestore
     dns::cleanup $tok
     fakedns::stop
-    unset tok logged
+    unset tok
 } -result {ok {}}
 
 # -------------------------------------------------------------------------
@@ -1039,6 +1052,9 @@ test dns-api-9.1 {nameservers: returns a non-empty list} -constraints {
 # -------------------------------------------------------------------------
 rename saveconf {}
 rename restoreconf {}
+rename logcapture {}
+rename logged {}
+rename logrestore {}
 namespace delete fakedns
 testsuiteCleanup
 
