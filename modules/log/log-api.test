@@ -29,6 +29,8 @@ proc saveState {} {
 }
 proc restoreState {} {
     global logstate
+    # Nothing to restore if no test ran (e.g. under -match).
+    if {![array exists logstate]} return
     foreach a {cmdMap channelMap colorMap suppressed} {
         array set ::log::$a $logstate($a)
     }
