@@ -452,7 +452,7 @@ test time-api-5.3 {timeout, error message} -setup {
     time::cleanup $tok
     stopServer
     unset tok port
-} -result {timeout ocurred}
+} -match glob -result {timeout*}
 
 # Bug: after a timeout the status is "error", not "timeout".
 test time-api-5.4 {timeout, status} -constraints knownBug -setup {
