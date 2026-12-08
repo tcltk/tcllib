@@ -247,5 +247,5 @@ test clock-iso8601-api-7.6 {parse_time, bad option} -body {
 
 rename D {}
 rename T {}
-unset base
+unset base n date result time
 testsuiteCleanup

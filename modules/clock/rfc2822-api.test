@@ -148,6 +148,7 @@ test clock-rfc2822-api-2.8 {unknown subcommand} -body {
 } -returnCodes error -result {unknown or ambiguous subcommand "foo": must be parse_date}
 
 # -------------------------------------------------------------------------
+unset n date result
 testsuiteCleanup
 return
 
