@@ -1594,7 +1594,9 @@ test ftp-16.0.1 {-command, Open, default type is binary} -constraints {
 } -body {
     set s [ftp::Open 127.0.0.1 joe secret -port $port -timeout 10 -command async]
     asyncwait 4
-    list [lindex $async 2] [lindex $srv(log) 2] [ftp::Type $s]
+    # The QUIT of the previous asynchronous session may arrive after
+    # srvreset, so do not rely on the position in the log.
+    list [lindex $async 2] [lsearch -inline $srv(log) {TYPE *}] [ftp::Type $s]
 } -cleanup {
     disconnect $s
     unset s async
