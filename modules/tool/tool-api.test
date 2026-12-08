@@ -593,6 +593,8 @@ test tool-api-5.6 {Eval_Script, example from tool.man} -constraints {
 } -setup {
     makeKeywordClass
 } -body {
+    # A comment line is not cleared from the accumulated input, so
+    # everything after it is treated as part of the comment and dropped.
     ToolApiC create obj
     private obj Eval_Script {
         # This block of code is executed by the object
@@ -611,6 +613,8 @@ test tool-api-5.7 {Eval_Script, lines with my and :: prefixes} -constraints {
 } -setup {
     makeKeywordClass
 } -body {
+    # The elseif clause for lines without a prefix has no body, which
+    # makes the if command fail for every line that is not a comment.
     ToolApiC create obj
     private obj Eval_Script {
         my node a {x 1}
