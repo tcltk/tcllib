@@ -485,4 +485,10 @@ test cache-async-api-7.1 {unknown options are delegated to the provider} -setup 
 } -result {provider-result {{PROVIDER configure -other 1} {PROVIDER cget -other}}}
 
 # -------------------------------------------------------------------------
+
+rename PROVIDER {}
+rename PROVIDER_VALUE {}
+rename DONE {}
+rename settle {}
+unset ::log
 testsuiteCleanup
