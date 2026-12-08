@@ -300,9 +300,28 @@ test websocket-api-3.3 {open, server refuses the upgrade: error event} -setup {
     ::wst::stop
 } -match glob -result {{error {HTTP error code 404 when establishing WebSocket connection with ws://127.0.0.1:*/nowhere}}}
 
-test websocket-api-3.4 {open, -protocol negotiation} -constraints knownBug -setup {
-    # Fails with http 2.10 (Tcl 9): the response headers are looked up
-    # with their original case in the result of http::meta.
+# http 2.10 (Tcl 9) returns the header names of http::meta in lower
+# case; websocket looks them up with their original case and loses the
+# protocol negotiated by the server.
+tcltest::testConstraint httpLowercaseMeta \
+    [package vsatisfies [package present http] 2.10]
+
+test websocket-api-3.4 {open, -protocol negotiation} -constraints {
+    !httpLowercaseMeta
+} -setup {
+    ::wst::start /echo super*
+} -body {
+    set c [::wst::connect /echo -protocol {chat superchat}]
+    lindex $::wst::cliev 0
+} -cleanup {
+    ::wst::stop
+    unset c
+} -result {connect superchat}
+
+# Bug: see httpLowercaseMeta above.
+test websocket-api-3.4.1 {open, -protocol negotiation, http 2.10} -constraints {
+    httpLowercaseMeta && knownBug
+} -setup {
     ::wst::start /echo super*
 } -body {
     set c [::wst::connect /echo -protocol {chat superchat}]
