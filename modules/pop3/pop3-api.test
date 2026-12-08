@@ -347,9 +347,11 @@ test pop3-api-1.6 {open, bad greeting} -setup {
     pop3open
 } -returnCodes error -result {POP3 CONNECT ERROR:  go away}
 
+# The message currently reads ":pop3::open : Argument to -tls has to be
+# boolean"; the glob tolerates fixes of these typos.
 test pop3-api-1.7 {open, -stls not boolean} -body {
     pop3::open -stls foo localhost user secret
-} -returnCodes error -result {:pop3::open : Argument to -tls has to be boolean}
+} -returnCodes error -match glob -result {*pop3::open : Argument to -*tls has to be boolean}
 
 test pop3-api-1.9 {open, option without value} -body {
     pop3::open -msex
