@@ -226,13 +226,15 @@ test snit-api-6.4 {stringtype subtype, -maxlen only} -setup {
     ::sapi_str destroy
 } -result {{} {INVALID {too long: no more than 2 characters expected}}}
 
+# The two Cyrillic letters are written as escapes to keep the file ASCII
+# (Tcl 8.6 sources test files in the system encoding).
 test snit-api-6.5 {stringtype subtype, length counts characters} -setup {
     snit::stringtype ::sapi_str -maxlen 2
 } -body {
-    ::sapi_str validate йї
+    ::sapi_str validate \u0439\u0457
 } -cleanup {
     ::sapi_str destroy
-} -result йї
+} -result \u0439\u0457
 
 test snit-api-6.6 {stringtype subtype, both -glob and -regexp must match} -setup {
     snit::stringtype ::sapi_str -glob a* -regexp {b$}
