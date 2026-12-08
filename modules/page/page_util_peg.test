@@ -15,7 +15,7 @@ source [file join \
 	[file dirname [file dirname [file join [pwd] [info script]]]] \
 	devtools testutilities.tcl]
 
-testsNeedTcl     8.5
+testsNeedTcl     8.6 ; # chan push
 testsNeedTcltest 2.0
 
 # Plugin environment emulation.

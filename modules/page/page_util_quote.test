@@ -73,10 +73,12 @@ test page-util-quote-1.3.2 {unquote, 1-digit octal} -body {
     scan [page::util::quote::unquote {\7}] %c
 } -result 7
 
-test page-util-quote-1.3.3 {unquote, 2-digit octal} -constraints knownBug -body {
-    # The leading 0 does not make the number octal on Tcl 9.
+# The leading 0 does not make the number octal on Tcl 9.
+set tcl9bug [expr {[package vsatisfies [package provide Tcl] 9] ? "knownBug" : ""}]
+test page-util-quote-1.3.3 {unquote, 2-digit octal} -constraints $tcl9bug -body {
     scan [page::util::quote::unquote {\12}] %c
 } -result 10
+unset tcl9bug
 
 test page-util-quote-1.3.4 {unquote, 2-digit octal, \0} -body {
     scan [page::util::quote::unquote {\0}] %c
