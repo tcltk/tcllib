@@ -66,10 +66,12 @@ TestAccelDo base32 impl {
 	unset -nocomplain data i
     } -result 1
 
+    # Non-ASCII characters are written as \u escapes to keep the file
+    # ASCII (Tcl 8.6 sources test files in the system encoding).
     test base32-api-${impl}-1.7 {Encode, error on non-binary string} -constraints {
 	tcl9plus
     } -body {
-	::base32::encode Ā
+	::base32::encode \u0100
     } -returnCodes error -match glob -result {expected code point values below 0xff*}
 
     # The documentation promises an error for strings which are neither
@@ -78,7 +80,7 @@ TestAccelDo base32 impl {
     test base32-api-${impl}-1.8 {Encode, error on non-binary string, Tcl 8} -constraints {
 	tcl8.6only knownBug
     } -body {
-	::base32::encode Ā
+	::base32::encode \u0100
     } -returnCodes error -match glob -result *
 
     test base32-api-${impl}-1.9 {Decode, invalid character 1} -body {
@@ -110,7 +112,7 @@ TestAccelDo base32 impl {
     } -result 5
 
     test base32-api-${impl}-1.16 {Manpage example, UTF-8 text} -body {
-	set bytes [encoding convertto utf-8 "Δ÷ “Utf-8” ♞ℤ"]
+	set bytes [encoding convertto utf-8 "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
 	set enc32 [::base32::encode $bytes]
 	list $enc32 [string equal $bytes [::base32::decode $enc32]]
     } -cleanup {
@@ -163,13 +165,13 @@ TestAccelDo base32::hex impl {
     test base32-api-hex-${impl}-2.6 {Encode, error on non-binary string} -constraints {
 	tcl9plus
     } -body {
-	::base32::hex::encode Ā
+	::base32::hex::encode \u0100
     } -returnCodes error -match glob -result {expected code point values below 0xff*}
 
     test base32-api-hex-${impl}-2.7 {Encode, error on non-binary string, Tcl 8} -constraints {
 	tcl8.6only knownBug
     } -body {
-	::base32::hex::encode Ā
+	::base32::hex::encode \u0100
     } -returnCodes error -match glob -result *
 
     test base32-api-hex-${impl}-2.8 {Decode, invalid character W} -body {
@@ -185,7 +187,7 @@ TestAccelDo base32::hex impl {
     } -returnCodes error -result {Invalid padding of length 8}
 
     test base32-api-hex-${impl}-2.11 {Manpage example, UTF-8 text} -body {
-	set bytes [encoding convertto utf-8 "Δ÷ “Utf-8” ♞ℤ"]
+	set bytes [encoding convertto utf-8 "\u0394\u00f7 \u201cUtf-8\u201d \u265e\u2124"]
 	set enc32 [::base32::hex::encode $bytes]
 	list $enc32 [string equal $bytes [::base32::hex::decode $enc32]]
     } -cleanup {
