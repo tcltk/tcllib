@@ -585,14 +585,16 @@ test rest-simple-1.25 {connection refused} -setup {
     unset s p
 } -returnCodes error -match glob -result {*}
 
+# The body is the Polish letters a-ogonek, c-acute, e-ogonek, written
+# with escapes because Tcl 8.6 sources test files in the system encoding.
 test rest-simple-1.26 {response body decoded} -setup {
     ::srv::reset
-    set ::srv::route(/u) [list 200 {Content-Type {text/plain; charset=utf-8}} "ąćę"]
+    set ::srv::route(/u) [list 200 {Content-Type {text/plain; charset=utf-8}} "\u0105\u0107\u0119"]
 } -body {
     rest::get [::srv::url /u] {}
 } -cleanup {
     ::srv::reset
-} -result "ąćę"
+} -result "\u0105\u0107\u0119"
 
 # -------------------------------------------------------------------------
 ## Result formats
@@ -621,13 +623,15 @@ test rest-format-1.5 {format_auto, plain text} -body {
     rest::format_auto {just text}
 } -result {just text}
 
+# The result is the tdom "asList" representation of the document
+# element: {name attributes children}, text nodes being {#text text}.
 test rest-format-1.6 {format_auto, xml} -constraints tdom -body {
     rest::format_auto {<a x="1"><b>t</b></a>}
-} -result {a {x 1} {{b {} {{#text t}}}}}
+} -result [list a {x 1} [list [list b {} [list [list #text t]]]]]
 
 test rest-format-1.7 {format_xml} -constraints tdom -body {
     rest::format_xml {<a x="1"><b>t</b></a>}
-} -result {a {x 1} {{b {} {{#text t}}}}}
+} -result [list a {x 1} [list [list b {} [list [list #text t]]]]]
 
 test rest-format-1.8 {format_xml, rss} -constraints tdom -body {
     rest::format_xml {<rss><channel><title>T</title><item><title>I</title></item></channel></rss>}
