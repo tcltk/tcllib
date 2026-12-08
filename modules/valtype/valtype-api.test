@@ -285,5 +285,6 @@ foreach {n type good bad} {
 # -------------------------------------------------------------------------
 
 rename errorOf {}
+unset -nocomplain n type input code good bad
 testsuiteCleanup
 return
