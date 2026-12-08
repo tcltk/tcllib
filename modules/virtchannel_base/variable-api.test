@@ -134,6 +134,7 @@ test tcl-chan-variable-api-2.5 {seek beyond the end pads the variable with nulls
 test tcl-chan-variable-api-2.6 {namespace variable} -setup {
     namespace eval ::vtest {variable data {}}
     set c [tcl::chan::variable ::vtest::data]
+    fconfigure $c -translation lf
 } -body {
     puts $c hi
     flush $c

@@ -55,6 +55,7 @@ test tcl-chan-std-api-1.1 {the channel is created once} -body {
 test tcl-chan-std-api-2.0 {reading comes from stdin, writing goes to stdout} -body {
     runchild {
 	set c [tcl::chan::std]
+	fconfigure $c -translation lf
 	set line [gets $c]
 	puts $c "got <$line>"
 	flush $c
@@ -98,7 +99,7 @@ test tcl-chan-std-api-2.3 {readable event from stdin} -body {
     } "data"
 } -result {1 data}
 
-test tcl-chan-std-api-3.0 {package index matches the provided version} -constraints knownBug -body {
+test tcl-chan-std-api-3.0 {package index matches the provided version (ticket 523f7e0556)} -body {
     set i [interp create]
     $i eval [list set dir [localDirectory]]
     $i eval [list package ifneeded tcl::chan::core 1.1 \

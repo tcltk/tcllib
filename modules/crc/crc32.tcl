@@ -86,24 +86,30 @@ namespace eval ::crc {
              0xB3667A2E 0xC4614AB8 0x5D681B02 0x2A6F2B94 \
              0xB40BBE37 0xC30C8EA1 0x5A05DF1B 0x2D02EF8D]
 
-    # calculate the sign bit for the current platform.
-    variable signbit
-    if {![info exists signbit]} {
-        if {[info exists ::tcl_platform(wordSize)]} {
-            set signbit [expr {1 << (8*$::tcl_platform(wordSize)-1)}]
-        } else {
-            # Old Tcl. Find bit by shifting until wrap around to 0.
-            # With int() result limited to system word size the loop will end.
-            variable v
-            for {set v 1} {int($v) != 0} {set signbit $v; set v [expr {$v<<1}]} {}
-            unset v
-        }
-    }
-    
     variable uid ; if {![info exists uid]} {set uid 0}
 }
 
 # -------------------------------------------------------------------------
+
+# crc::Crc32Seed --
+#
+#	Validate a seed and reduce it to unsigned 32 bits. CRC-32 is 32 bits
+#	by definition: the seed must be in the range -2^31 .. 2^32-1, so that
+#	both the unsigned and the signed 32-bit form of a value are accepted
+#	(-1 is 0xFFFFFFFF). Anything wider is rejected, with the same errors
+#	as the critcl implementation (::crc::Crc32_c).
+#
+proc ::crc::Crc32Seed {seed} {
+    if {![string is entier -strict $seed]} {
+        return -code error -errorcode {TCL VALUE NUMBER} \
+            "expected integer but got \"$seed\""
+    }
+    if {$seed < -0x80000000 || $seed > 0xFFFFFFFF} {
+        set msg "integer value too large to represent"
+        return -code error -errorcode [list ARITH IOVERFLOW $msg] $msg
+    }
+    return [expr {$seed & 0xFFFFFFFF}]
+}
 
 # crc::Crc32Init --
 #
@@ -113,6 +119,7 @@ namespace eval ::crc {
 proc ::crc::Crc32Init {{seed 0xFFFFFFFF}} {
     variable uid
     variable accel
+    set seed [Crc32Seed $seed]
     set token [namespace current]::[incr uid]
     upvar #0 $token state
     array set state [list sum $seed]
@@ -188,17 +195,16 @@ proc ::crc::Crc32Final {token} {
 #
 proc ::crc::Crc32_tcl {data {seed 0xFFFFFFFF}} {
     variable crc32_tbl
-    variable signbit
-    set signmask [expr {~$signbit>>7}]
-    set crcval $seed
+    # All values are unsigned 32 bits, so no sign handling is needed.
+    set crcval [Crc32Seed $seed]
 
-    binary scan $data c* nums
+    binary scan $data cu* nums
     foreach {n} $nums {
         set ndx [expr {($crcval ^ $n) & 0xFF}]
         set lkp [lindex $crc32_tbl $ndx]
-        set crcval [expr {($lkp ^ ($crcval >> 8 & $signmask)) & 0xFFFFFFFF}]
+        set crcval [expr {($lkp ^ ($crcval >> 8)) & 0xFFFFFFFF}]
     }
-    
+
     return [expr {$crcval ^ 0xFFFFFFFF}]
 }
 
@@ -244,6 +250,10 @@ proc ::crc::crc32 {args} {
         }
         Pop args
     }
+
+    # Check the seed before a file is opened, so that a bad seed
+    # cannot leave the channel open.
+    set opts(-seed) [Crc32Seed $opts(-seed)]
 
     # If a file was given - open it
     if {$opts(-filename) != {}} {
@@ -326,7 +336,7 @@ namespace eval ::crc {
     unset e
 }
 
-package provide crc32 1.3.4
+package provide crc32 1.3.5
 
 # -------------------------------------------------------------------------
 #

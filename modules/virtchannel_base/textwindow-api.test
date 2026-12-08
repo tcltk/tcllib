@@ -79,6 +79,7 @@ test tcl-chan-textwindow-api-2.1 {non-ASCII text arrives unchanged} -setup {
 test tcl-chan-textwindow-api-2.2 {each write goes to the widget immediately} -setup {
     set ::calls {}
     set c [tcl::chan::textwindow fakewidget]
+    fconfigure $c -translation lf
 } -body {
     puts $c one
     set n [llength $::calls]
