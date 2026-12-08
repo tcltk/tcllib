@@ -15,7 +15,9 @@ testsNeedTcltest 2
 testsNeed        TclOO 1
 
 support {
+    use md5/md5x.tcl  md5
     use try/fhome.tcl file::home
+    use zip/mkzip.tcl zipfile::mkzip
 }
 testing {
     useLocal practcl.tcl practcl
@@ -321,11 +323,12 @@ proc mkfossil {d} {
     set ::PracFossilHome [array get ::env FOSSIL_HOME]
     set ::env(FOSSIL_HOME) [file join $d fhome]
     file mkdir $::env(FOSSIL_HOME)
-    exec fossil init [file join $d repo.fossil] --admin-user tester >/dev/null 2>/dev/null
+    # The output is discarded (no /dev/null on Windows).
+    exec fossil init [file join $d repo.fossil] --admin-user tester 2>@1
     file mkdir [file join $d co]
     set here [pwd]
     cd [file join $d co]
-    exec fossil open --nested [file join $d repo.fossil] >/dev/null 2>/dev/null
+    exec fossil open --nested [file join $d repo.fossil] 2>@1
     cd $here
     return [file join $d co]
 }
