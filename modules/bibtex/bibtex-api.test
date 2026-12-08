@@ -116,9 +116,11 @@ test bibtex-api-1.13 {parse, string macros are case-insensitive by default} -bod
     bibtex::parse "@string{jn = {Journal}}\n@misc{k, journal = JN}\n"
 } -result {{misc k {journal Journal}}}
 
+# Non-ASCII text as \u escapes: Tcl 8.6 sources this file in the system
+# encoding, so literals would break on Windows.
 test bibtex-api-1.14 {parse, non-ASCII text} -body {
-    bibtex::parse "@book{k, title = {Книга про світ}}"
-} -result [list [list book k [list title "Книга про світ"]]]
+    bibtex::parse "@book{k, title = {\u041a\u043d\u0438\u0433\u0430 \u043f\u0440\u043e \u0441\u0432\u0456\u0442}}"
+} -result [list [list book k [list title "\u041a\u043d\u0438\u0433\u0430 \u043f\u0440\u043e \u0441\u0432\u0456\u0442"]]]
 
 test bibtex-api-1.15 {parse, no parser state left behind} -body {
     set before [array size ::bibtex::data]
@@ -327,9 +329,9 @@ test bibtex-api-3.4 {wait, parser already completed} -constraints knownBug -setu
 	set ::bibtex::data($t,done) 1
     }} $t]]
     bibtex::wait $t
-    after cancel $id
     set ::bibapiTimeout
 } -cleanup {
+    after cancel $id
     bibtex::destroy $t
     unset t id ::bibapiTimeout
 } -result 0
