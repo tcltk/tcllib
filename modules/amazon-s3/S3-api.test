@@ -479,11 +479,13 @@ test S3-api-3.5 {REST: infile and outchan} -setup {
     unset data in out r1 r2 ch f got
 } -result {200 200 0 1}
 
+# The resource contains a space, u-umlaut (written as an escape because
+# Tcl 8.6 sources test files in the system encoding) and an ampersand.
 test S3-api-3.6 {REST: resource is URL-encoded} -setup {
     S3::REST {verb PUT resource /rb}
 } -body {
-    S3::REST [list verb PUT resource "/rb/a b/ü&x" inbody data]
-    set r [S3::REST [list verb GET resource "/rb/a b/ü&x"]]
+    S3::REST [list verb PUT resource "/rb/a b/\u00fc&x" inbody data]
+    set r [S3::REST [list verb GET resource "/rb/a b/\u00fc&x"]]
     list [dict get $r httpstatus] [dict get $r outbody]
 } -cleanup {
     s3cleanup
