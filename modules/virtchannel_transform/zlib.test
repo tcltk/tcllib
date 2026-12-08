@@ -110,6 +110,9 @@ test tcl-transform-zlib-2.3 {bad level} -setup {
     unset c
 } -returnCodes error -match glob -result {*level*}
 
+# The drain handler (called at EOF) calls "$stream flush" on the
+# decompressor after the end of the compressed stream, which fails with
+# "already past compressed stream end".
 test tcl-transform-zlib-3.0 {read decompresses} -constraints {
     knownBug
 } -setup {
@@ -134,6 +137,7 @@ test tcl-transform-zlib-3.1 {read empty} -setup {
     unset c
 } -result {{} 1}
 
+# Fails for both reasons above.
 test tcl-transform-zlib-3.2 {round trip} -constraints {
     knownBug
 } -setup {
