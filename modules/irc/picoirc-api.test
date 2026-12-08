@@ -110,8 +110,9 @@ proc received {n} {
     return $res
 }
 
-# Wait for an event of the given state and return it.
-proc event {state} {
+# Wait for a callback of the given state and return it.  (Not named
+# "event": that would replace the Tk command of that name in wish.)
+proc nextEvent {state} {
     waitFor "\[lsearch -index 0 \$::events $state\] >= 0"
     set i [lsearch -index 0 $::events $state]
     set ev [lindex $::events $i]
@@ -206,7 +207,7 @@ test picoirc-api-1.7 {close callback when the server closes, context deleted} -b
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::close_client
-    list [event close] [info exists $ctx]
+    list [nextEvent close] [info exists $ctx]
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -229,7 +230,7 @@ test picoirc-api-2.1 {topic callback} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::send ":server 332 tcler #tcl :The topic"
-    event topic
+    nextEvent topic
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -241,7 +242,7 @@ test picoirc-api-2.2 {userlist callback collects several NAMES replies} -body {
     srv::send ":server 353 tcler = #tcl :alice @bob"
     srv::send ":server 353 tcler = #tcl :+carol"
     srv::send ":server 366 tcler #tcl :End of NAMES"
-    event userlist
+    nextEvent userlist
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -251,7 +252,7 @@ test picoirc-api-2.3 {system callback for other server messages} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::send ":server 421 tcler FOO :Unknown command"
-    event system
+    nextEvent system
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -261,7 +262,7 @@ test picoirc-api-2.4 {system callback for lines without prefix} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::send "ERROR :Closing link"
-    event system
+    nextEvent system
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -273,7 +274,7 @@ test picoirc-api-2.5 {welcome numerics are not reported} -body {
     srv::send ":server 001 tcler :Welcome"
     srv::send ":server 002 tcler :Your host"
     srv::send ":server 332 tcler #x :marker"
-    event topic
+    nextEvent topic
     set ::events
 } -cleanup {
     cleanupCtx $ctx
@@ -296,7 +297,7 @@ test picoirc-api-2.7 {own nick change updates the context} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::send ":tcler!~t@h NICK :tcler2"
-    list [event traffic] [set ${ctx}(nick)]
+    list [nextEvent traffic] [set ${ctx}(nick)]
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -341,7 +342,7 @@ test picoirc-api-2.14 {non-ASCII message, UTF-8 on the wire} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
     received 2
     srv::send ":bob!~b@h PRIVMSG #tcl :\u0142\u00f3d\u017a \u0457\u0436"
-    event chat
+    nextEvent chat
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -356,7 +357,7 @@ test picoirc-api-3.0 {debug callback sees read and written lines} -body {
     set ::raw {}
     proc debughook {type line} { lappend ::raw $type $line; return }
     srv::send ":bob!~b@h PRIVMSG #tcl :hi"
-    event chat
+    nextEvent chat
     ::picoirc::post $ctx #tcl reply
     received 1
     set ::raw
@@ -379,7 +380,7 @@ test picoirc-api-3.1 {debug callback, break stops processing a read line} -const
     }
     srv::send ":bob!~b@h PRIVMSG #tcl :secret"
     srv::send ":bob!~b@h PRIVMSG #tcl :public"
-    event chat
+    nextEvent chat
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
@@ -476,6 +477,7 @@ rename cb {}
 rename debughook {}
 rename connectTo {}
 rename received {}
-rename event {}
+rename nextEvent {}
 rename cleanupCtx {}
+unset -nocomplain ::events ::version ::waitFor_tick
 testsuiteCleanup

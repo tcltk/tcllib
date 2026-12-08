@@ -555,4 +555,5 @@ rename waitFor {}
 rename connected {}
 rename received {}
 rename cleanupNet {}
+unset -nocomplain ::waitFor_tick
 testsuiteCleanup
