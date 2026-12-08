@@ -784,6 +784,8 @@ test imap4-4.9 {select, no such mailbox} -setup {
     unset c msg
 } -result {1 {IMAP error: 2 NO Mailbox does not exist} AUTH}
 
+# selectmbox saves the mailbox information to restore it on failure, but
+# getresponse raises an error on a NO reply, so the restore never runs.
 test imap4-4.10 {select, previous information kept on failure} -constraints {
     knownBug
 } -setup {
@@ -968,6 +970,8 @@ test imap4-5.8 {fetch, header, text, bodystructure} -setup {
 	"From: user3@example.com\r\nSubject: Test 3\r\nTo: joe@example.com\r\n\r\n" \
 	"Body 3\r\n" {TEXT PLAIN {CHARSET US-ASCII} NIL NIL 7BIT 8 1}]
 
+# fetch knows INTERNALDATE in replies (see 'fetch all'), but as a request
+# item it is treated as a header field: BODY[HEADER.FIELDS (INTERNALDATE)].
 test imap4-5.8.1 {fetch, internaldate} -constraints {
     knownBug
 } -setup {
@@ -1196,6 +1200,9 @@ test imap4-8.4 {folders, reference and pattern} -constraints {
     unset c
 } -result {0 {{LIST "" "Arc*"}}}
 
+# The LIST reply for an empty pattern names the mailbox "" (quoted); the
+# parser compares the raw name with the empty string, so a folder named
+# {""} is recorded instead of only the delimiter.
 test imap4-8.5 {folders, empty pattern gives the delimiter} -constraints {
     knownBug
 } -setup {
