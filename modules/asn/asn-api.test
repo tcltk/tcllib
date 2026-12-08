@@ -652,10 +652,13 @@ test asn-api-11.1 {asnGetString, wrong # args} -body {
     asn::asnGetString data
 } -returnCodes error -result {wrong # args: should be "asn::asnGetString data_var print_var ?type_var?"}
 
+# The non-ASCII sample characters (c-acute, Cyrillic short i, l-stroke,
+# Ukrainian yi) are written as \u escapes: Tcl 8 sources test files in
+# the system encoding.
 test asn-api-11.2 {asnGetString, all supported types, typeVar} -body {
     set data [asn::asnNumericString "12 34"][asn::asnPrintableString Hello]
-    append data [asn::asnIA5String a@b] [asn::asnBMPString "ćй"]
-    append data [asn::asnUTF8String "łї"] [asn::asnNull]
+    append data [asn::asnIA5String a@b] [asn::asnBMPString "\u0107\u0439"]
+    append data [asn::asnUTF8String "\u0142\u0457"] [asn::asnNull]
     set out {}
     foreach k {1 2 3 4 5} {
 	asn::asnGetString data s t
@@ -665,7 +668,7 @@ test asn-api-11.2 {asnGetString, all supported types, typeVar} -body {
 } -cleanup {
     unset -nocomplain data out k s t
 } -result [list "12 34" NumericString Hello PrintableString a@b IA5String \
-	       "ćй" BMPString "łї" UTF8String 0500]
+	       "\u0107\u0439" BMPString "\u0142\u0457" UTF8String 0500]
 
 test asn-api-11.3 {asnGetString, without typeVar} -body {
     set data [asn::asnString abc]
