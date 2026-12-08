@@ -191,17 +191,29 @@ clay::define ::test::content.notfound {
     }
 }
 
+# Like makeFile, but always with LF line endings: content.file serves
+# the raw bytes and reports the file size, which must not depend on the
+# platform's end-of-line convention.
+proc lffile {contents name} {
+    set path [makeFile {} $name]
+    set c [open $path w]
+    chan configure $c -translation lf
+    puts $c $contents
+    close $c
+    return $path
+}
+
 # A document root with a few files.
 set docroot [makeDirectory docroot]
-makeFile "plain text file" [file join docroot hello.txt]
-makeFile {[my html_header {TML page}]Value: [expr {6*7}][my html_footer]} \
+lffile "plain text file" [file join docroot hello.txt]
+lffile {[my html_header {TML page}]Value: [expr {6*7}][my html_footer]} \
     [file join docroot page.tml]
-makeFile "<p>static</p>" [file join docroot static.html]
+lffile "<p>static</p>" [file join docroot static.html]
 makeDirectory [file join docroot sub]
-makeFile "a" [file join docroot sub a.txt]
-makeFile "bb" [file join docroot sub b.txt]
+lffile "a" [file join docroot sub a.txt]
+lffile "bb" [file join docroot sub b.txt]
 makeDirectory [file join docroot sub2]
-makeFile "<p>index</p>" [file join docroot sub2 index.html]
+lffile "<p>index</p>" [file join docroot sub2 index.html]
 
 set port [freeport]
 ::httpd::server create TESTSRV port $port myaddr 127.0.0.1 doc_root $docroot
@@ -312,6 +324,8 @@ test httpd-api-2.1 {port_listening} -body {
     expr {[TESTSRV port_listening] == $port}
 } -result 1
 
+# port_listening returns the configured port (0), not the port chosen
+# by the system.
 test httpd-api-2.2 {port_listening: port 0 gives the actual port} -constraints {
     knownBug
 } -setup {
@@ -844,6 +858,8 @@ test httpd-api-5.17 {FormData: GET query string, decoded} -setup {
     unset obj
 } -result {a 1 b {x y} c /}
 
+# dispatched_time is set with [clock milliseconds] but compared with
+# [clock seconds], so the timeout never triggers.
 test httpd-api-5.18 {timeOutCheck: old request gets 408} -constraints {
     knownBug
 } -setup {
@@ -901,10 +917,15 @@ test httpd-api-6.2 {local_memchan: bad subcommand} -body {
 TESTSRV destroy
 removeDirectory docroot
 unset docroot port
-foreach p {priv freeport request readreply get splitreply status body header} {
+foreach p {priv freeport request readreply get splitreply status body header lffile} {
     rename $p {}
 }
 unset p
+unset -nocomplain ::reply ::done
+foreach c {hello form request fail notfound} {
+    ::test::content.$c destroy
+}
+unset c
 catch {::clay::cleanup}
 testsuiteCleanup
 return
