@@ -204,12 +204,13 @@ TestAccelDo json impl {
 	json::many-json2dict {1 2} abc
     } -returnCodes error -match glob -result *
 
-    # The documentation says the limit must be a positive integer.
+    # The documentation says the limit must be a positive integer (> 0)
+    # or the command throws an error; the message is not documented.
     test json-api-${impl}-7.7 {many-json2dict, negative limit} -constraints {
 	knownBug
     } -body {
 	json::many-json2dict {1 2} -1
-    } -returnCodes error -match glob -result {Bad limit -1 *}
+    } -returnCodes error -match glob -result *
 
     test json-api-${impl}-7.8 {many-json2dict, error in second entity} -body {
 	json::many-json2dict {[1] [2,}
@@ -218,6 +219,8 @@ TestAccelDo json impl {
     test json-api-${impl}-7.9 {many-json2dict, error in second entity, limit 1} -body {
 	json::many-json2dict {[1] [2,} 1
     } -result [list [list 1]]
+
+    unset n json tcl
 }
 
 # -------------------------------------------------------------------------

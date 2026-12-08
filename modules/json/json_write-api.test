@@ -161,10 +161,11 @@ test json-write-api-3.2 {object-strings, empty} -setup {
 } -cleanup reset -result {{}}
 
 # Unlike object, object-strings accepts a missing last value and uses
-# the empty string for it.
+# the empty string for it. The manual documents the same key/value
+# arguments as for object; the error message is not documented.
 test json-write-api-3.3 {object-strings, odd number of arguments} -constraints knownBug -body {
     json::write object-strings a
-} -returnCodes error -result {wrong # args, expected an even number of arguments}
+} -returnCodes error -match glob -result *
 
 # -------------------------------------------------------------------------
 # array, array-strings
