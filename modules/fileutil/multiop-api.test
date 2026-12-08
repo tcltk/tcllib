@@ -17,6 +17,8 @@ support {
     use       snit/snit.tcl   snit
     use       cmdline/cmdline.tcl cmdline
     use       struct/list.tcl struct::list
+    use       struct/sets.tcl struct::set   ;# needed by wip
+    use       struct/stack.tcl struct::stack ;# needed by multiop
     # See multiop.test for the order of these two.
     useLocal  fileutil.tcl    fileutil
     use       wip/wip.tcl     wip

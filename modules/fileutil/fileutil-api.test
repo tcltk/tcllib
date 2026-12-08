@@ -32,6 +32,8 @@ proc api_setup {} {
     file mkdir [file join $base d e]
     foreach {f c} {a.txt "x\ny\n" b.dat "" -x "x" d/c.txt "q\nzz\nq" d/e/f.tcl ""} {
 	set ch [open [file join $base $f] w]
+	# LF line ends on all platforms, fileutil-api-7.0 reads them in binary mode.
+	fconfigure $ch -translation lf
 	puts -nonewline $ch $c
 	close $ch
     }
@@ -394,18 +396,20 @@ test fileutil-api-7.1 {cat, bad option} -setup {
     unset base
 } -returnCodes error -result {Bad option "-bogus", expected one of -encoding, -eofchar, or -translation}
 
+# "\u0105\u0119" is the Polish "ae" with ogoneks, written as escapes because
+# Tcl 8.6 sources the file in the system encoding.
 test fileutil-api-7.2 {cat, -encoding} -setup {
     set base [api_setup]
     set ch [open [file join $base pl.txt] w]
     fconfigure $ch -translation binary
-    puts -nonewline $ch [encoding convertto iso8859-2 "ąę"]
+    puts -nonewline $ch [encoding convertto iso8859-2 "\u0105\u0119"]
     close $ch
 } -body {
     fileutil::cat -encoding iso8859-2 [file join $base pl.txt]
 } -cleanup {
     api_cleanup
     unset base ch
-} -result "ąę"
+} -result "\u0105\u0119"
 
 test fileutil-api-7.3 {fileType, empty file and directory} -setup {
     set base [api_setup]
