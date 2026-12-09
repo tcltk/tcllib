@@ -156,7 +156,16 @@ test gpx-api-3.0 {1.0, document metadata at the top level} -setup {
 } -cleanup {
     gpx::Cleanup $t
     unset -nocomplain t
-} -result {version 1.0 creator {Test 1.0} name {Old file} desc {Version 1.0 data} author Jan email jan@example.com url http://example.com/ time 2002-02-27T17:18:33Z bounds {minlat 1.0 minlon 2.0 maxlat 3.0 maxlon 4.0}}
+} -result [dict create \
+    version 1.0 \
+    creator {Test 1.0} \
+    name {Old file} \
+    desc {Version 1.0 data} \
+    author Jan \
+    email jan@example.com \
+    url http://example.com/ \
+    time 2002-02-27T17:18:33Z \
+    bounds {minlat 1.0 minlon 2.0 maxlat 3.0 maxlon 4.0}]
 
 test gpx-api-3.1 {1.0, waypoints} -setup {
     set t [gpx::Create {} $gpx10]
