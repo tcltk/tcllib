@@ -257,7 +257,13 @@ test autoproxy-api-2.1 {configure without options returns all options} -setup {
     autoproxy::configure -host proxy.invalid -port 3128 -no_proxy {a b} -authProc ap
 } -body {
     lsort -stride 2 [autoproxy::configure]
-} -cleanup packageReset -result {-authProc ap -basic {} -no_proxy {a b} -proxy_host proxy.invalid -proxy_port 3128 -tls_package tls}
+} -cleanup packageReset -result [dict create \
+    -authProc    ap \
+    -basic       {} \
+    -no_proxy    {a b} \
+    -proxy_host  proxy.invalid \
+    -proxy_port  3128 \
+    -tls_package tls]
 
 test autoproxy-api-2.2 {configure returns empty string when setting} -setup packageReset -body {
     autoproxy::configure -host proxy.invalid
