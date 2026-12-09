@@ -236,7 +236,20 @@ test gpx-api-5.0 {1.1 metadata, author with email attributes, bounds} -setup {
 } -cleanup {
     gpx::Cleanup $t
     unset -nocomplain t
-} -result {version 1.1 creator c name N author {name A email {id me domain example.com}} bounds {minlat 1 minlon 2 maxlat 3 maxlon 4}}
+} -result [dict create \
+    version 1.1 \
+    creator c \
+    name    N \
+    author  [dict create \
+	name  A \
+	email [dict create \
+	    id     me \
+	    domain example.com]] \
+    bounds  [dict create \
+	minlat 1 \
+	minlon 2 \
+	maxlat 3 \
+	maxlon 4]]
 
 test gpx-api-5.1 {link is a sub-dictionary with href and text} -setup {
     set t [gpx::Create {} $gpxMeta]
