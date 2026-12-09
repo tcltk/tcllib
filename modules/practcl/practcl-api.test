@@ -2005,7 +2005,12 @@ test practcl-api-43.3 {c_function, keywords set the flags} -setup {
     }
 } -cleanup {
     LB destroy
-} -result {add {export 0 extern 0 public 0 inline 0} pub {export 1 extern 1 public 1 inline 0} ext {export 0 extern 1 public 1 inline 0} inl {export 0 extern 0 public 0 inline 1} *ptr {export 0 extern 0 public 1 inline 0}}
+} -result [dict create \
+    add {export 0 extern 0 public 0 inline 0} \
+    pub {export 1 extern 1 public 1 inline 0} \
+    ext {export 0 extern 1 public 1 inline 0} \
+    inl {export 0 extern 0 public 0 inline 1} \
+    *ptr {export 0 extern 0 public 1 inline 0}]
 
 test practcl-api-43.4 {c_function, non conforming definition is kept verbatim} -constraints knownBug -setup {
     # The warning refers to an unset variable "headers".
