@@ -929,7 +929,11 @@ test inifile-api-12.0 {open, -encoding utf-8 for reading} -setup {
     ini::close $h
     rmini
     unset f h
-} -result [list \u0441\u0435\u043a\u0446\u0456\u044f [list \u043a\u043b\u044e\u0447 \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f]]
+} -result [list \
+    \u0441\u0435\u043a\u0446\u0456\u044f \
+    [list \
+	\u043a\u043b\u044e\u0447 \
+	\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f]]
 
 test inifile-api-12.1 {commit, -encoding used for writing} -setup {
     set f [mkini "\[s\]\nk=v\n" iso8859-2]
