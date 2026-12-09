@@ -305,7 +305,16 @@ test doctools-api-5.0 {engine sees -file, -module, -copyright} -setup {
     probeResult [mydt format $minimal]
 } -cleanup {
     mydt destroy
-} -result {file /a/b/c.man mainfile /a/b/c.man fileid c ibase /a/b/c.man module mod copyright cpr fmap sym nomap other alpha {}}
+} -result [dict create \
+    file      /a/b/c.man \
+    mainfile  /a/b/c.man \
+    fileid    c \
+    ibase     /a/b/c.man \
+    module    mod \
+    copyright cpr \
+    fmap      sym \
+    nomap     other \
+    alpha     {}]
 
 test doctools-api-5.1 {engine sees -ibase} -setup {
     ::doctools::new mydt -format $probe -file /a/b/c.man -ibase /d/e.man

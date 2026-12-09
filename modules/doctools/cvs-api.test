@@ -131,7 +131,14 @@ test cvs-api-1.7 {scanLog, existing information is preserved} -body {
     list $e [lsort [array names c]] [llength [array names f]]
 } -cleanup {
     unset -nocomplain e c f
-} -result {{{2003/04/14 andreas} {2003/04/10 jeff} {2003/04/14 andreas} {2003/05/01 jeff}} {2003/04/10,jeff 2003/04/14,andreas 2003/05/01,jeff} 3}
+} -result [list \
+    [list \
+	{2003/04/14 andreas} \
+	{2003/04/10 jeff} \
+	{2003/04/14 andreas} \
+	{2003/05/01 jeff}] \
+    {2003/04/10,jeff 2003/04/14,andreas 2003/05/01,jeff} \
+    3]
 
 test cvs-api-1.8 {scanLog, variables are relative to the caller} -setup {
     proc scanner {log} {

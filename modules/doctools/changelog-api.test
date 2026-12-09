@@ -77,7 +77,11 @@ test changelog-api-1.4 {scan, structure of the result} -body {
     set res
 } -cleanup {
     unset res e date author sections s
-} -result {2003-04-14 {Andreas Kupries <andreas@example.com>} 2 {foo.tcl foo.man} bar.tcl 2003-04-10 {Jeff Hobbs <jeff@example.com>} 2 README {}}
+} -result [list \
+    2003-04-14 {Andreas Kupries <andreas@example.com>} \
+    2 {foo.tcl foo.man} bar.tcl \
+    2003-04-10 {Jeff Hobbs <jeff@example.com>} \
+    2 README {}]
 
 test changelog-api-1.5 {scan, file entry ending with a colon} -body {
     ::doctools::changelog::scan "2001-01-01  A  <a@b>\n\n\t* x.tcl:\n\tText on next line.\n"
