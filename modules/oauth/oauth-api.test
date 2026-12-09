@@ -152,19 +152,15 @@ proc stopServer {} {
 # -------------------------------------------------------------------------
 # oauth::config
 
-test oauth-api-1.0 {config, no arguments, returns all documented options} -body {
-    set result {}
-    set conf [oauth::config]
-    foreach opt {
-	-accesstoken -accesstokensecret -consumerkey -consumersecret -debug
-	-oauthversion -proxyhost -proxyport -signmethod -timeout -urlencoding
-    } {
-	lappend result $opt [dict exists $conf $opt]
-    }
-    set result
-} -cleanup {
-    unset -nocomplain result conf opt
-} -result {-accesstoken 1 -accesstokensecret 1 -consumerkey 1 -consumersecret 1 -debug 1 -oauthversion 1 -proxyhost 1 -proxyport 1 -signmethod 1 -timeout 1 -urlencoding 1}
+foreach opt {
+    -accesstoken -accesstokensecret -consumerkey -consumersecret -debug
+    -oauthversion -proxyhost -proxyport -signmethod -timeout -urlencoding
+} {
+    test oauth-api-1.0.$opt "config, no arguments, returns $opt" -body {
+	dict exists [oauth::config] $opt
+    } -result 1
+}
+unset opt
 
 test oauth-api-1.1 {config, documented defaults} -body {
     set conf [oauth::config]
@@ -205,21 +201,19 @@ test oauth-api-1.4 {config, settings persist} -setup {
     unset -nocomplain conf
 } -result {1234 proxy.example 3128}
 
-test oauth-api-1.5 {config, every documented option can be set} -setup {
-    saveConfig
-} -body {
-    set result {}
-    foreach opt {
-	-accesstoken -accesstokensecret -consumerkey -consumersecret -debug
-	-oauthversion -proxyhost -proxyport -signmethod -timeout -urlencoding
-    } {
-	lappend result [dict get [oauth::config $opt value$opt] $opt]
-    }
-    set result
-} -cleanup {
-    restoreConfig
-    unset -nocomplain result opt
-} -result {value-accesstoken value-accesstokensecret value-consumerkey value-consumersecret value-debug value-oauthversion value-proxyhost value-proxyport value-signmethod value-timeout value-urlencoding}
+foreach opt {
+    -accesstoken -accesstokensecret -consumerkey -consumersecret -debug
+    -oauthversion -proxyhost -proxyport -signmethod -timeout -urlencoding
+} {
+    test oauth-api-1.5.$opt "config, $opt can be set" -setup {
+	saveConfig
+    } -body {
+	dict get [oauth::config $opt value$opt] $opt
+    } -cleanup {
+	restoreConfig
+    } -result value$opt
+}
+unset opt
 
 test oauth-api-1.6 {config, the last value of a repeated option wins} -setup {
     saveConfig
@@ -503,7 +497,14 @@ test oauth-api-3.6 {query, POST request with Authorization header and body} -set
     stopServer
     restoreConfig
     unset -nocomplain port res p
-} -result [list {POST /1.1/statuses/update.json HTTP/1.1} $twitterQuery {{"ok":true}} xvz1evFS4wEEPTGEFPHBog 370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb HMAC-SHA1 1.0]
+} -result [list \
+    {POST /1.1/statuses/update.json HTTP/1.1} \
+    $twitterQuery \
+    {{"ok":true}} \
+    xvz1evFS4wEEPTGEFPHBog \
+    370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb \
+    HMAC-SHA1 \
+    1.0]
 
 test oauth-api-3.7 {query, POST request is signed as by header} -setup {
     saveConfig
