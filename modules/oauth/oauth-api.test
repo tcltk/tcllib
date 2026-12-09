@@ -325,7 +325,14 @@ test oauth-api-2.7 {header, POST, signature of the Twitter documentation example
 } -cleanup {
     unfixNonceTime
     restoreConfig
-} -result {oauth_consumer_key xvz1evFS4wEEPTGEFPHBog oauth_nonce kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg oauth_signature hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D oauth_signature_method HMAC-SHA1 oauth_timestamp 1318622958 oauth_token 370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb oauth_version 1.0}
+} -result [dict create \
+    oauth_consumer_key xvz1evFS4wEEPTGEFPHBog \
+    oauth_nonce kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg \
+    oauth_signature hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D \
+    oauth_signature_method HMAC-SHA1 \
+    oauth_timestamp 1318622958 \
+    oauth_token 370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb \
+    oauth_version 1.0]
 
 test oauth-api-2.8 {header, parameters are sorted and quoted} -setup {
     saveConfig
@@ -335,7 +342,15 @@ test oauth-api-2.8 {header, parameters are sorted and quoted} -setup {
 } -cleanup {
     unfixNonceTime
     restoreConfig
-} -result {OAuth oauth_consumer_key="xvz1evFS4wEEPTGEFPHBog", oauth_nonce="kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg", oauth_signature="hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D", oauth_signature_method="HMAC-SHA1", oauth_timestamp="1318622958", oauth_token="370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb", oauth_version="1.0"}
+} -result "OAuth [join {
+    oauth_consumer_key="xvz1evFS4wEEPTGEFPHBog"
+    oauth_nonce="kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg"
+    oauth_signature="hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D"
+    oauth_signature_method="HMAC-SHA1"
+    oauth_timestamp="1318622958"
+    oauth_token="370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb"
+    oauth_version="1.0"
+} {, }]"
 
 test oauth-api-2.9 {header, -debug prints the signature base string} -setup {
     saveConfig
