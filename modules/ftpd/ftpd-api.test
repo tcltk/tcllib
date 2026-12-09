@@ -737,7 +737,13 @@ test ftpd-4.4 {login, commands before login} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{530 Please login with USER and PASS.} {503 Login with USER first.} {331 Password Required} {530 Please login with USER and PASS.} {530 Please login with USER and PASS.} {530 Please login with USER and PASS.}}
+} -result [list \
+    {530 Please login with USER and PASS.} \
+    {503 Login with USER first.} \
+    {331 Password Required} \
+    {530 Please login with USER and PASS.} \
+    {530 Please login with USER and PASS.} \
+    {530 Please login with USER and PASS.}]
 
 test ftpd-4.5 {login, QUIT before login} -setup {
     srv reset
@@ -1015,7 +1021,15 @@ test ftpd-6.5 {CDUP and CWD ..} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{250 CWD command successful.} {250 CWD command successful.} {257 "sub/deeper" is current directory.} {200 CDUP command successful.} {257 "sub" is current directory.} {250 CWD command successful.} {250 CWD command successful.} {257 "sub" is current directory.}}
+} -result [list \
+    {250 CWD command successful.} \
+    {250 CWD command successful.} \
+    {257 "sub/deeper" is current directory.} \
+    {200 CDUP command successful.} \
+    {257 "sub" is current directory.} \
+    {250 CWD command successful.} \
+    {250 CWD command successful.} \
+    {257 "sub" is current directory.}]
 
 test ftpd-6.6 {MKD and RMD} -setup {
     set sock [ftplogin]
@@ -1147,7 +1161,25 @@ test ftpd-8.0 {-authFileCmd denies access} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{550 a.txt: Permission denied} {550 new.txt: Permission denied} {550 a.txt: Permission denied} {550 a.txt: Permission denied} {550 a.txt: Permission denied} {550 new: Permission denied} {550 sub: Permission denied} {550 a.txt: Permission denied} {{anonymous a.txt read} {anonymous new.txt write} {anonymous a.txt write} {anonymous a.txt write} {anonymous a.txt write} {anonymous new write} {anonymous sub write} {anonymous a.txt write}} 1}
+} -result [list \
+    {550 a.txt: Permission denied} \
+    {550 new.txt: Permission denied} \
+    {550 a.txt: Permission denied} \
+    {550 a.txt: Permission denied} \
+    {550 a.txt: Permission denied} \
+    {550 new: Permission denied} \
+    {550 sub: Permission denied} \
+    {550 a.txt: Permission denied} \
+    [list \
+	{anonymous a.txt read} \
+	{anonymous new.txt write} \
+	{anonymous a.txt write} \
+	{anonymous a.txt write} \
+	{anonymous a.txt write} \
+	{anonymous new write} \
+	{anonymous sub write} \
+	{anonymous a.txt write}] \
+    1]
 
 test ftpd-8.1 {default fileAuth, file not readable by others} -constraints unix -setup {
     set sock [ftplogin]
