@@ -1268,12 +1268,13 @@ test ftpd-9.8 {STOR, ASCII type} -setup {
     set sock [ftplogin]
     cmd $sock "TYPE A"
 } -body {
+    # The file is written as text, with the line ends of the platform.
     upload $sock "STOR new.txt" "a\r\nb\r\n"
     readfile [file join $root new.txt]
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result "a\nb\n"
+} -result [expr {$tcl_platform(platform) eq "windows" ? "a\r\nb\r\n" : "a\nb\n"}]
 
 test ftpd-9.9 {STOR, into a missing directory} -setup {
     set sock [ftplogin]
