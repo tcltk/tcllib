@@ -191,7 +191,17 @@ test term-ansi-attr-3.3 {import, selected commands into a named namespace} -setu
     list [lsort [info commands ::anstest::a::*]] [::anstest::a::bold]
 } -cleanup {
     namespace delete ::anstest
-} -result {{::anstest::a::bold ::anstest::a::fgblack ::anstest::a::fgblue ::anstest::a::fgcyan ::anstest::a::fgdefault ::anstest::a::fggreen ::anstest::a::fgmagenta ::anstest::a::fgred ::anstest::a::fgwhite ::anstest::a::fgyellow} 1}
+} -result [list [list \
+    ::anstest::a::bold \
+    ::anstest::a::fgblack \
+    ::anstest::a::fgblue \
+    ::anstest::a::fgcyan \
+    ::anstest::a::fgdefault \
+    ::anstest::a::fggreen \
+    ::anstest::a::fgmagenta \
+    ::anstest::a::fgred \
+    ::anstest::a::fgwhite \
+    ::anstest::a::fgyellow] 1]
 
 test term-ansi-attr-3.4 {import, absolute namespace} -body {
     ::term::ansi::code::attr::import ::anstest2 underline
