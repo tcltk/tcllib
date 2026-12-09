@@ -328,10 +328,15 @@ TestAccelDo sha2 impl {
         unset tok u
     } -result {}
 
-    test sha256-api-$impl-8.4 "SHA256Init/Final without data ($impl)" -body {
-        list [::sha2::Hex [::sha2::SHA256Final [::sha2::SHA256Init]]] \
-            [::sha2::Hex [::sha2::SHA224Final [::sha2::SHA224Init]]]
-    } -result {e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f}
+    foreach {alg digest} {
+        SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        SHA224 d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f
+    } {
+        test sha256-api-$impl-8.4.$alg "${alg}Init/Final, no data ($impl)" -body {
+            ::sha2::Hex [::sha2::${alg}Final [::sha2::${alg}Init]]
+        } -result $digest
+    }
+    unset alg digest
 
     test sha256-api-$impl-8.5 "SHA256Update: byte-wise updates equal one update ($impl)" -body {
         set data [mkdata]
@@ -355,7 +360,9 @@ TestAccelDo sha2 impl {
             [::sha2::Hex [::sha2::SHA224Final $t2]]
     } -cleanup {
         unset t1 t2
-    } -result {1 0b91043ee484abd83c3e4b08d6034d71b937026379f0f59bda6e625e6e214789 cedbe4b18ff91e640cf9ebfadabdca672f39aa0efdb571ac0a4a0aa0}
+    } -result [list 1 \
+        0b91043ee484abd83c3e4b08d6034d71b937026379f0f59bda6e625e6e214789 \
+        cedbe4b18ff91e640cf9ebfadabdca672f39aa0efdb571ac0a4a0aa0]
 
     test sha256-api-$impl-8.7 "Final: token is invalid afterwards ($impl)" -body {
         set t1 [::sha2::SHA256Init]
