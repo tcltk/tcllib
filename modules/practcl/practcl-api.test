@@ -70,6 +70,23 @@ proc tailsorted {base paths} {
     return [lsort $result]
 }
 
+# The channels opened since the list "before" was taken.
+# ::practcl::read_sh_file, read_Config.sh and read_Makefile never close
+# the channel they read from (practcl-api-15.7, 16.4, 16.5); the tests
+# using them close such channels, otherwise the files cannot be deleted
+# on Windows.
+proc newChannels {before} {
+    set res {}
+    foreach ch [chan names] {
+	if {$ch ni $before} {lappend res $ch}
+    }
+    return $res
+}
+
+proc closeNewChannels {before} {
+    foreach ch [newChannels $before] {close $ch}
+}
+
 tcltest::testConstraint makeExe   [expr {[auto_execok make] ne {}}]
 tcltest::testConstraint fossilExe [expr {[auto_execok fossil] ne {}}]
 tcltest::testConstraint notWin    [expr {$::tcl_platform(platform) ne "windows"}]
@@ -513,30 +530,40 @@ test practcl-api-11.2 {read_configuration reads config.tcl} -setup {
 test practcl-api-11.3 {read_configuration reads config.site for cross compiling} -setup {
     set d [pdir conf2]
     pwrite [file join $d config.site] "CC=x86_64-w64-mingw32-gcc\nAR=x86_64-w64-mingw32-ar\n"
+    set channels [chan names]
 } -body {
     set r [::practcl::read_configuration $d]
     list [dict get $r CC] [dict get $r XCOMPILE_CC] [dict get $r XCOMPILE_AR] \
 	[expr {[dict get $r CONFIG_SITE] eq [file join $d config.site]}] \
 	[dict get $r TEACUP_OS] [dict get $r EXEEXT] [dict get $r USEMSVC]
 } -cleanup {
+    closeNewChannels $channels
     file delete -force $d
-    unset d r
+    unset d r channels
 } -result {x86_64-w64-mingw32-gcc x86_64-w64-mingw32-gcc x86_64-w64-mingw32-ar 1 windows .exe 0}
 
-test practcl-api-11.4 {read_configuration, mingw keeps a known architecture} -constraints knownBug -setup {
-    # "dict exists exists $result TEACUP_ARCH" is always false, so the
-    # architecture is always overwritten with ix86.
+# "dict exists exists $result TEACUP_ARCH" is always false, so the
+# architecture is always overwritten with ix86.  Where the local
+# architecture is ix86 itself (local_os reports ix86 on every Windows
+# host) the overwrite is invisible and the test passes.
+set archKB [expr {
+    [dict get [::practcl::local_os] TEACUP_ARCH] eq "ix86" ? "" : "knownBug"
+}]
+test practcl-api-11.4 {read_configuration, mingw keeps a known architecture} -constraints $archKB -setup {
     set d [pdir conf3]
     pwrite [file join $d config.site] "CC=x86_64-w64-mingw32-gcc\n"
+    set channels [chan names]
 } -body {
     set r [::practcl::read_configuration $d]
     set arch [dict get [::practcl::local_os] TEACUP_ARCH]
     list [expr {[dict get $r TEACUP_ARCH] eq $arch}] \
 	[expr {[dict get $r TEACUP_PROFILE] eq "win32-$arch"}]
 } -cleanup {
+    closeNewChannels $channels
     file delete -force $d
-    unset d r arch
+    unset d r arch channels
 } -result {1 1}
+unset archKB
 
 test practcl-api-11.5 {read_configuration, VisualStudioVersion selects MSVC} -setup {
     set d [pdir conf4]
@@ -642,59 +669,107 @@ test practcl-api-15.3 {read_sh_subst of an unknown variable} -body {
 
 test practcl-api-15.4 {read_sh_file, assignments, export and comments} -setup {
     set f [pwrite [file join $::PracWork sh.sh] "# comment\nA=1\nB='\${A}x'\n\nexport C=\$(A)y\nexport D=hello world\n"]
+    set channels [chan names]
 } -body {
     ::practcl::read_sh_file $f {X 1}
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f
+    unset f channels
 } -result {A 1 B {${A}x} C 1y D {hello world}}
 
 test practcl-api-15.5 {read_sh_file, include of another file} -setup {
     set inc [pwrite [file join $::PracWork inc.sh] "INC=yes\n"]
     set f [pwrite [file join $::PracWork main.sh] "A=1\ninclude $inc\nB=2\n"]
+    set channels [chan names]
 } -body {
     ::practcl::read_sh_file $f {X 1}
 } -cleanup {
+    closeNewChannels $channels
     file delete $f $inc
-    unset f inc
+    unset f inc channels
 } -result {A 1 INC yes B 2}
 
 test practcl-api-15.6 {read_sh_file, missing file} -body {
     ::practcl::read_sh_file [file join $::PracWork no-such.sh]
 } -returnCodes error -match glob -result {couldn't open "*no-such.sh": no such file or directory}
 
+# The channel opened for the file is never closed.
+test practcl-api-15.7 {read_sh_file leaves no open channel} -constraints knownBug -setup {
+    set f [pwrite [file join $::PracWork sh2.sh] "A=1\n"]
+    set channels [chan names]
+} -body {
+    ::practcl::read_sh_file $f {X 1}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    file delete $f
+    unset f channels
+} -result 0
+
 # -------------------------------------------------------------------------
 # ::practcl::read_Config.sh, read_Makefile
 
 test practcl-api-16.1 {read_Config.sh reads values without substitution} -setup {
     set f [pwrite [file join $::PracWork tclConfig.sh] "# c\nTCL_VERSION='8.6'\nTCL_LIB_FILE='libtcl\${TCL_VERSION}.so'\n\nTCL_PREFIX=/usr\nnot an assignment\n"]
+    set channels [chan names]
 } -body {
     ::practcl::read_Config.sh $f
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f
+    unset f channels
 } -result {TCL_VERSION 8.6 TCL_LIB_FILE {libtcl${TCL_VERSION}.so} TCL_PREFIX /usr}
 
 test practcl-api-16.2 {read_Makefile picks the TEA fields} -setup {
     set d [pdir mkf]
     set f [pwrite [file join $d Makefile] "# c\nPACKAGE_NAME = foo\nPACKAGE_VERSION = 1.2\nPKG_LIB_FILE = libfoo1.2.so\nsrcdir = .\nLIBS = -lm\nOTHER = x\ncompile = gcc\nAFTER = y\n"]
+    set channels [chan names]
 } -body {
     set r [::practcl::read_Makefile $f]
     list [dict get $r name] [dict get $r version] [dict get $r libfile] \
 	[dict get $r PRACTCL_LIBS] [expr {[dict get $r srcdir] eq $d}] [lsort [dict keys $r]]
 } -cleanup {
+    closeNewChannels $channels
     file delete -force $d
-    unset d f r
+    unset d f r channels
 } -result {foo 1.2 libfoo1.2.so -lm 1 {PRACTCL_LIBS libfile name srcdir version}}
 
 test practcl-api-16.3 {read_Makefile, explicit srcdir} -setup {
     set f [pwrite [file join $::PracWork Makefile2] "srcdir = /src/foo\n"]
+    set channels [chan names]
 } -body {
     ::practcl::read_Makefile $f
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f
+    unset f channels
 } -result {srcdir /src/foo}
+
+# The channels opened for the files are never closed.
+test practcl-api-16.4 {read_Config.sh leaves no open channel} -constraints knownBug -setup {
+    set f [pwrite [file join $::PracWork tclConfig2.sh] "TCL_VERSION='8.6'\n"]
+    set channels [chan names]
+} -body {
+    ::practcl::read_Config.sh $f
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    file delete $f
+    unset f channels
+} -result 0
+
+test practcl-api-16.5 {read_Makefile leaves no open channel} -constraints knownBug -setup {
+    set f [pwrite [file join $::PracWork Makefile3] "srcdir = /src/foo\n"]
+    set channels [chan names]
+} -body {
+    ::practcl::read_Makefile $f
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    file delete $f
+    unset f channels
+} -result 0
 
 # -------------------------------------------------------------------------
 # ::practcl::cputs
@@ -852,8 +927,9 @@ test practcl-api-21.4 {file_relative, same, sub and parent directories} -body {
 } -result {. c/d ../.. ../y}
 
 test practcl-api-21.5 {file_relative, different path types} -body {
-    ::practcl::file_relative /a/b c
-} -returnCodes error -result {Unable to compute relation for paths of different pathtypes: absolute vs. relative, (/a/b vs. c)}
+    # /a/b is only volumerelative on Windows, use a real absolute path.
+    ::practcl::file_relative $::PracWork c
+} -returnCodes error -result "Unable to compute relation for paths of different pathtypes: absolute vs. relative, ($::PracWork vs. c)"
 
 test practcl-api-21.6 {file_relative, wrong # args} -body {
     ::practcl::file_relative a
@@ -2443,6 +2519,8 @@ rename pread {}
 rename pdir {}
 rename pmode {}
 rename tailsorted {}
+rename newChannels {}
+rename closeNewChannels {}
 rename mkfossil {}
 rename rmfossil {}
 rename mkpkgtree {}
