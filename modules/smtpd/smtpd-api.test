@@ -316,7 +316,9 @@ test smtpd-3.0 {HELO} -setup {
 } -cleanup {
     stopserver
     unset port
-} -result {{250 127.0.0.1 Hello client.example.com [127.0.0.1], pleased to meet you} {221 127.0.0.1 Service closing transmission channel}}
+} -result [list \
+    {250 127.0.0.1 Hello client.example.com [127.0.0.1], pleased to meet you} \
+    {221 127.0.0.1 Service closing transmission channel}]
 
 test smtpd-3.1 {HELO, twice} -setup {
     set port [startserver]
@@ -344,7 +346,10 @@ test smtpd-3.3 {EHLO} -setup {
 } -cleanup {
     stopserver
     unset port r
-} -result {{250-127.0.0.1 Hello client [127.0.0.1], pleased to meet you} {250-8BITMIME {250-SIZE 0}} {250 Ready for mail.}}
+} -result [list \
+    {250-127.0.0.1 Hello client [127.0.0.1], pleased to meet you} \
+    {250-8BITMIME {250-SIZE 0}} \
+    {250 Ready for mail.}]
 
 test smtpd-3.4 {EHLO, after HELO and syntax error} -setup {
     set port [startserver]
@@ -389,7 +394,12 @@ test smtpd-3.8 {HELP} -setup {
 } -cleanup {
     stopserver
     unset port
-} -result "214-Topics:\n214-   HELO MAIL DATA RSET NOOP QUIT\n214-For more information use \"HELP <topic>\".\n214 End of HELP"
+} -result [join {
+    {214-Topics:}
+    {214-   HELO MAIL DATA RSET NOOP QUIT}
+    {214-For more information use "HELP <topic>".}
+    {214 End of HELP}
+} \n]
 
 test smtpd-3.9 {HELP topic} -setup {
     set port [startserver]
@@ -704,7 +714,12 @@ test smtpd-5.1 {validate_host, denied} -setup {
 } -cleanup {
     stopserver
     unset called port
-} -result {{{550 Access denied: not welcome} {503 bad sequence of commands} {503 bad sequence of commands} {503 bad sequence of commands} {221 127.0.0.1 Service closing transmission channel}} 127.0.0.1}
+} -result [list [list \
+    {550 Access denied: not welcome} \
+    {503 bad sequence of commands} \
+    {503 bad sequence of commands} \
+    {503 bad sequence of commands} \
+    {221 127.0.0.1 Service closing transmission channel}] 127.0.0.1]
 
 test smtpd-5.2 {validate_sender, accepted} -setup {
     set called {}
@@ -729,7 +744,10 @@ test smtpd-5.3 {validate_sender, denied} -setup {
 } -cleanup {
     stopserver
     unset called port
-} -result {{{553 Requested action not taken: mailbox name not allowed} {250 OK} {503 bad sequence: no sender specified}} denied@example.com}
+} -result [list [list \
+    {553 Requested action not taken: mailbox name not allowed} \
+    {250 OK} \
+    {503 bad sequence: no sender specified}] denied@example.com]
 
 test smtpd-5.4 {validate_recipient, accepted and denied} -setup {
     set called {}
@@ -745,7 +763,9 @@ test smtpd-5.4 {validate_recipient, accepted and denied} -setup {
 } -cleanup {
     stopserver
     unset called delivered port
-} -result {{{553 Requested action not taken: mailbox name not allowed} {250 OK}} {denied@example.com b@example.com} <b@example.com>}
+} -result [list [list \
+    {553 Requested action not taken: mailbox name not allowed} \
+    {250 OK}] {denied@example.com b@example.com} <b@example.com>]
 
 test smtpd-5.5 {validate_recipient, postmaster is always accepted} -setup {
     set called {}
