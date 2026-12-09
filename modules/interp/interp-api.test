@@ -40,19 +40,17 @@ test interp-api-1.1 {createEmpty, explicit name is returned} -body {
     unset -nocomplain i
 } -result {interpApiTest 1}
 
-test interp-api-1.2 {createEmpty, no commands at all} -setup {
-    set i [interp::createEmpty]
-} -body {
-    set r {}
-    foreach c {set proc info namespace rename puts expr if eval uplevel interp} {
-	catch {interp eval $i [list $c]} msg
-	lappend r $msg
-    }
-    set r
-} -cleanup {
-    interp delete $i
-    unset -nocomplain i r c msg
-} -result {{invalid command name "set"} {invalid command name "proc"} {invalid command name "info"} {invalid command name "namespace"} {invalid command name "rename"} {invalid command name "puts"} {invalid command name "expr"} {invalid command name "if"} {invalid command name "eval"} {invalid command name "uplevel"} {invalid command name "interp"}}
+foreach c {set proc info namespace rename puts expr if eval uplevel interp} {
+    test interp-api-1.2.$c "createEmpty, no $c command" -setup {
+	set i [interp::createEmpty]
+    } -body {
+	interp eval $i [list $c]
+    } -cleanup {
+	interp delete $i
+	unset -nocomplain i
+    } -returnCodes error -result "invalid command name \"$c\""
+}
+unset c
 
 test interp-api-1.3 {createEmpty, ::tcl namespace commands are gone too} -setup {
     set i [interp::createEmpty]
