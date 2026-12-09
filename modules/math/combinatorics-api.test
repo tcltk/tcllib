@@ -123,12 +123,13 @@ test combinatorics-api-3.7 {secondStirling, edge cases} -body {
          [::math::combinatorics::secondStirling 10 3]
 } -result {1 0 0 9330}
 
-test combinatorics-api-3.8 {Stirling numbers, wrong # args} -body {
-    list [catch {::math::combinatorics::firstStirling 1} m1] $m1 \
-         [catch {::math::combinatorics::secondStirling 1} m2] $m2
-} -cleanup {
-    unset -nocomplain m1 m2
-} -result {1 {wrong # args: should be "::math::combinatorics::firstStirling n m"} 1 {wrong # args: should be "::math::combinatorics::secondStirling n m"}}
+foreach cmd {firstStirling secondStirling} {
+    test combinatorics-api-3.8.$cmd "$cmd, wrong # args" -body {
+        ::math::combinatorics::$cmd 1
+    } -returnCodes error \
+        -result "wrong # args: should be \"::math::combinatorics::$cmd n m\""
+}
+unset cmd
 
 test combinatorics-api-3.9 {secondStirling sum equals Bell number} -body {
     set sum 0

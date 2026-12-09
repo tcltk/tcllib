@@ -720,13 +720,16 @@ test statistics-api-14.9 {quantiles: empty data} -body {
 # Error cases of the distribution procedures
 # -------------------------------------------------------------------------
 
-test statistics-api-15.1 {normal distribution: non-positive stdev} -body {
-    list [catch {::math::statistics::pdf-normal 0 0 1} m1] $m1 \
-         [catch {::math::statistics::cdf-normal 0 -1 1} m2] $m2 \
-         [catch {::math::statistics::random-normal 0 0 3} m3] $m3
-} -cleanup {
-    unset -nocomplain m1 m2 m3
-} -result {1 {Zero or negative standard deviation} 1 {Zero or negative standard deviation} 1 {Standard deviation must be positive}}
+foreach {cmd arglist expected} {
+    pdf-normal    {0 0 1}  {Zero or negative standard deviation}
+    cdf-normal    {0 -1 1} {Zero or negative standard deviation}
+    random-normal {0 0 3}  {Standard deviation must be positive}
+} {
+    test statistics-api-15.1.$cmd "$cmd, non-positive stdev" -body {
+        ::math::statistics::$cmd {*}$arglist
+    } -returnCodes error -result $expected
+}
+unset cmd arglist expected
 
 test statistics-api-15.2 {uniform distribution: wrong order} -body {
     list [catch {::math::statistics::pdf-uniform 2 1 0.5} m1] $m1 \
@@ -744,21 +747,27 @@ test statistics-api-15.4 {random-*: zero values requested} -body {
     list [::math::statistics::random-normal 0 1 0] [::math::statistics::random-uniform 0 1 0]
 } -result {{} {}}
 
-test statistics-api-15.5 {lognormal distribution: non-positive stdev} -body {
-    list [catch {::math::statistics::pdf-lognormal 1 0 1} m1] $m1 \
-         [catch {::math::statistics::cdf-lognormal 1 -1 1} m2] $m2 \
-         [catch {::math::statistics::random-lognormal 1 0 2} m3] $m3
-} -cleanup {
-    unset -nocomplain m1 m2 m3
-} -result {1 {Standard deviation and mean must be positive} 1 {Standard deviation and mean must be positive} 1 {Standard deviation and mean must be positive}}
+foreach {cmd arglist} {
+    pdf-lognormal    {1 0 1}
+    cdf-lognormal    {1 -1 1}
+    random-lognormal {1 0 2}
+} {
+    test statistics-api-15.5.$cmd "$cmd, non-positive stdev" -body {
+        ::math::statistics::$cmd {*}$arglist
+    } -returnCodes error -result {Standard deviation and mean must be positive}
+}
+unset cmd arglist
 
-test statistics-api-15.6 {exponential distribution: non-positive mean} -body {
-    list [catch {::math::statistics::pdf-exponential 0 1} m1] $m1 \
-         [catch {::math::statistics::cdf-exponential -1 1} m2] $m2 \
-         [catch {::math::statistics::random-exponential 0 3} m3] $m3
-} -cleanup {
-    unset -nocomplain m1 m2 m3
-} -result {1 {Argument out of range: mean must be positive} 1 {Argument out of range: mean must be positive} 1 {Mean must be positive}}
+foreach {cmd arglist expected} {
+    pdf-exponential    {0 1}  {Argument out of range: mean must be positive}
+    cdf-exponential    {-1 1} {Argument out of range: mean must be positive}
+    random-exponential {0 3}  {Mean must be positive}
+} {
+    test statistics-api-15.6.$cmd "$cmd, non-positive mean" -body {
+        ::math::statistics::$cmd {*}$arglist
+    } -returnCodes error -result $expected
+}
+unset cmd arglist expected
 
 test statistics-api-15.7 {triangular distributions: zero range} -body {
     list [catch {::math::statistics::pdf-triangular 1 1 0.5} m1] $m1 \
@@ -767,13 +776,19 @@ test statistics-api-15.7 {triangular distributions: zero range} -body {
     unset -nocomplain m1 m2
 } -result {1 {Zero range} 1 {Zero range}}
 
-test statistics-api-15.8 {beta distribution: parameters out of range} -body {
-    list [catch {::math::statistics::pdf-beta 0 1 0.5} m1] $m1 \
-         [catch {::math::statistics::pdf-beta 1 1 1.5} m2] $m2 \
-         [catch {::math::statistics::cdf-beta 0 1 0.5} m3] $m3
-} -cleanup {
-    unset -nocomplain m1 m2 m3
-} -result {1 {Value out of range in Beta density: a = 0, must be > 0} 1 {Value out of range in Beta density: x = 1.5, not in [0, 1]} 1 {Value out of range in incomplete Beta function: a = 0, must be > 0}}
+foreach {cmd param arglist expected} {
+    pdf-beta a {0 1 0.5}
+        {Value out of range in Beta density: a = 0, must be > 0}
+    pdf-beta x {1 1 1.5}
+        {Value out of range in Beta density: x = 1.5, not in [0, 1]}
+    cdf-beta a {0 1 0.5}
+        {Value out of range in incomplete Beta function: a = 0, must be > 0}
+} {
+    test statistics-api-15.8.$cmd.$param "$cmd, $param out of range" -body {
+        ::math::statistics::$cmd {*}$arglist
+    } -returnCodes error -result $expected
+}
+unset cmd param arglist expected
 
 test statistics-api-15.9 {weibull, gumbel, pareto, cauchy: out of range} -body {
     set res {}
@@ -813,12 +828,12 @@ test statistics-api-15.11 {kumaraswamy distribution: non-positive parameters} -b
     unset -nocomplain res cmd msg
 } -result {{Argument out of range: parameters a and b must be positive}}
 
-test statistics-api-15.12 {negative binomial distribution: p out of range} -body {
-    list [catch {::math::statistics::pdf-negative-binomial 1 1.5 1} m1] $m1 \
-         [catch {::math::statistics::cdf-negative-binomial 1 1.5 1} m2] $m2
-} -cleanup {
-    unset -nocomplain m1 m2
-} -result {1 {Argument out of range: parameter p must be non-negative and lower than 1} 1 {Argument out of range: parameter p must be non-negative and lower than 1}}
+foreach cmd {pdf-negative-binomial cdf-negative-binomial} {
+    test statistics-api-15.12.$cmd "$cmd, p out of range" -body {
+        ::math::statistics::$cmd 1 1.5 1
+    } -returnCodes error -result {Argument out of range: parameter p must be non-negative and lower than 1}
+}
+unset cmd
 
 test statistics-api-15.13 {pdf-negative-binomial: r not a positive integer} -body {
     ::math::statistics::pdf-negative-binomial 0 0.5 1
@@ -836,7 +851,10 @@ test statistics-api-15.15 {chi-square distribution: non-positive degrees of free
          [catch {::math::statistics::random-chisquare 0 1} m3] $m3
 } -cleanup {
     unset -nocomplain m1 m2 m3
-} -result {1 {Degrees of freedom must be positive} 1 {Degrees of freedom must be positive} 1 {Degrees of freedom must be positive}} -constraints knownBug
+} -result [list \
+    1 {Degrees of freedom must be positive} \
+    1 {Degrees of freedom must be positive} \
+    1 {Degrees of freedom must be positive}] -constraints knownBug
 # The errors are raised with an empty message (text only in -errorinfo).
 
 test statistics-api-15.16 {cdf-F: invalid degrees of freedom} -body {

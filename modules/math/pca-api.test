@@ -147,14 +147,18 @@ test pca-api-2.2 {using, returns the number set} -setup {
     unset pca
 } -result {2 2 2}
 
-test pca-api-2.3 {using, out of range} -setup {
-    set pca [::math::PCA::createPCA $data]
-} -body {
-    list [catch {$pca using 0} m1] $m1 [catch {$pca using 4} m2] $m2
-} -cleanup {
-    $pca destroy
-    unset pca m1 m2
-} -result {1 {Number of components to be used must be between 1 and 3} 1 {Number of components to be used must be between 1 and 3}}
+foreach n {0 4} {
+    test pca-api-2.3.$n "using $n, out of range" -setup {
+        set pca [::math::PCA::createPCA $data]
+    } -body {
+        $pca using $n
+    } -cleanup {
+        $pca destroy
+        unset pca
+    } -returnCodes error \
+        -result {Number of components to be used must be between 1 and 3}
+}
+unset n
 
 test pca-api-2.4 {using, not an integer} -setup {
     set pca [::math::PCA::createPCA $data]

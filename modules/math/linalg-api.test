@@ -575,12 +575,12 @@ test linalg-api-11.7 {wrong # args: symmetric} -body {
     ::math::linearalgebra::symmetric
 } -returnCodes error -result {wrong # args: should be "::math::linearalgebra::symmetric matrix ?eps?"}
 
-test linalg-api-11.8 {wrong # args: to_LA and from_LA} -body {
-    list [catch {::math::linearalgebra::to_LA} m1] $m1 \
-	[catch {::math::linearalgebra::from_LA} m2] $m2
-} -cleanup {
-    unset -nocomplain m1 m2
-} -result {1 {wrong # args: should be "::math::linearalgebra::to_LA mv"} 1 {wrong # args: should be "::math::linearalgebra::from_LA mv"}}
+foreach cmd {to_LA from_LA} {
+    test linalg-api-11.8.$cmd "wrong # args: $cmd" -body {
+	::math::linearalgebra::$cmd
+    } -returnCodes error -result "wrong # args: should be \"::math::linearalgebra::$cmd mv\""
+}
+unset cmd
 
 test linalg-api-11.9 {wrong # args: conforming} -body {
     ::math::linearalgebra::conforming shape {1}
