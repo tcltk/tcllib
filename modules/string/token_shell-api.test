@@ -33,7 +33,15 @@ test string-token-shell-api-1.0 {documented example, words} -body {
 
 test string-token-shell-api-1.1 {documented example, -indices} -body {
     string token shell -indices $cmdline
-} -result {{PLAIN 0 3 grep} {PLAIN 5 27 --include=*.{tcl,tm,tk}} {PLAIN 29 31 -rl} {PLAIN 33 33 *} {PLAIN 35 35 |} {PLAIN 37 40 grep} {PLAIN 42 43 -v} {D:QUOTED 45 55 {The Cloud}}}
+} -result [list \
+    {PLAIN 0 3 grep} \
+    {PLAIN 5 27 --include=*.{tcl,tm,tk}} \
+    {PLAIN 29 31 -rl} \
+    {PLAIN 33 33 *} \
+    {PLAIN 35 35 |} \
+    {PLAIN 37 40 grep} \
+    {PLAIN 42 43 -v} \
+    {D:QUOTED 45 55 {The Cloud}}]
 
 # -------------------------------------------------------------------------
 
