@@ -145,7 +145,19 @@ test devtools-dialog-1.1 {dialog, server, scripted conversation} -setup {
 } -cleanup {
     dialog::shutdown
     unset -nocomplain port sock r
-} -result {1 {{+OK ready} {+OK got it} bye {crlf {>> {+OK ready}} {<< HELLO} {>> {+OK got it}} {<< QUIT} {>> bye} empty} {HELLO QUIT} {}}}
+} -result [list 1 [list \
+    {+OK ready} \
+    {+OK got it} \
+    bye \
+    [list crlf \
+	{>> {+OK ready}} \
+	{<< HELLO} \
+	{>> {+OK got it}} \
+	{<< QUIT} \
+	{>> bye} \
+	empty] \
+    {HELLO QUIT} \
+    {}]]
 
 test devtools-dialog-1.2 {dialog, server, client closes connection} -setup {
     dialog::setup server {Test Server}
@@ -238,7 +250,16 @@ test devtools-dialog-1.5 {dialog, client mode against a local server} -setup {
     catch {close $::srvsock}
     rename accept {} ; rename srvread {}
     unset -nocomplain listener port trace ::srvlines ::srvsock
-} -result {{crlf {<< welcome} {>> first} {<< {ack first}} {>> second} {<< {ack second}} empty} {welcome {ack first} {ack second}} {first second}}
+} -result [list \
+    [list crlf \
+	{<< welcome} \
+	{>> first} \
+	{<< {ack first}} \
+	{>> second} \
+	{<< {ack second}} \
+	empty] \
+    {welcome {ack first} {ack second}} \
+    {first second}]
 
 test devtools-dialog-1.6 {dialog, shutdown resets state} -setup {
     dialog::setup server {Test Server}

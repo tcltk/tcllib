@@ -332,13 +332,20 @@ foreach {n args} {
 }
 unset n args
 
-test devtools-tu-3.7 {wrongNumArgs, format} -body {
-    list [wrongNumArgs foo {} 0] [wrongNumArgs foo {a b} 0] [wrongNumArgs foo {a args} 0]
-} -result {{wrong # args: should be "foo"} {wrong # args: should be "foo a b"} {wrong # args: should be "foo a ?arg ...?"}}
+foreach {n argl expected} {
+    0 {}       {wrong # args: should be "foo"}
+    1 {a b}    {wrong # args: should be "foo a b"}
+    2 {a args} {wrong # args: should be "foo a ?arg ...?"}
+} {
+    test devtools-tu-3.7.$n "wrongNumArgs, format, args {$argl}" -body {
+	wrongNumArgs foo $argl 0
+    } -result $expected
 
-test devtools-tu-3.8 {tooManyArgs, format} -body {
-    list [tooManyArgs foo {}] [tooManyArgs foo {a b}] [tooManyArgs foo {a args}]
-} -result {{wrong # args: should be "foo"} {wrong # args: should be "foo a b"} {wrong # args: should be "foo a ?arg ...?"}}
+    test devtools-tu-3.8.$n "tooManyArgs, format, args {$argl}" -body {
+	tooManyArgs foo $argl
+    } -result $expected
+}
+unset n argl expected
 
 test devtools-tu-3.9 {tempPath} -body {
     tempPath foo/bar
@@ -903,7 +910,14 @@ test devtools-tu-9.2 {syntax, generated test names} -body {
 } -cleanup {
     interp delete $ip
     unset -nocomplain ip
-} -result {my-cmd-two--1.0 my-cmd-two-a-1.1 my-cmd-two-a/b/X-1.2 my-cmd-opt--1.0 my-cmd-opt-a/?b?/X-1.1 -ns-cmd-lbl---1.0 -ns-cmd-lbl--x/X-1.1}
+} -result [list \
+    my-cmd-two--1.0 \
+    my-cmd-two-a-1.1 \
+    my-cmd-two-a/b/X-1.2 \
+    my-cmd-opt--1.0 \
+    my-cmd-opt-a/?b?/X-1.1 \
+    -ns-cmd-lbl---1.0 \
+    -ns-cmd-lbl--x/X-1.1]
 
 test devtools-tu-9.3 {syntax, setup, cleanup and message map} -body {
     set ip [child]
