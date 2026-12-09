@@ -53,9 +53,14 @@ namespace eval capture {
 }
 proc stderrOf {script} {
     set capture::data {}
+    # The transform sees the data after the EOL translation of the
+    # channel; keep the native line ends out of the captured text.
+    set translation [chan configure stderr -translation]
+    chan configure stderr -translation lf
     chan push stderr capture
     set code [catch {uplevel 1 $script} res]
     chan pop stderr
+    chan configure stderr -translation $translation
     if {$code} {return -code $code $res}
     return $capture::data
 }
