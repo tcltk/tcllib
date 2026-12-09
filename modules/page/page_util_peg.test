@@ -293,7 +293,9 @@ test page-util-peg-4.1 {getWarnings, undefined and unused symbols} -setup {
     dictsort [page::util::peg::getWarnings ::t]
 } -cleanup {
     cleanup
-} -result {Unk {{Undefined symbol used by the definition of 'Term'.}} Unused {{This symbol has been defined, but is not used.}}}
+} -result [dict create \
+    Unk    [list {Undefined symbol used by the definition of 'Term'.}] \
+    Unused [list {This symbol has been defined, but is not used.}]]
 
 test page-util-peg-4.2 {getWarnings, clean grammar} -setup {
     grammar {PEG g (A) A <- B 'a' ; B <- 'b' ; END;}
@@ -309,7 +311,11 @@ test page-util-peg-4.3 {getWarnings, symbol undefined in several definitions} -s
     dictsort [page::util::peg::getWarnings ::t]
 } -cleanup {
     cleanup
-} -result {X {{Undefined symbol used by the definition of 'A'.} {Undefined symbol used by the definition of 'B'.} {Undefined symbol used by the definition of 'B'.}}}
+} -result [dict create \
+    X [list \
+	{Undefined symbol used by the definition of 'A'.} \
+	{Undefined symbol used by the definition of 'B'.} \
+	{Undefined symbol used by the definition of 'B'.}]]
 
 test page-util-peg-4.4 {getWarnings, undefined symbol in start expression} -setup {
     grammar {PEG g (X) A <- 'a' ; END;}
@@ -317,7 +323,10 @@ test page-util-peg-4.4 {getWarnings, undefined symbol in start expression} -setu
     dictsort [page::util::peg::getWarnings ::t]
 } -cleanup {
     cleanup
-} -result {A {{This symbol has been defined, but is not used.}} X {{Undefined symbol used by the definition of '<StartExpression>'.}}}
+} -result [dict create \
+    A [list {This symbol has been defined, but is not used.}] \
+    X [list \
+	{Undefined symbol used by the definition of '<StartExpression>'.}]]
 
 test page-util-peg-4.5 {printWarnings, wrong # args} -body {
     page::util::peg::printWarnings

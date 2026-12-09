@@ -159,7 +159,10 @@ test page-util-norm-peg-1.5 {norm::peg, definitions, modes, expressions} -setup 
     defs
 } -cleanup {
     cleanup
-} -result {Expr {value 1 {x {n Term} {* {x {t +} {n Term}}}}} Term {leaf 1 {/ {+ {.. 0 9}} {n Unk}}} Unused {value 1 {x {t x} {t y} dot}}}
+} -result [dict create \
+    Expr   {value 1 {x {n Term} {* {x {t +} {n Term}}}}} \
+    Term   {leaf 1 {/ {+ {.. 0 9}} {n Unk}}} \
+    Unused {value 1 {x {t x} {t y} dot}}]
 
 test page-util-norm-peg-1.6 {norm::peg, definition nodes} -setup {
     parse peg $calc
@@ -208,8 +211,15 @@ END;}
     list [defs] [dict keys [::t get root undefined]]
 } -cleanup {
     cleanup
-} -result {{A {discard 1 {x {t a} {t b} {t c} {/ {.. a c} {t _}} alpha alnum {& {n B}} {! {n C}} {? {n D}} {* {n E}} {+ {n F}}}} B {leaf 1 {t x}} C {match 1 {x {t \\} {t {
-}}}} D {value 1 {x {/ {n A} {n B}} {n C}}} E {value 1 {n B}} F {value 1 dot}} {}}
+} -result [list [dict create \
+    A [list discard 1 [list x \
+	{t a} {t b} {t c} {/ {.. a c} {t _}} alpha alnum \
+	{& {n B}} {! {n C}} {? {n D}} {* {n E}} {+ {n F}}]] \
+    B {leaf 1 {t x}} \
+    C [list match 1 [list x {t \\} [list t \n]]] \
+    D {value 1 {x {/ {n A} {n B}} {n C}}} \
+    E {value 1 {n B}} \
+    F {value 1 dot}] {}]
 
 test page-util-norm-peg-1.9 {norm::peg, start expression not a single symbol} -setup {
     parse peg {PEG g (A B) A <- 'a'; END;}
