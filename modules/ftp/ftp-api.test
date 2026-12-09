@@ -720,7 +720,15 @@ test ftp-5.0 {List, current directory} -setup {
 } -cleanup {
     disconnect $s
     unset s
-} -match glob -result {{{-rw-r--r--   1 joe  users       6 Jan 02  2020 a.txt} {-rw-r--r--   1 joe  users     100 Jan 02  2020 big.txt} {-rw-r--r--   1 joe  users       8 Jan 02  2020 data.bin} {drwxr-xr-x   2 joe  users       0 Nov 21 10:00 empty} {drwxr-xr-x   2 joe  users       0 Nov 21 10:00 pub}} {{TYPE A} {PORT 127,0,0,1,*} LIST {TYPE I}} binary}
+} -match glob -result [list \
+    [list \
+	{-rw-r--r--   1 joe  users       6 Jan 02  2020 a.txt} \
+	{-rw-r--r--   1 joe  users     100 Jan 02  2020 big.txt} \
+	{-rw-r--r--   1 joe  users       8 Jan 02  2020 data.bin} \
+	{drwxr-xr-x   2 joe  users       0 Nov 21 10:00 empty} \
+	{drwxr-xr-x   2 joe  users       0 Nov 21 10:00 pub}] \
+    {{TYPE A} {PORT 127,0,0,1,*} LIST {TYPE I}} \
+    binary]
 
 test ftp-5.1 {List, directory and pattern} -setup {
     set s [connect]
