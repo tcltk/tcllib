@@ -263,7 +263,14 @@ test doctools-toc-api-2.10 {container serialize doctoc via exporter} -setup {
 } -cleanup {
     I destroy
     E destroy
-} -result "\[toc_begin L T\]\[item a.man A {First doc}\]\[division_start D d.man\]\[item b.man B {Second doc}\]\[division_end\]\[toc_end\]"
+} -result [join {
+    {[toc_begin L T]}
+    {[item a.man A {First doc}]}
+    {[division_start D d.man]}
+    {[item b.man B {Second doc}]}
+    {[division_end]}
+    {[toc_end]}
+} {}]
 
 # -------------------------------------------------------------------------
 # doctools::toc::parse: variables and include paths
@@ -514,7 +521,14 @@ test doctools-toc-api-5.1 {export serial: default format is doctoc} -setup {
     stripcomments [E export serial $canon]
 } -cleanup {
     E destroy
-} -result "\[toc_begin L T\]\[item a.man A {First doc}\]\[division_start D d.man\]\[item b.man B {Second doc}\]\[division_end\]\[toc_end\]"
+} -result [join {
+    {[toc_begin L T]}
+    {[item a.man A {First doc}]}
+    {[division_start D d.man]}
+    {[item b.man B {Second doc}]}
+    {[division_end]}
+    {[toc_end]}
+} {}]
 
 test doctools-toc-api-5.2 {export serial: non-canonical input} -setup {
     doctools::toc::export E
@@ -550,7 +564,19 @@ test doctools-toc-api-5.5 {export: text plugin, map} -constraints {
     E export serial $canon text
 } -cleanup {
     E destroy
-} -result "L -- T\n======\n\nhttp://example.org/a.html : A\n    First doc\n\nd.man : D\n---------\n\n    b.man : B\n        Second doc"
+} -result [join {
+    {L -- T}
+    {======}
+    {}
+    {http://example.org/a.html : A}
+    {    First doc}
+    {}
+    {d.man : D}
+    {---------}
+    {}
+    {    b.man : B}
+    {        Second doc}
+} \n]
 
 test doctools-toc-api-5.6 {export: wiki plugin, map} -setup {
     doctools::toc::export E
@@ -559,7 +585,13 @@ test doctools-toc-api-5.6 {export: wiki plugin, map} -setup {
     E export serial $canon wiki
 } -cleanup {
     E destroy
-} -result "**L -- T**\n\n   * \[a.man%|%A\] : First doc\n   * \[d.man%|%D\]\n   ** \[http://example.org/b.html%|%B\] : Second doc"
+} -result [join {
+    {**L -- T**}
+    {}
+    {   * [a.man%|%A] : First doc}
+    {   * [d.man%|%D]}
+    {   ** [http://example.org/b.html%|%B] : Second doc}
+} \n]
 
 test doctools-toc-api-5.7 {export: html plugin, map} -constraints {
     knownBug
