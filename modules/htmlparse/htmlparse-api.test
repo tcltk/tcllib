@@ -362,7 +362,19 @@ test htmlparse-api-6.4 {2tree: paragraphs and list items without end tags} -setu
     tdump t
 } -cleanup {
     t destroy
-} -result {{0 root} {1 hmstart {}} {2 body {}} {3 p {}} {4 PCDATA a} {3 p {}} {4 PCDATA b} {4 ul {}} {5 li {}} {6 PCDATA i1} {5 li {}} {6 PCDATA i2}}
+} -result [list \
+    {0 root} \
+    {1 hmstart {}} \
+    {2 body {}} \
+    {3 p {}} \
+    {4 PCDATA a} \
+    {3 p {}} \
+    {4 PCDATA b} \
+    {4 ul {}} \
+    {5 li {}} \
+    {6 PCDATA i1} \
+    {5 li {}} \
+    {6 PCDATA i2}]
 
 test htmlparse-api-6.5 {2tree: text behind a closing tag belongs to the parent} -setup {
     struct::tree t
@@ -380,7 +392,16 @@ test htmlparse-api-6.6 {2tree: text behind empty elements} -setup {
     tdump t
 } -cleanup {
     t destroy
-} -result {{0 root} {1 hmstart {}} {2 div {}} {3 img src=x} {3 PCDATA a} {3 br {}} {3 PCDATA b} {3 input name=q} {3 PCDATA c}}
+} -result [list \
+    {0 root} \
+    {1 hmstart {}} \
+    {2 div {}} \
+    {3 img src=x} \
+    {3 PCDATA a} \
+    {3 br {}} \
+    {3 PCDATA b} \
+    {3 input name=q} \
+    {3 PCDATA c}]
 
 test htmlparse-api-6.7 {2tree: missing and unmatched closing tags} -setup {
     struct::tree t
