@@ -268,7 +268,9 @@ test practcl-api-6.1 {doexec, runs the command and echoes it} -setup {
 } -cleanup {
     file delete -force $d
     unset d script out
-} -result {a b} -output "[list [info nameofexecutable] [file join $::PracWork exec s.tcl] [file join $::PracWork exec out.txt] a b]\n"
+} -result {a b} -output "[list [info nameofexecutable] \
+    [file join $::PracWork exec s.tcl] \
+    [file join $::PracWork exec out.txt] a b]\n"
 
 test practcl-api-6.2 {doexec, error of the command} -body {
     ::practcl::doexec [info nameofexecutable] [file join $::PracWork no-such-script.tcl]
@@ -301,7 +303,9 @@ test practcl-api-6.4 {dotclexec runs a script with the current interpreter} -set
 } -cleanup {
     file delete -force $d
     unset d script out
-} -result 1 -output "[list [info nameofexecutable] [file join $::PracWork tclexec s.tcl] [file join $::PracWork tclexec out.txt]]\n"
+} -result 1 -output "[list [info nameofexecutable] \
+    [file join $::PracWork tclexec s.tcl] \
+    [file join $::PracWork tclexec out.txt]]\n"
 
 test practcl-api-6.5 {domake runs make in the directory} -constraints makeExe -setup {
     set d [pdir make]
@@ -886,7 +890,10 @@ test practcl-api-20.1 {grep over several files} -setup {
 } -cleanup {
     file delete $a $b
     unset a b
-} -result [list [file join $::PracWork a.txt]:1:foo [file join $::PracWork a.txt]:3:foobar [file join $::PracWork b.txt]:2:foo2]
+} -result [list \
+    [file join $::PracWork a.txt]:1:foo \
+    [file join $::PracWork a.txt]:3:foobar \
+    [file join $::PracWork b.txt]:2:foo2]
 
 test practcl-api-20.2 {grep, regular expression, no match} -setup {
     set a [pwrite [file join $::PracWork a.txt] "foo\nbar\nfoobar\n"]
@@ -1084,7 +1091,9 @@ test practcl-api-24.6 {_pkgindex_directory, tcl modules} -setup {
 } -cleanup {
     file delete -force $d
     unset d
-} -result {{package ifneeded mod 1.5 [list source [file join $dir mod-1.5.tm]]} {package ifneeded realname 0.2 [list source [file join $dir pm-0.1.tm]]}}
+} -result [list \
+    {package ifneeded mod 1.5 [list source [file join $dir mod-1.5.tm]]} \
+    {package ifneeded realname 0.2 [list source [file join $dir pm-0.1.tm]]}]
 
 test practcl-api-24.7 {_pkgindex_path_subdir} -setup {
     set d [pdir pkgsub]
@@ -1394,14 +1403,26 @@ test practcl-api-30.1 {doctool argspec, documented example} -setup {
     DT destroy
 } -result {a {positional 1 mandatory 1} b {positional 1 mandatory 1} c {positional 1 mandatory 0 default 10}}
 
-test practcl-api-30.2 {doctool argspec, args and dictargs} -setup {
-    ::practcl::doctool create ::DT
-} -body {
-    list [DT argspec {a args}] \
-	[DT argspec {{dictargs {-opt {default 1} name: {mandatory 1}}}}]
-} -cleanup {
-    DT destroy
-} -result {{a {positional 1 mandatory 1} args {positional 1 mandatory 0}} {dictargs {positional 1 mandatory 1} opt {positional 1 mandatory 0 default 1} name {positional 1 mandatory 1}}}
+foreach {what spec expected} {
+    args {a args} {
+	a    {positional 1 mandatory 1}
+	args {positional 1 mandatory 0}
+    }
+    dictargs {{dictargs {-opt {default 1} name: {mandatory 1}}}} {
+	dictargs {positional 1 mandatory 1}
+	opt      {positional 1 mandatory 0 default 1}
+	name     {positional 1 mandatory 1}
+    }
+} {
+    test practcl-api-30.2.$what "doctool argspec, $what" -setup {
+	::practcl::doctool create ::DT
+    } -body {
+	DT argspec $spec
+    } -cleanup {
+	DT destroy
+    } -result [dict create {*}$expected]
+}
+unset what spec expected
 
 test practcl-api-30.3 {doctool argspec, bad argument} -setup {
     ::practcl::doctool create ::DT
@@ -1425,7 +1446,10 @@ test practcl-api-30.5 {doctool comment, fields ending in a colon} -setup {
     DT comment "title: Something really cool\nauthor: Sean Woods\nauthor: John Doe\ndescription:\nThis does something really cool!\ndesc: More."
 } -cleanup {
     DT destroy
-} -result "description {This does something really cool!\nMore.\n} title {Something really cool\n} author {Sean Woods\nJohn Doe\n}"
+} -result [dict create \
+    description "This does something really cool!\nMore.\n" \
+    title       "Something really cool\n" \
+    author      "Sean Woods\nJohn Doe\n"]
 
 test practcl-api-30.6 {doctool comment, arglist is an alias of argspec} -setup {
     ::practcl::doctool create ::DT
@@ -1493,7 +1517,14 @@ test practcl-api-30.9 {doctool manpage without content} -setup {
     DT manpage
 } -cleanup {
     DT destroy
-} -result "\[comment {-*- tcl -*- doctools manpage}\]\n\[vset PACKAGE_VERSION 0.0\]\n\[manpage_begin Your_Module_Here n \[vset PACKAGE_VERSION\]\]\n\n\n\[manpage_end\]\n"
+} -result "[join {
+    {[comment {-*- tcl -*- doctools manpage}]}
+    {[vset PACKAGE_VERSION 0.0]}
+    {[manpage_begin Your_Module_Here n [vset PACKAGE_VERSION]]}
+    {}
+    {}
+    {[manpage_end]}
+} \n]\n"
 
 test practcl-api-30.10 {doctool proc with show_body includes internals} -setup {
     ::practcl::doctool create ::DT
@@ -1862,7 +1893,14 @@ test practcl-api-42.9 {make pkginfo} -setup {
 } -cleanup {
     PR destroy
     unset r
-} -result {{PKG_DIR libdir name os platform profile version zipfile} foo1.0 testprof testos /lib/x foo-1.0-testprof.zip 1}
+} -result [list \
+    {PKG_DIR libdir name os platform profile version zipfile} \
+    foo1.0 \
+    testprof \
+    testos \
+    /lib/x \
+    foo-1.0-testprof.zip \
+    1]
 
 test practcl-api-42.10 {make depends, trigger, todo, do} -setup {
     mkproject ::PR
@@ -2060,7 +2098,11 @@ test practcl-api-43.7 {tcltype generates the type functions} -setup {
     }
 } -cleanup {
     LB destroy
-} -result {foo_tclobjtype FooObj_freeIntRepProc dupFoo {FooObj_freeIntRepProc FooObj_setFromAnyProc FooObj_updateStringRepProc}}
+} -result [list \
+    foo_tclobjtype \
+    FooObj_freeIntRepProc \
+    dupFoo \
+    {FooObj_freeIntRepProc FooObj_setFromAnyProc FooObj_updateStringRepProc}]
 
 test practcl-api-43.8 {tcltype keeps an explicit cname} -constraints knownBug -setup {
     # "dict exists tcltype $name cname" tests the literal string.
@@ -2210,17 +2252,28 @@ test practcl-api-44.2 {package-ifneeded, null passthrough and aliases} -setup {
     LB package-ifneeded foo_alias
 } -cleanup {
     LB destroy
-} -result "package ifneeded foo 1.0 \[list package provide foo 1.0\]\n\npackage ifneeded foo_alias 1.0 {package require foo 1.0 ; package provide foo_alias 1.0}"
+} -result [join {
+    {package ifneeded foo 1.0 [list package provide foo 1.0]}
+    {package ifneeded foo_alias 1.0 {package require foo 1.0 ; package provide foo_alias 1.0}}
+} \n\n]
 
-test practcl-api-44.3 {package-ifneeded, output_tcl and shared library} -setup {
-    ::practcl::library create ::LB {name foo pkg_vers 2.0 output_tcl foo.tcl}
-    ::practcl::library create ::LB2 {name bar SHARED_BUILD 1 libfile libbar.so}
-} -body {
-    list [LB package-ifneeded] [LB2 package-ifneeded]
-} -cleanup {
-    LB destroy
-    LB2 destroy
-} -result {{package ifneeded foo 2.0 [list source [file join $dir foo.tcl]]} {package ifneeded bar 0.1a [list load [file join $dir libbar.so] bar]}}
+foreach {what cfg expected} {
+    output_tcl
+	{name foo pkg_vers 2.0 output_tcl foo.tcl}
+	{package ifneeded foo 2.0 [list source [file join $dir foo.tcl]]}
+    shared_library
+	{name bar SHARED_BUILD 1 libfile libbar.so}
+	{package ifneeded bar 0.1a [list load [file join $dir libbar.so] bar]}
+} {
+    test practcl-api-44.3.$what "package-ifneeded, $what" -setup {
+	::practcl::library create ::LB $cfg
+    } -body {
+	LB package-ifneeded
+    } -cleanup {
+	LB destroy
+    } -result $expected
+}
+unset what cfg expected
 
 test practcl-api-44.4 {shared_library, static_library} -setup {
     ::practcl::library create ::LB {name Foo version 1.2 libprefix lib
@@ -2288,7 +2341,12 @@ test practcl-api-45.2 {build-cflags} -setup {
 } -cleanup {
     PR destroy
     unset -nocomplain r n v d NAME
-} -result {foo 1.2 FOO 1 {-DX=1 -DPACKAGE_NAME="foo" -DPACKAGE_VERSION="1.2" -DPACKAGE_TARNAME="foo" -DPACKAGE_STRING="foo\ 1.2"}}
+} -result [list foo 1.2 FOO 1 [join [list \
+    -DX=1 \
+    -DPACKAGE_NAME="foo" \
+    -DPACKAGE_VERSION="1.2" \
+    -DPACKAGE_TARNAME="foo" \
+    {-DPACKAGE_STRING="foo\ 1.2"}]]]
 
 test practcl-api-45.3 {build-cflags, default version} -setup {
     ::practcl::project create ::PR {name bar}
@@ -2376,26 +2434,30 @@ test practcl-api-47.1 {claim_option of the distribution classes} -body {
 	[::practcl::distribution.git claim_option]
 } -result {Unknown snapshot fossil git}
 
-test practcl-api-47.2 {claim_path detects the source markers} -setup {
-    set d [pdir claim]
-    file mkdir [file join $d git .git] [file join $d none]
-    pwrite [file join $d fsl .fslckout] {}
-    pwrite [file join $d fsl2 _FOSSIL_] {}
-    pwrite [file join $d snap .download] {}
-} -body {
-    set r {}
-    foreach c {distribution distribution.snapshot distribution.fossil distribution.git} {
+foreach {c expected} {
+    distribution          {false false false false false}
+    distribution.snapshot {false false false true false}
+    distribution.fossil   {false true true false false}
+    distribution.git      {true false false false false}
+} {
+    test practcl-api-47.2.$c "claim_path, $c" -setup {
+	set d [pdir claim]
+	file mkdir [file join $d git .git] [file join $d none]
+	pwrite [file join $d fsl .fslckout] {}
+	pwrite [file join $d fsl2 _FOSSIL_] {}
+	pwrite [file join $d snap .download] {}
+    } -body {
 	set l {}
 	foreach p {git fsl fsl2 snap none} {
 	    lappend l [::practcl::$c claim_path [file join $d $p]]
 	}
-	lappend r $l
-    }
-    set r
-} -cleanup {
-    file delete -force $d
-    unset d r l c p
-} -result {{false false false false false} {false false false true false} {false true true false false} {true false false false false}}
+	set l
+    } -cleanup {
+	file delete -force $d
+	unset d l p
+    } -result $expected
+}
+unset c expected
 
 test practcl-api-47.3 {claim_object uses the urls} -setup {
     mksub ::SP srcdir /nonexist fossil_url http://example.invalid/f
