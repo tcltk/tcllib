@@ -241,7 +241,12 @@ test cache-async-api-4.2 {clear forces a reload from the provider} -setup {
 } -cleanup {
     ca destroy
     set ::log {}
-} -result {{PROVIDER_VALUE get KEY ::ca} {DONE set KEY value-KEY} {DONE set KEY value-KEY} {PROVIDER_VALUE get KEY ::ca} {DONE set KEY value-KEY}}
+} -result [list \
+    {PROVIDER_VALUE get KEY ::ca} \
+    {DONE set KEY value-KEY} \
+    {DONE set KEY value-KEY} \
+    {PROVIDER_VALUE get KEY ::ca} \
+    {DONE set KEY value-KEY}]
 
 test cache-async-api-4.3 {clear all forces a reload from the provider} -setup {
     cache::async ca PROVIDER_VALUE
