@@ -429,9 +429,10 @@ test fileutil-api-7.4 {fileType, missing file} -setup {
     unset base
 } -returnCodes error -match glob -result {file not found: '*nope'}
 
+# A bare "/c" is only volume relative on Windows.
 test fileutil-api-7.5 {relative, mixed path types} -body {
-    fileutil::relative a/b /c
-} -returnCodes error -result {Unable to compute relation for paths of different pathtypes: relative vs. absolute, (a/b vs. /c)}
+    fileutil::relative a/b [file normalize /c]
+} -returnCodes error -result "Unable to compute relation for paths of different pathtypes: relative vs. absolute, (a/b vs. [file normalize /c])"
 
 test fileutil-api-7.6 {stripN, more elements than in the path} -body {
     fileutil::stripN a/b/c 5
