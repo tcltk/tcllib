@@ -241,20 +241,26 @@ test mime-api-1.25 {initialize: canonical body from -file} -setup {
     unset f tok
 } -result [list "line 1\nline 2\n" 14]
 
-test mime-api-1.26 {initialize: parse errors} -body {
-    set res {}
-    foreach msg [list \
+foreach {n what msg err} [list \
+    1 {missing boundary} \
 	"Content-Type: multipart/mixed\n\nx" \
+	{boundary parameter is missing in multipart/mixed} \
+    2 {unterminated multipart} \
 	"Content-Type: multipart/mixed; boundary=b\n\n--b\n\nx" \
+	{end-of-string encountered while parsing multipart/mixed} \
+    3 {duplicate Content-Type} \
 	"Content-Type: text/plain\nContent-Type: text/html\n\nx" \
-	"Content-Transfer-Encoding: 7bit\nContent-Transfer-Encoding: 8bit\n\nx"] {
-	catch {mime::initialize -string $msg} r
-	lappend res $r
-    }
-    set res
-} -cleanup {
-    unset res msg r
-} -result {{boundary parameter is missing in multipart/mixed} {end-of-string encountered while parsing multipart/mixed} {multiple Content-Type fields starting with Content-Type: text/html} {multiple Content-Transfer-Encoding fields starting with Content-Transfer-Encoding: 8bit}}
+	{multiple Content-Type fields starting with Content-Type: text/html} \
+    4 {duplicate Content-Transfer-Encoding} \
+	"Content-Transfer-Encoding: 7bit\nContent-Transfer-Encoding: 8bit\n\nx" \
+	"multiple Content-Transfer-Encoding fields starting with\
+	    Content-Transfer-Encoding: 8bit" \
+] {
+    test mime-api-1.26.$n "initialize: parse error, $what" -body {
+	mime::initialize -string $msg
+    } -returnCodes error -result $err
+}
+unset n what msg err
 
 test mime-api-1.27 {initialize: empty message defaults to text/plain} -body {
     set tok [mime::initialize -string ""]
