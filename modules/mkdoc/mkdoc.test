@@ -225,17 +225,41 @@ test mkdoc-2.5 {mkdoc, include file, relative to cwd} -setup {
     unset -nocomplain in cwd
 } -result {Before. {Included *one*.} {Included two.} After.}
 
+# The error leaves the channel of the input file open (see mkdoc-2.6.1).
+# On Windows the open channel locks doc.tcl: the cleanup here and in
+# every later test writing doc.tcl would fail with "permission denied",
+# so the channels left open are closed before the files are deleted.
 test mkdoc-2.6 {mkdoc, missing include file} -setup {
     set in [writeFile doc.tcl "#' #include \"nosuchinclude.md\"\n"]
     set cwd [pwd]
     cd [temporaryDirectory]
+    set before [chan names]
 } -body {
     mkdoc::mkdoc $in [tempPath out.md]
 } -cleanup {
+    foreach c [chan names] {if {$c ni $before} {close $c}}
     cd $cwd
     rmFiles doc.tcl out.md
-    unset -nocomplain in cwd
+    unset -nocomplain in cwd before c
 } -returnCodes error -result {Cannot open include file nosuchinclude.md: couldn't open "nosuchinclude.md": no such file or directory}
+
+# The channel of the input file is not closed when an include file
+# cannot be opened.
+test mkdoc-2.6.1 {mkdoc, missing include file, input channel is closed} -constraints knownBug -setup {
+    set in [writeFile doc.tcl "#' #include \"nosuchinclude.md\"\n"]
+    set cwd [pwd]
+    cd [temporaryDirectory]
+    set before [chan names]
+} -body {
+    catch {mkdoc::mkdoc $in [tempPath out.md]}
+    set leaked [lmap c [chan names] {if {$c in $before} continue; set c}]
+    llength $leaked
+} -cleanup {
+    foreach c $leaked {close $c}
+    cd $cwd
+    rmFiles doc.tcl out.md
+    unset -nocomplain in cwd before leaked c
+} -result 0
 
 test mkdoc-2.7 {mkdoc, code without documentation} -setup {
     set in [writeFile doc.tcl "proc a {} {}\n# plain comment\n"]
