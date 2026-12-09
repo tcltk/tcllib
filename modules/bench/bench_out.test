@@ -57,6 +57,22 @@ proc rmstyles {} {
     }
 }
 
+# The channels opened since the list "before" was taken.
+# ::bench::in::read does not close the file when it rejects the format
+# (bench-in-1.7); the tests close such channels, otherwise the file
+# cannot be deleted on Windows.
+proc newChannels {before} {
+    set res {}
+    foreach ch [chan names] {
+        if {$ch ni $before} {lappend res $ch}
+    }
+    return $res
+}
+
+proc closeNewChannels {before} {
+    foreach ch [newChannels $before] {close $ch}
+}
+
 # Write a file with the given header line and contents.
 proc mkfile {name header contents} {
     set path [file join [tcltest::temporaryDirectory] $name]
@@ -245,31 +261,36 @@ test bench-in-1.4 {read, text format, versions of different length} -constraints
 
 test bench-in-1.5 {read, not a benchmark file} -setup {
     set f [mkfile bench-in-1.5 "" "something else"]
+    set channels [chan names]
 } -body {
     ::bench::in::read $f
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f
+    unset f channels
 } -returnCodes error -result {Bad file format, not a benchmark file}
 
 test bench-in-1.6 {read, unknown format} -constraints knownBug -setup {
     set f [mkfile bench-in-1.6 "# -*- tcl -*- bench/xml" ""]
+    set channels [chan names]
 } -body {
     ::bench::in::read $f
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f
+    unset f channels
 } -returnCodes error -result {Bad format "xml", expected text, csv, or raw}
 
 test bench-in-1.7 {read, the file is closed after an error} -constraints knownBug -setup {
     set f [mkfile bench-in-1.7 "" "something else"]
-    set n [llength [chan names]]
+    set channels [chan names]
 } -body {
     catch {::bench::in::read $f}
-    expr {[llength [chan names]] - $n}
+    llength [newChannels $channels]
 } -cleanup {
+    closeNewChannels $channels
     file delete $f
-    unset f n
+    unset f channels
 } -result 0
 
 test bench-in-1.8 {read, non-existing file} -body {
@@ -293,6 +314,8 @@ test bench-in-1.9 {read, output of bench::out::csv} -constraints knownBug -setup
 rename sorted {}
 rename rmstyles {}
 rename mkfile {}
+rename newChannels {}
+rename closeNewChannels {}
 unset data
 
 testsuiteCleanup
