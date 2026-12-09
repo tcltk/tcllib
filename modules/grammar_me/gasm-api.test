@@ -314,7 +314,10 @@ test gasm-api-cmd-2.0 {Cmd creates linked instructions with arguments} -setup {
 } -cleanup {
     gasmtest::cleanup
     unset -nocomplain ::gasmtest::r
-} -result {{} {{isv_terminal {foo a b c} always} {{.NOP {}} {ict_advance {Expected x}} always} {{ict_advance {Expected x}} isv_terminal always}}}
+} -result [list {} [list \
+    {isv_terminal {foo a b c} always} \
+    {{.NOP {}} {ict_advance {Expected x}} always} \
+    {{ict_advance {Expected x}} isv_terminal always}]]
 
 test gasm-api-cmd-2.1 {Cmd uses the condition code, then resets it to always} -setup {
     gasmtest::setup
@@ -567,7 +570,12 @@ test gasm-api-inline-2.0 {Inline links an earlier sequence} -setup {
 } -cleanup {
     gasmtest::cleanup
     unset -nocomplain ::gasmtest::r
-} -result {{} 1 1 1 {{pre {.NOP SUB} ok} {subwork {.NOP Exit'OK} ok} {{.NOP Exit'OK} post always} {{.NOP MAIN} pre always} {{.NOP SUB} subwork always}}}
+} -result [list {} 1 1 1 [list \
+    {pre {.NOP SUB} ok} \
+    {subwork {.NOP Exit'OK} ok} \
+    {{.NOP Exit'OK} post always} \
+    {{.NOP MAIN} pre always} \
+    {{.NOP SUB} subwork always}]]
 
 #- - -- --- ----- -------- ------------- ---------------------
 rename ::gasmtest::setup {}
