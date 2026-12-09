@@ -146,7 +146,7 @@ test processman-2.5 {spawn, nonexistent command} -setup {
     cleanupProcs
 } -body {
     ::processman::spawn bad /nonexistent/command/for/processman
-} -returnCodes error -match glob -result {couldn't execute "/nonexistent/command/for/processman"*}
+} -returnCodes error -match glob -result "couldn't execute \"[string map {\\ \\\\} [file nativename /nonexistent/command/for/processman]]\"*"
 
 test processman-2.6 {running, after the process exited} -constraints {sleep ps} -setup {
     cleanupProcs
