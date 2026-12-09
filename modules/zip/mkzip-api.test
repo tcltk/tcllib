@@ -39,6 +39,22 @@ proc readfile {name} {
     return $data
 }
 
+# The channels opened since the list "before" was taken.  mkzip leaves
+# the archive open when the -runtime file cannot be read
+# (zipfile-mkzip-api-4.5); the tests close such channels, otherwise the
+# archive cannot be deleted on Windows.
+proc newChannels {before} {
+    set res {}
+    foreach ch [chan names] {
+	if {$ch ni $before} {lappend res $ch}
+    }
+    return $res
+}
+
+proc closeNewChannels {before} {
+    foreach ch [newChannels $before] {close $ch}
+}
+
 # Global comment and {path content} pairs of a zip archive.
 proc zipdata {path} {
     zipfile::decode::open $path
@@ -90,11 +106,14 @@ test zipfile-mkzip-api-1.2 {-directory: default exclude patterns} -setup {
     unset src zip
 } -result {a.txt b.log sub/ sub/e.txt}
 
+# Files whose names begin with a dot are found by glob on Windows but
+# not on Unix, so the .# files are excluded explicitly when the default
+# patterns are replaced.
 test zipfile-mkzip-api-1.3 {-exclude replaces the default patterns} -setup {
     set src [mksrc]
     set zip [makeFile {} mkzip-api.zip]
 } -body {
-    zipfile::mkzip::mkzip $zip -exclude {*.log} -directory $src
+    zipfile::mkzip::mkzip $zip -exclude {*.log .#* */.#*} -directory $src
     lsort [zipfile::decode::content $zip]
 } -cleanup {
     removeDirectory mkzip-api-src
@@ -106,7 +125,7 @@ test zipfile-mkzip-api-1.4 {-exclude: several patterns, directories} -setup {
     set src [mksrc]
     set zip [makeFile {} mkzip-api.zip]
 } -body {
-    zipfile::mkzip::mkzip $zip -exclude {*.log *~ sub/* */CVS/* CVS/*} -directory $src
+    zipfile::mkzip::mkzip $zip -exclude {*.log *~ sub/* */CVS/* CVS/* .#*} -directory $src
     lsort [zipfile::decode::content $zip]
 } -cleanup {
     removeDirectory mkzip-api-src
@@ -336,14 +355,37 @@ test zipfile-mkzip-api-4.3 {-runtime takes precedence over -zipkit} -setup {
 test zipfile-mkzip-api-4.4 {-runtime: missing prefix file} -setup {
     set src [mksrc]
     set zip [makeFile {} mkzip-api.zip]
+    set channels [chan names]
 } -body {
     zipfile::mkzip::mkzip $zip -runtime [file join $src nonexistent] \
 	-directory [file join $src sub]
 } -cleanup {
+    closeNewChannels $channels
     removeDirectory mkzip-api-src
     removeFile mkzip-api.zip
-    unset src zip
+    unset src zip channels
 } -returnCodes error -match glob -result {couldn't open "*nonexistent": no such file or directory}
+
+# The archive is opened before the -runtime file and stays open when
+# that file cannot be read.
+test zipfile-mkzip-api-4.5 {-runtime: missing prefix file leaves no open channel} -constraints {
+    knownBug
+} -setup {
+    set src [mksrc]
+    set zip [makeFile {} mkzip-api.zip]
+    set channels [chan names]
+} -body {
+    catch {
+	zipfile::mkzip::mkzip $zip -runtime [file join $src nonexistent] \
+	    -directory [file join $src sub]
+    }
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    removeDirectory mkzip-api-src
+    removeFile mkzip-api.zip
+    unset src zip channels
+} -result 0
 
 # -------------------------------------------------------------------------
 # -prepend-base-directory with a value, as documented
@@ -388,6 +430,8 @@ rename writefile {}
 rename readfile {}
 rename zipdata {}
 rename mksrc {}
+rename newChannels {}
+rename closeNewChannels {}
 unset allbytes
 
 testsuiteCleanup
