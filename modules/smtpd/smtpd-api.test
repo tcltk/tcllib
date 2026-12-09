@@ -429,7 +429,17 @@ test smtpd-4.0 {MAIL, RCPT, DATA, deliver} -setup {
 } -cleanup {
     stopserver
     unset delivered port r from to data
-} -result {{{250 127.0.0.1 Hello client [127.0.0.1], pleased to meet you} {250 OK} {250 OK}} {354 Enter mail, end with "." on a line by itself} 1 {221 127.0.0.1 Service closing transmission channel} <a@example.com> <b@example.com> {{Subject: test} {} hello} {Return-Path: <a@example.com>} 1}
+} -result [list \
+    [list {250 127.0.0.1 Hello client [127.0.0.1], pleased to meet you} \
+	{250 OK} {250 OK}] \
+    {354 Enter mail, end with "." on a line by itself} \
+    1 \
+    {221 127.0.0.1 Service closing transmission channel} \
+    <a@example.com> \
+    <b@example.com> \
+    {{Subject: test} {} hello} \
+    {Return-Path: <a@example.com>} \
+    1]
 
 test smtpd-4.1 {DATA, trace lines} -setup {
     set delivered {}
