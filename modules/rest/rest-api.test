@@ -854,7 +854,20 @@ test rest-iface-1.17 {body mime_multipart} -setup {
 } -cleanup {
     ::srv::idel tst
     ::srv::reset
-} -result "\n--_000-MIME_SEPERATOR\nContent-Type: text/plain\n\nhello\n\n--_000-MIME_SEPERATOR\nContent-Type: text/html\n\n<b/>\n\n--_000-MIME_SEPERATOR--\n"
+} -result [join {
+    {}
+    --_000-MIME_SEPERATOR
+    {Content-Type: text/plain}
+    {}
+    hello
+    {}
+    --_000-MIME_SEPERATOR
+    {Content-Type: text/html}
+    {}
+    <b/>
+    {}
+    --_000-MIME_SEPERATOR--
+} \n]\n
 
 # The content type is put into the config at call time, after the request
 # headers were already built from it, so it is never sent.
