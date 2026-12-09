@@ -260,7 +260,13 @@ test fumagic.cfront-1.12 {compile, offsets} -setup {
 } -cleanup {
     removeFile off.magic
     unset -nocomplain f t
-} -result {{[N byte [R 2] 0 0 {} {} == 1]} {[N byte [I 4 ulelong 0 + 0 0] 0 0 {} {} == 2]} {[N byte [I 4 ubelong 0 + 0 2] 0 0 {} {} == 3]} {[N byte [I 4 uleshort 0 * 0 3] 0 0 {} {} == 4]} {[N byte [I 4 byte 0 + 0 0] 0 0 {} {} == 5]} {[N byte [R [I 4 ulelong 0 + 0 0]] 0 0 {} {} == 6]}}
+} -result [list \
+    {[N byte [R 2] 0 0 {} {} == 1]} \
+    {[N byte [I 4 ulelong 0 + 0 0] 0 0 {} {} == 2]} \
+    {[N byte [I 4 ubelong 0 + 0 2] 0 0 {} {} == 3]} \
+    {[N byte [I 4 uleshort 0 * 0 3] 0 0 {} {} == 4]} \
+    {[N byte [I 4 byte 0 + 0 0] 0 0 {} {} == 5]} \
+    {[N byte [R [I 4 ulelong 0 + 0 0]] 0 0 {} {} == 6]}]
 
 test fumagic.cfront-1.13 {compile, name and use} -setup {
     set f [magicfile named.magic [join {
