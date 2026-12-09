@@ -199,7 +199,13 @@ test fumagic.cfront-1.8 {compile, numeric types and operators} -setup {
 } -cleanup {
     removeFile num.magic
     unset -nocomplain f t
-} -result {{[N belong 0 0 0 {} {} == -889270259]} {[N byte 4 0 0 & 15 == 3]} {[N ubyte 4 0 0 {} {} > 100]} {[N leshort 4 0 0 {} {} != 0]} {[N byte 4 0 0 {} {} x {}]} {[N lelong 6 0 0 {} {} & 128]}}
+} -result [list \
+    {[N belong 0 0 0 {} {} == -889270259]} \
+    {[N byte 4 0 0 & 15 == 3]} \
+    {[N ubyte 4 0 0 {} {} > 100]} \
+    {[N leshort 4 0 0 {} {} != 0]} \
+    {[N byte 4 0 0 {} {} x {}]} \
+    {[N lelong 6 0 0 {} {} & 128]}]
 
 test fumagic.cfront-1.9 {compile, numeric tests on the same field become a switch} -setup {
     set f [magicfile sw.magic [join {
@@ -232,7 +238,13 @@ test fumagic.cfront-1.10 {compile, string tests} -setup {
 } -cleanup {
     removeFile str.magic
     unset -nocomplain f t
-} -result {{[S string 3 0 {} {} ne abc]} {[S string 3 0 {} {} > \0]} {[S string 3 0 c {} eq abc]} {[S search 3 0 {} 20 eq NEEDLE]} {[S regex 3 0 {} {} eq \[0-9\]+]} {[S pstring 3 0 H {} eq abc]}}
+} -result [list \
+    {[S string 3 0 {} {} ne abc]} \
+    {[S string 3 0 {} {} > \0]} \
+    {[S string 3 0 c {} eq abc]} \
+    {[S search 3 0 {} 20 eq NEEDLE]} \
+    {[S regex 3 0 {} {} eq \[0-9\]+]} \
+    {[S pstring 3 0 H {} eq abc]}]
 
 test fumagic.cfront-1.11 {compile, search without a range defaults to 100} -setup {
     set f [magicfile search.magic "0\tsearch\tNEEDLE\tfound"]
@@ -443,7 +455,19 @@ test fumagic.cfront-2.7 {generate, not compressed} -setup {
 } -cleanup {
     removeFile a.magic
     unset -nocomplain f
-} -result "variable named \{\n\n\}\nproc analyze \{\} \{\n\tif \{\[S string 0 0 \{\} \{\} eq AAA\]\} \{\n\t\t>\n\t\t\temit \{A file\}\n\t\t<\n\t\}\n\t\n\n\}\n"
+} -result "[join [list \
+    "variable named \{" \
+    "" \
+    "\}" \
+    "proc analyze \{\} \{" \
+    "\tif \{\[S string 0 0 \{\} \{\} eq AAA\]\} \{" \
+    "\t\t>" \
+    "\t\t\temit \{A file\}" \
+    "\t\t<" \
+    "\t\}" \
+    "\t" \
+    "" \
+    "\}"] \n]\n"
 
 test fumagic.cfront-2.8 {generate, not compressed, the script defines named and analyze} -setup {
     set f [magicfile named.magic [join {
@@ -526,7 +550,12 @@ test fumagic.cfront-3.1 {install replaces the recognizer of filetype} -setup {
 	removeFile $n
     }
     unset -nocomplain f d d1 d2 d3 d4 d5 r n
-} -result {{} {{{Foo file} {version 1}} {application x-foo} {foo fo}} {{{Foo file} {version 2}} {} {}} {{{Foo file}} {} {}} {text {} {}} {binary {} {}}}
+} -result [list {} \
+    [list {{Foo file} {version 1}} {application x-foo} {foo fo}] \
+    [list {{Foo file} {version 2}} {} {}] \
+    [list {{Foo file}} {} {}] \
+    [list text {} {}] \
+    [list binary {} {}]]
 
 test fumagic.cfront-3.2 {install, the original recognizer is back after restoring} -setup {
     set d [makeBinaryFile "GIF89a\x2b\x00\x40\x00\xf7\xff\x00" gif.dat]
