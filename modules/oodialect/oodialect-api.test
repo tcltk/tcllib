@@ -39,7 +39,12 @@ test oodialect-api-1.2 {create, structure of a new dialect} -body {
 	[info class superclass ::odtA::object]
 } -cleanup {
     namespace delete ::odtA
-} -result {{::odtA::class ::odtA::define ::odtA::dynamic_methods ::odtA::object} 1 ::oo::dialect::MotherOfAllMetaClasses ::odtA::class ::oo::object}
+} -result [list \
+    {::odtA::class ::odtA::define ::odtA::dynamic_methods ::odtA::object} \
+    1 \
+    ::oo::dialect::MotherOfAllMetaClasses \
+    ::odtA::class \
+    ::oo::object]
 
 test oodialect-api-1.3 {create, relative name is resolved in the caller's namespace} -body {
     namespace eval ::odtNs {
