@@ -300,7 +300,14 @@ test ldap-api-3.1 {search: result format} -setup {
     ldap::disconnect $h
     fakeldap::stop
     unset h
-} -result {{uid=a,ou=people,dc=example,dc=org {uid a cn {{User A}} mail {a@example.org a2@example.org}}} {uid=b,ou=people,dc=example,dc=org {uid b cn {{User B}}}}}
+} -result [list \
+    [list uid=a,ou=people,dc=example,dc=org [dict create \
+        uid  a \
+        cn   {{User A}} \
+        mail {a@example.org a2@example.org}]] \
+    [list uid=b,ou=people,dc=example,dc=org [dict create \
+        uid b \
+        cn  {{User B}}]]]
 
 test ldap-api-3.2 {search: request with default options} -setup {
     fakeldap::start

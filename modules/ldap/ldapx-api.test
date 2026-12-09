@@ -643,7 +643,8 @@ test ldapx-api-3.2 {ldif write: non-ASCII value is base64 encoded UTF-8} -setup 
     e destroy
     removeFile ldapx-api.ldif
     unset c
-} -result "version: 1\n\ndn: uid=joe,o=org\ncn:: [base64::encode [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]]\n\n"
+} -result "version: 1\n\ndn: uid=joe,o=org\ncn:: [base64::encode \
+    [encoding convertto utf-8 "\u0439\u043e\u0441\u0438\u043f"]]\n\n"
 
 test ldapx-api-3.3 {ldif write: change entries} -setup {
     ::ldapx::ldif create li
