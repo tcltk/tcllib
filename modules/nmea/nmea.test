@@ -535,7 +535,11 @@ test nmea-5.9 {open_file, lines may omit the leading $ and the checksum} -setup 
     resetNmea
     tcltest::removeFile nmea-5.9.txt
     unset -nocomplain path
-} -result {{REC {A 3 04 05 {} 09 12 {} {} 24 {} {} {} {} 2.5 1.3 2.1}} {REC {A 3 04 05 {} 09 12 {} {} 24 {} {} {} {} 2.5 1.3 2.1}} {REC2 1} {REC2 2}}
+} -result [list \
+    {REC {A 3 04 05 {} 09 12 {} {} 24 {} {} {} {} 2.5 1.3 2.1}} \
+    {REC {A 3 04 05 {} 09 12 {} {} 24 {} {} {} {} 2.5 1.3 2.1}} \
+    {REC2 1} \
+    {REC2 2}]
 
 test nmea-5.10 {open_file, CRLF line endings} -setup {
     resetNmea
