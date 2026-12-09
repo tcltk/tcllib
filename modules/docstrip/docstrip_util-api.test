@@ -603,7 +603,10 @@ test docstrip_util-api-8.7 {index_from_catalogue, -reportcmd} -setup {
 } -cleanup {
     file delete -force $dir
     unset dir ::items
-} -result {{Generating empty index file.} {Processing file: src.dtx} {Malformed version number x.y given for package dsutest::bad.}}
+} -result [list \
+    {Generating empty index file.} \
+    {Processing file: src.dtx} \
+    {Malformed version number x.y given for package dsutest::bad.}]
 
 test docstrip_util-api-8.8 {index_from_catalogue, -recursein} -setup {
     set dir [mkCatDir]

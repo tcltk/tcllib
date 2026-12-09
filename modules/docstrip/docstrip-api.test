@@ -246,19 +246,22 @@ test docstrip-api-8.1 {sourcefrom, missing file} -body {
     docstrip::sourcefrom [file join [temporaryDirectory] nonexisting.dtx] {}
 } -returnCodes error -match glob -result {couldn't open *nonexisting.dtx*}
 
-test docstrip-api-8.2 {sourcefrom, evaluated in caller context, result returned} -setup {
-    set f [makeFile [lines {% comment} {%<foo>set x foo} {%<!foo>set x notfoo} {set y [info script]} {set z $x$x}] ds.dtx]
-    proc caller {f terms} {
-	set r [docstrip::sourcefrom $f $terms]
-	list $x $y $r
-    }
-} -body {
-    list [caller $f foo] [caller $f {}]
-} -cleanup {
-    removeFile ds.dtx
-    rename caller {}
-    unset f
-} -result [list [list foo [file join [temporaryDirectory] ds.dtx] foofoo] [list notfoo [file join [temporaryDirectory] ds.dtx] notfoonotfoo]]
+foreach {terms x} {foo foo {} notfoo} {
+    test docstrip-api-8.2.$x "sourcefrom, terms {$terms}, caller context and result" -setup {
+	set f [makeFile [lines {% comment} {%<foo>set x foo} {%<!foo>set x notfoo} {set y [info script]} {set z $x$x}] ds.dtx]
+	proc caller {f terms} {
+	    set r [docstrip::sourcefrom $f $terms]
+	    list $x $y $r
+	}
+    } -body {
+	caller $f $terms
+    } -cleanup {
+	removeFile ds.dtx
+	rename caller {}
+	unset f
+    } -result [list $x [file join [temporaryDirectory] ds.dtx] $x$x]
+}
+unset terms x
 
 test docstrip-api-8.3 {sourcefrom, info script restored} -setup {
     set f [makeFile {set x 1} ds.dtx]
