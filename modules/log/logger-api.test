@@ -141,7 +141,15 @@ test logger-api-2.1 {each level command calls the logproc of its level} -setup {
     ${a}::delete
     foreach l [logger::levels] {rename memLog-$l {}}
     unset a l ::memlog
-} -result {debug {message debug} info {message info} notice {message notice} warn {message warn} error {message error} critical {message critical} alert {message alert} emergency {message emergency}}
+} -result [list \
+    debug     {message debug} \
+    info      {message info} \
+    notice    {message notice} \
+    warn      {message warn} \
+    error     {message error} \
+    critical  {message critical} \
+    alert     {message alert} \
+    emergency {message emergency}]
 
 test logger-api-2.2 {default log procs write to stdout} -setup {
     set a [logger::init apiA]
