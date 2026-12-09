@@ -874,7 +874,13 @@ test nntp-5.0 {article, by number} -setup {
 } -cleanup {
     disconnect $n
     unset n
-} -result {{{From: user1@example.com} {Subject: Test 1} {Message-ID: <1@test>} {Newsgroups: comp.lang.tcl} {} {Body of article 1}} {ARTICLE 1}}
+} -result [list [list \
+    {From: user1@example.com} \
+    {Subject: Test 1} \
+    {Message-ID: <1@test>} \
+    {Newsgroups: comp.lang.tcl} \
+    {} \
+    {Body of article 1}] {ARTICLE 1}]
 
 test nntp-5.1 {article, dot-stuffed lines} -setup {
     set n [connect]
@@ -1309,7 +1315,10 @@ test nntp-10.0 {list} -setup {
 } -cleanup {
     disconnect $n
     unset n
-} -result {{{comp.lang.tcl 0000000003 0000000001 y} {alt.test 0000000000 0000000001 n} {alt.test-group 0000000003 0000000001 m}} LIST}
+} -result [list [list \
+    {comp.lang.tcl 0000000003 0000000001 y} \
+    {alt.test 0000000000 0000000001 n} \
+    {alt.test-group 0000000003 0000000001 m}] LIST]
 
 test nntp-10.1 {list, error} -setup {
     set n [connect]
@@ -1663,7 +1672,17 @@ test nntp-13.6 {xover, current article} -setup {
 } -cleanup {
     disconnect $n
     unset n
-} -result [list [list "1\tTest 1\tuser1@example.com\t21 Nov 2026 10:01:00 GMT\t<1@test>\t\t101\t11\tXref: test comp.lang.tcl:1"] XOVER]
+} -result [list [list [join {
+    1
+    {Test 1}
+    user1@example.com
+    {21 Nov 2026 10:01:00 GMT}
+    <1@test>
+    {}
+    101
+    11
+    {Xref: test comp.lang.tcl:1}
+} \t]] XOVER]
 
 test nntp-13.7 {xover, range m1-m2} -setup {
     set n [connect]
