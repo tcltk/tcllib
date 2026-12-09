@@ -342,7 +342,19 @@ proc s3cleanup {} {
 
 test S3-api-1.1 {Configure: no arguments returns all settings} -body {
     lsort [dict keys [S3::Configure]]
-} -result {-accesskeyid -bucket-prefix -default-acl -default-bucket -default-compare -default-separator -reset -retries -secretaccesskey -service-access-point -slop-seconds -use-tls}
+} -result [list \
+    -accesskeyid \
+    -bucket-prefix \
+    -default-acl \
+    -default-bucket \
+    -default-compare \
+    -default-separator \
+    -reset \
+    -retries \
+    -secretaccesskey \
+    -service-access-point \
+    -slop-seconds \
+    -use-tls]
 
 test S3-api-1.2 {Configure: one argument returns its value} -body {
     list [S3::Configure -retries] [S3::Configure -bucket-prefix]
