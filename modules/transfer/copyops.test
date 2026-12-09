@@ -97,7 +97,15 @@ test transfer-copy-1.1 {options, defaults from the channel} -setup {
 } -cleanup {
     close $c
     unset c o
-} -result {2048 ::tt::done {} -1 lf utf-8 {-blocking -blocksize -command -encoding -eofchar -progress -size -translation}}
+} -result [list \
+    2048 \
+    ::tt::done \
+    {} \
+    -1 \
+    lf \
+    utf-8 \
+    [list -blocking -blocksize -command -encoding -eofchar -progress -size \
+	 -translation]]
 
 test transfer-copy-1.2 {options, all options} -setup {
     set c [open $::tt::out w]
