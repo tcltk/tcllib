@@ -918,13 +918,17 @@ test coroutine-12.5 {puts -nonewline} -setup {
     rmpipe
 } -result abcdef
 
+# On Windows a write to a non-blocking pipe is completed by the event
+# loop (the newline stays queued behind the first chunk), so the line
+# is read with the coroutine-aware gets instead of a blocking gets,
+# which would wait forever.
 test coroutine-12.6 {puts, keeps blocking mode} -setup {
     mkpipe
     chan configure $::w -blocking 0
 } -body {
     corun {
 	coroutine::util puts $::w "abc"
-	list [chan configure $::w -blocking] [gets $::r]
+	list [chan configure $::w -blocking] [coroutine::util gets $::r]
     }
 } -cleanup {
     rmpipe
