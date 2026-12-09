@@ -109,7 +109,18 @@ test doctools-toc-api-1.9 {structure merge: union of two tables} -constraints {
 } -body {
     # merge unpacks serialb into the wrong array (can't read "b(items)").
     doctools::toc::structure merge $canon $second
-} -result {doctools::toc {items {{reference {desc {First doc, new} id a2.man label A}} {division {id d.man items {{reference {desc {Second doc} id b.man label B}} {reference {desc {Third doc} id c.man label C}}} label D}} {reference {desc {Fourth doc} id e.man label E}}} label L2 title T2}}
+} -result [list doctools::toc [dict create \
+    items [list \
+	{reference {desc {First doc, new} id a2.man label A}} \
+	[list division [dict create \
+	    id d.man \
+	    items [list \
+		{reference {desc {Second doc} id b.man label B}} \
+		{reference {desc {Third doc} id c.man label C}}] \
+	    label D]] \
+	{reference {desc {Fourth doc} id e.man label E}}] \
+    label L2 \
+    title T2]]
 
 test doctools-toc-api-1.10 {structure merge: type conflict} -constraints {
     knownBug
@@ -180,7 +191,18 @@ test doctools-toc-api-2.6 {container deserialize +=: merges} -constraints {
     I serialize
 } -cleanup {
     I destroy
-} -result {doctools::toc {items {{reference {desc {First doc, new} id a2.man label A}} {division {id d.man items {{reference {desc {Second doc} id b.man label B}} {reference {desc {Third doc} id c.man label C}}} label D}} {reference {desc {Fourth doc} id e.man label E}}} label L2 title T2}}
+} -result [list doctools::toc [dict create \
+    items [list \
+	{reference {desc {First doc, new} id a2.man label A}} \
+	[list division [dict create \
+	    id d.man \
+	    items [list \
+		{reference {desc {Second doc} id b.man label B}} \
+		{reference {desc {Third doc} id c.man label C}}] \
+	    label D]] \
+	{reference {desc {Fourth doc} id e.man label E}}] \
+    label L2 \
+    title T2]]
 
 test doctools-toc-api-2.7 {container deserialize: invalid serialization} -setup {
     doctools::toc I
