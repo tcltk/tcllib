@@ -284,7 +284,17 @@ test peg-4.2 {serialize, structure} -setup {
 } -cleanup {
     g destroy
     unset -nocomplain type nt mo se
-} -result {4 {Digit {/ {t 0} {t 1}} Number {x {? {n Sign}} {+ {n Digit}}} Sign {/ {t +} {t -}}} {Digit match Number value Sign value} {n Number}}
+} -result [list \
+    4 \
+    [dict create \
+	Digit  {/ {t 0} {t 1}} \
+	Number {x {? {n Sign}} {+ {n Digit}}} \
+	Sign   {/ {t +} {t -}}] \
+    [dict create \
+	Digit  match \
+	Number value \
+	Sign   value] \
+    {n Number}]
 
 test peg-4.3 {serialize, wrong # args} -setup {
     grammar::peg g

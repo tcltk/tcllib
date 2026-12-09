@@ -395,7 +395,12 @@ test peg-interp-3.9 {parse, expression grammar from the peg manpage} -setup {
 } -cleanup {
     cleanall
     unset -nocomplain nt
-} -result {1 {ALL 0 5 {Expression 0 5 {Factor 0 3 {Term 0 1 {Number 0 1 {{} 0 1}}} {Term 3 3 {Number 3 3 {{} 3 3}}}} {Factor 5 5 {Term 5 5 {Number 5 5 {{} 5 5}}}}}}}
+} -result [list 1 [list ALL 0 5 [list Expression 0 5 \
+    [list Factor 0 3 \
+	{Term 0 1 {Number 0 1 {{} 0 1}}} \
+	{Term 3 3 {Number 3 3 {{} 3 3}}}] \
+    [list Factor 5 5 \
+	{Term 5 5 {Number 5 5 {{} 5 5}}}]]]]
 
 # -------------------------------------------------------------------------
 
