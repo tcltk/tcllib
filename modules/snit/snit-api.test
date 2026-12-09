@@ -252,14 +252,20 @@ test snit-api-7.0 {listtype, not a list} -body {
     invalid {snit::listtype validate "\{"}
 } -result [list INVALID "invalid value \"\{\", expected list"]
 
-test snit-api-7.1 {listtype subtype, -type and length} -setup {
-    snit::listtype ::sapi_list -type snit::integer -minlen 1 -maxlen 2
-} -body {
-    list [invalid {::sapi_list validate {1 x}}] [invalid {::sapi_list validate {1 2 3}}] \
-	[invalid {::sapi_list validate {}}]
-} -cleanup {
-    ::sapi_list destroy
-} -result {{INVALID {invalid value "x", expected integer}} {INVALID {value has too many elements; no more than 2 expected}} {INVALID {value has too few elements; at least 1 expected}}}
+foreach {opt value expected} {
+    type   {1 x}   {invalid value "x", expected integer}
+    maxlen {1 2 3} {value has too many elements; no more than 2 expected}
+    minlen {}      {value has too few elements; at least 1 expected}
+} {
+    test snit-api-7.1.$opt "listtype subtype, -$opt" -setup {
+	snit::listtype ::sapi_list -type snit::integer -minlen 1 -maxlen 2
+    } -body {
+	invalid [list ::sapi_list validate $value]
+    } -cleanup {
+	::sapi_list destroy
+    } -result [list INVALID $expected]
+}
+unset opt value expected
 
 test snit-api-7.2 {listtype subtype, -type is a subtype} -setup {
     snit::integer ::sapi_gt4 -min 5
