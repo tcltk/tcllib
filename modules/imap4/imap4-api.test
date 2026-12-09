@@ -719,7 +719,16 @@ test imap4-4.2 {select, mailbox information} -setup {
 } -cleanup {
     disconnect $c
     unset c res i
-} -result {current INBOX exists 3 flags {\Answered \Flagged \Deleted \Seen \Draft} perm READ-WRITE permflags {\Deleted \Seen \*} recent 1 uidnext 104 uidval 3857529045 unseen 2}
+} -result [dict create \
+    current   INBOX \
+    exists    3 \
+    flags     {\Answered \Flagged \Deleted \Seen \Draft} \
+    perm      READ-WRITE \
+    permflags {\Deleted \Seen \*} \
+    recent    1 \
+    uidnext   104 \
+    uidval    3857529045 \
+    unseen    2]
 
 test imap4-4.3 {mboxinfo, upper case names} -setup {
     set c [connect SELECT]
@@ -936,7 +945,12 @@ test imap4-5.5 {fetch, -inline} -setup {
 } -cleanup {
     disconnect $c
     unset c res rec r v
-} -result {{{user1@example.com {Test 1} 73} {user2@example.com {Test 2} 73} {user3@example.com {Test 3} 73}} {{FETCH 1:3 (RFC822.SIZE BODY[HEADER.FIELDS (FROM SUBJECT)])}}}
+} -result [list \
+    [list \
+	{user1@example.com {Test 1} 73} \
+	{user2@example.com {Test 2} 73} \
+	{user3@example.com {Test 3} 73}] \
+    [list {FETCH 1:3 (RFC822.SIZE BODY[HEADER.FIELDS (FROM SUBJECT)])}]]
 
 test imap4-5.6 {fetch, range without the end} -setup {
     set c [connect SELECT]
@@ -992,7 +1006,17 @@ test imap4-5.9 {fetch, envelope} -setup {
 } -cleanup {
     disconnect $c
     unset c
-} -result {{21 Nov 2026 10:01:00 +0000} {Test 1} {{{User 1} NIL user1 example.com}} NIL NIL {{NIL NIL joe example.com}} NIL NIL NIL <1@test>}
+} -result [list \
+    {21 Nov 2026 10:01:00 +0000} \
+    {Test 1} \
+    [list [list {User 1} NIL user1 example.com]] \
+    NIL \
+    NIL \
+    [list [list NIL NIL joe example.com]] \
+    NIL \
+    NIL \
+    NIL \
+    <1@test>]
 
 test imap4-5.10 {fetch, all} -setup {
     set c [connect SELECT]
@@ -1278,7 +1302,15 @@ test imap4-9.2 {folderinfo, values} -setup {
 } -cleanup {
     disconnect $c
     unset c
-} -result {/ {{} *} {INBOX Arc08 Arc08/Private Archive} {{INBOX {{\NoInferiors}}} {Arc08 {{\Noselect}}} {Arc08/Private {{\NoInferiors} {\UnMarked}}} {Archive {}}}}
+} -result [list \
+    / \
+    {{} *} \
+    {INBOX Arc08 Arc08/Private Archive} \
+    [list \
+	{INBOX {{\NoInferiors}}} \
+	{Arc08 {{\Noselect}}} \
+	{Arc08/Private {{\NoInferiors} {\UnMarked}}} \
+	{Archive {}}]]
 
 test imap4-9.3 {folderinfo, query availability, upper case} -setup {
     set c [connect AUTH]
@@ -1566,7 +1598,10 @@ test imap4-12.3 {search, all message search flags} -setup {
 } -cleanup {
     disconnect $c
     unset c
-} -result {{SEARCH ANSWERED DELETED DRAFT FLAGGED RECENT SEEN NEW OLD UNANSWERED UNDELETED UNDRAFT UNFLAGGED UNSEEN ALL}}
+} -result [list "SEARCH [join {
+    ANSWERED DELETED DRAFT FLAGGED RECENT SEEN NEW OLD
+    UNANSWERED UNDELETED UNDRAFT UNFLAGGED UNSEEN ALL
+} { }]"]
 
 test imap4-12.4 {search, nothing found} -setup {
     set c [connect SELECT]
