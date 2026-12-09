@@ -415,7 +415,9 @@ test picoirc-api-4.0 {post, multi-line message} -body {
 } -cleanup {
     cleanupCtx $ctx
     unset ctx
-} -result {{{PRIVMSG #tcl :line one} {PRIVMSG #tcl :line two}} {{chat #tcl tcler {line one}} {chat #tcl tcler {line two}}}}
+} -result [list \
+    [list {PRIVMSG #tcl :line one} {PRIVMSG #tcl :line two}] \
+    [list {chat #tcl tcler {line one}} {chat #tcl tcler {line two}}]]
 
 test picoirc-api-4.1 {post, empty channel sends raw lines} -body {
     set ctx [connectTo tcler irc://127.0.0.1:@PORT@]
