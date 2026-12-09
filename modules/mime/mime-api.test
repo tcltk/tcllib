@@ -1070,7 +1070,9 @@ test mime-api-8.10 {parseaddress: quoted local part} -body {
 # -------------------------------------------------------------------------
 # ::mime::parsedatetime
 
-set savedTZ [expr {[info exists ::env(TZ)] ? $::env(TZ) : {}}]
+# On Windows setting an env variable to {} removes it, so keep track of
+# an unset TZ separately instead of storing {}.
+if {[info exists ::env(TZ)]} {set savedTZ $::env(TZ)}
 set ::env(TZ) UTC0
 
 test mime-api-9.1 {parsedatetime: wrong # args} -body {
@@ -1162,9 +1164,12 @@ test mime-api-9.13 {parsedatetime: unparsable date} -body {
     mime::parsedatetime {not a date} hour
 } -returnCodes error -match glob -result {unable to convert date-time string "not a date"*}
 
-set ::env(TZ) $savedTZ
-if {$savedTZ eq {}} {unset ::env(TZ)}
-unset savedTZ
+if {[info exists savedTZ]} {
+    set ::env(TZ) $savedTZ
+    unset savedTZ
+} else {
+    unset ::env(TZ)
+}
 
 # -------------------------------------------------------------------------
 # ::mime::mapencoding and ::mime::reversemapencoding
