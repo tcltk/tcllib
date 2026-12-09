@@ -567,7 +567,10 @@ test pop3-api-8.0 {top, headers and body lines} -setup {
 } -cleanup {
     pop3::close $chan
     unset chan
-} -result [list "Subject: three\nX-Extra: yes\n\nThird message.\n" "Subject: three\nX-Extra: yes\n\n" {{TOP 2 1} {TOP 2 0}}]
+} -result [list \
+    "Subject: three\nX-Extra: yes\n\nThird message.\n" \
+    "Subject: three\nX-Extra: yes\n\n" \
+    {{TOP 2 1} {TOP 2 0}}]
 
 # -------------------------------------------------------------------------
 # capa
