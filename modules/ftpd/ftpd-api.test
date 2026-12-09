@@ -726,7 +726,11 @@ test ftpd-4.3 {login, rejected} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{331 Password Required} {551 Access Denied} {530 Please login with USER and PASS.} {503 Login with USER first.}}
+} -result [list \
+    {331 Password Required} \
+    {551 Access Denied} \
+    {530 Please login with USER and PASS.} \
+    {503 Login with USER first.}]
 
 test ftpd-4.4 {login, commands before login} -setup {
     srv reset
@@ -865,14 +869,20 @@ test ftpd-4.14 {CurrentSocket in callbacks} -setup {
 # -------------------------------------------------------------------------
 # Simple commands
 
-test ftpd-5.0 {NOOP, SYST} -setup {
-    set sock [ftplogin]
-} -body {
-    list [cmd $sock NOOP] [cmd $sock SYST]
-} -cleanup {
-    ftpclose $sock
-    unset sock
-} -result [list {200 NOOP command successful.} "215 [string map {unix UNIX windows WIN32} $tcl_platform(platform)] Type: L8 Version: [string toupper $tcl_platform(os)]"]
+foreach {c expected} [list \
+    NOOP {200 NOOP command successful.} \
+    SYST "215 [string map {unix UNIX windows WIN32} $tcl_platform(platform)]\
+	Type: L8 Version: [string toupper $tcl_platform(os)]"] {
+    test ftpd-5.0.$c "$c, reply" -setup {
+	set sock [ftplogin]
+    } -body {
+	cmd $sock $c
+    } -cleanup {
+	ftpclose $sock
+	unset sock
+    } -result $expected
+}
+unset c expected
 
 test ftpd-5.1 {unknown and malformed commands} -setup {
     set sock [ftplogin]
@@ -901,16 +911,27 @@ test ftpd-5.3 {HELP} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock lines
-} -result {{214-The following commands are recognized (* =>'s unimplemented).} {214 Direct comments to ftpadmin@example.com.} 8 {ABOR ACCT* ALLO*} 1}
+} -result [list \
+    {214-The following commands are recognized (* =>'s unimplemented).} \
+    {214 Direct comments to ftpadmin@example.com.} \
+    8 \
+    {ABOR ACCT* ALLO*} \
+    1]
 
-test ftpd-5.4 {HELP command} -setup {
-    set sock [ftplogin]
-} -body {
-    list [cmd $sock "HELP retr"] [cmd $sock "HELP MAIL"] [cmd $sock "HELP FOO"]
-} -cleanup {
-    ftpclose $sock
-    unset sock
-} -result [list {214 Syntax: RETR <sp> file-name} "214 MAIL\t(mail to user); unimplemented." {502 Unknown command 'FOO'.}]
+foreach {arg expected} [list \
+    retr {214 Syntax: RETR <sp> file-name} \
+    MAIL "214 MAIL\t(mail to user); unimplemented." \
+    FOO  {502 Unknown command 'FOO'.}] {
+    test ftpd-5.4.$arg "HELP $arg" -setup {
+	set sock [ftplogin]
+    } -body {
+	cmd $sock "HELP $arg"
+    } -cleanup {
+	ftpclose $sock
+	unset sock
+    } -result $expected
+}
+unset arg expected
 
 test ftpd-5.5 {TYPE} -setup {
     set sock [ftplogin]
@@ -979,7 +1000,11 @@ test ftpd-6.1 {CWD, PWD, XPWD} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{250 CWD command successful.} {257 "sub" is current directory.} {250 CWD command successful.} {257 "sub" is current directory.}}
+} -result [list \
+    {250 CWD command successful.} \
+    {257 "sub" is current directory.} \
+    {250 CWD command successful.} \
+    {257 "sub" is current directory.}]
 
 test ftpd-6.2 {CWD, a file} -setup {
     set sock [ftplogin]
@@ -1144,7 +1169,10 @@ test ftpd-7.7 {RNTO, errors} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result {{503 Bad sequence of commands.} {350 File exists, ready for destination name} {500 'RNTO': command not understood.}}
+} -result [list \
+    {503 Bad sequence of commands.} \
+    {350 File exists, ready for destination name} \
+    {500 'RNTO': command not understood.}]
 
 # -------------------------------------------------------------------------
 # -authFileCmd and the default fileAuth
@@ -1232,7 +1260,13 @@ test ftpd-9.1 {RETR} -setup {
 } -cleanup {
     ftpclose $sock
     unset sock
-} -result [list [list {150 Copy Started (binary)} "line1\nline2\n" {226 Transfer complete (12 bytes)}] {{anonymous sub/b.txt read}} {1 0 12 {}}]
+} -result [list \
+    [list \
+	{150 Copy Started (binary)} \
+	"line1\nline2\n" \
+	{226 Transfer complete (12 bytes)}] \
+    {{anonymous sub/b.txt read}} \
+    {1 0 12 {}}]
 
 test ftpd-9.2 {RETR, relative to the current directory} -setup {
     set sock [ftplogin]
