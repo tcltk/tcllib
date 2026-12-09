@@ -179,7 +179,10 @@ test markdown-api-7.0 {inline links, with and without title} -body {
 
 test markdown-api-7.1 {automatic links, URL and email} -body {
     md {<http://example.com/> and <user@example.com>}
-} -result {<p><a href="http://example.com/">http://example.com/</a> and <a href="mailto:user@example.com">user@example.com</a></p>}
+} -result "<p>[join {
+    {<a href="http://example.com/">http://example.com/</a>}
+    {<a href="mailto:user@example.com">user@example.com</a>}
+} { and }]</p>"
 
 test markdown-api-7.2 {reference link with title} -body {
     md "\[text\]\[id\]\n\n\[id\]: http://example.com/  \"T\""
