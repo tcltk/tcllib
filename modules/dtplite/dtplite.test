@@ -527,11 +527,15 @@ test dtplite-4.5 {do, directory, -exclude (multiple)} -setup {
     unset -nocomplain r
 } -result {{{stdout {Writing toc (html) toc.html ...}} {stdout {Writing index (html) index.html ...}} {stdout {	foo.man}}} foo.html}
 
+# The .idxdoc and .tocdoc files written to the output directory are
+# matched by "*" on Windows; drop them explicitly, as the glob does on
+# unix (dtplite-4.6, 4.13).
 test dtplite-4.6 {do, directory, -ext} -setup {
     setupdocs
 } -body {
     dodt [list -o [wpath out] -ext htm html [wpath src]]
-    list [lsort [glob -nocomplain -tails -directory [wpath out] *]] \
+    list [lsort [lsearch -all -inline -not -glob \
+		     [glob -nocomplain -tails -directory [wpath out] *] .*]] \
 	[regexp {files/foo.htm"} [readFile [wpath out toc.htm]]]
 } -cleanup {
     resetdt
@@ -605,7 +609,8 @@ test dtplite-4.13 {do, directory, nroff} -setup {
     setupdocs
 } -body {
     set r [dodt [list -o [wpath out] nroff [wpath src]]]
-    lsort [glob -nocomplain -tails -directory [wpath out] * files/* files/sub/*]
+    lsort [lsearch -all -inline -not -glob \
+	       [glob -nocomplain -tails -directory [wpath out] * files/* files/sub/*] .*]
 } -cleanup {
     resetdt
     unset -nocomplain r
