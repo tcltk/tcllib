@@ -475,7 +475,10 @@ test counter-api-7.0 {-timehist, initial histograms} -setup {
 } -cleanup {
     cleanCounters
     unset -nocomplain hist
-} -result {120 0 {0 0 1 0 2 0 3 0 4 0 5 0 6 0 7 0 8 0 9 0 10 0 11 0 12 0 13 0 14 0 15 0 16 0 17 0 18 0 19 0 20 0 21 0 22 0 23 0} {0 0}}
+} -result [list 120 0 [dict create \
+     0 0  1 0  2 0  3 0  4 0  5 0  6 0  7 0 \
+     8 0  9 0 10 0 11 0 12 0 13 0 14 0 15 0 \
+    16 0 17 0 18 0 19 0 20 0 21 0 22 0 23 0] {0 0}]
 
 test counter-api-7.1 {-timehist, count goes into a minute bucket} -setup {
     counter::init t -timehist 60
