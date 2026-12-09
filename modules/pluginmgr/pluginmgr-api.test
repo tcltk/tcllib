@@ -139,7 +139,13 @@ test pluginmgr-2.0 {configure, all options and defaults} -setup {
     m configure
 } -cleanup {
     m destroy
-} -result {{-pattern pattern Pattern {} {}} {-api api Api {} {}} {-check check Check {} {}} {-cmds cmds Cmds {} {}} {-cmdip cmdip Cmdip {} {}} {-setup setup Setup {} {}}}
+} -result [list \
+    {-pattern pattern Pattern {} {}} \
+    {-api api Api {} {}} \
+    {-check check Check {} {}} \
+    {-cmds cmds Cmds {} {}} \
+    {-cmdip cmdip Cmdip {} {}} \
+    {-setup setup Setup {} {}}]
 
 test pluginmgr-2.1 {configure, single option} -setup {
     pluginmgr m -pattern a*
