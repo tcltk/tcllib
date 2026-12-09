@@ -462,11 +462,16 @@ test dtplite-4.0 {do, directory, structure} -setup {
 } -cleanup {
     resetdt
     unset -nocomplain r
-} -result [list {0 0 {{stdout {Writing toc (html) toc.html ...}} {stdout {Writing index (html) index.html ...}} {stdout {	foo.man}} {stdout {	sub/bar.man}}}} \
-	       [lsort [list [wpath out .idxdoc] [wpath out .tocdoc] [wpath out files] \
-			   [wpath out files foo.html] [wpath out files sub] \
-			   [wpath out files sub bar.html] [wpath out index.html] \
-			   [wpath out toc.html]]]]
+} -result [list \
+    [list 0 0 [list \
+	{stdout {Writing toc (html) toc.html ...}} \
+	{stdout {Writing index (html) index.html ...}} \
+	[list stdout "\tfoo.man"] \
+	[list stdout "\tsub/bar.man"]]] \
+    [lsort [list [wpath out .idxdoc] [wpath out .tocdoc] [wpath out files] \
+	       [wpath out files foo.html] [wpath out files sub] \
+	       [wpath out files sub bar.html] [wpath out index.html] \
+	       [wpath out toc.html]]]]
 
 test dtplite-4.1 {do, directory, output directory created} -setup {
     setupdocs
@@ -525,7 +530,12 @@ test dtplite-4.5 {do, directory, -exclude (multiple)} -setup {
 } -cleanup {
     resetdt
     unset -nocomplain r
-} -result {{{stdout {Writing toc (html) toc.html ...}} {stdout {Writing index (html) index.html ...}} {stdout {	foo.man}}} foo.html}
+} -result [list \
+    [list \
+	{stdout {Writing toc (html) toc.html ...}} \
+	{stdout {Writing index (html) index.html ...}} \
+	[list stdout "\tfoo.man"]] \
+    foo.html]
 
 # The .idxdoc and .tocdoc files written to the output directory are
 # matched by "*" on Windows; drop them explicitly, as the glob does on
