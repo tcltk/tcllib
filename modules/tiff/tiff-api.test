@@ -244,7 +244,20 @@ foreach {n order} {0 little 1 big} {
     } -cleanup {
 	removeFile t.tif
 	unset f
-    } -result {ImageWidth 3 ImageLength 1 BitsPerSample {8 8 8} Compression 1 PhotometricInterpretation 2 ImageDescription {} Orientation {} XResolution {} YResolution {} ResolutionUnit {} DateTime {} Artist second HostComputer {}}
+    } -result [dict create \
+	ImageWidth 3 \
+	ImageLength 1 \
+	BitsPerSample {8 8 8} \
+	Compression 1 \
+	PhotometricInterpretation 2 \
+	ImageDescription {} \
+	Orientation {} \
+	XResolution {} \
+	YResolution {} \
+	ResolutionUnit {} \
+	DateTime {} \
+	Artist second \
+	HostComputer {}]
 
     test tiff-api-6.$n "entries, third image, $order endian" -setup {
 	set f [mkMulti [makeFile {} t.tif] $order]
