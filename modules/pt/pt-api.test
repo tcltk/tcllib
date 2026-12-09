@@ -145,15 +145,16 @@ test pt-api-1.8 {pt::pe repeat0, repeat1, optional, ahead, notahead} -body {
     unset r m
 } -result {{* {n X}} {+ {n X}} {? {n X}} {& {n X}} {! {n X}}}
 
-test pt-api-1.9 {pt::pe unary operators, wrong # args} -body {
-    set r {}
-    foreach m {repeat0 repeat1 optional ahead notahead} {
-	lappend r [catch {pt::pe $m} msg] $msg [catch {pt::pe $m a b} msg2] $msg2
-    }
-    set r
-} -cleanup {
-    unset r m msg msg2
-} -result {1 {wrong # args: should be "pt::pe repeat0 pe"} 1 {wrong # args: should be "pt::pe repeat0 pe"} 1 {wrong # args: should be "pt::pe repeat1 pe"} 1 {wrong # args: should be "pt::pe repeat1 pe"} 1 {wrong # args: should be "pt::pe optional pe"} 1 {wrong # args: should be "pt::pe optional pe"} 1 {wrong # args: should be "pt::pe ahead pe"} 1 {wrong # args: should be "pt::pe ahead pe"} 1 {wrong # args: should be "pt::pe notahead pe"} 1 {wrong # args: should be "pt::pe notahead pe"}}
+foreach m {repeat0 repeat1 optional ahead notahead} {
+    test pt-api-1.9.$m.0 "pt::pe $m, wrong # args, none" -body {
+	pt::pe $m
+    } -returnCodes error -result "wrong # args: should be \"pt::pe $m pe\""
+
+    test pt-api-1.9.$m.2 "pt::pe $m, wrong # args, too many" -body {
+	pt::pe $m a b
+    } -returnCodes error -result "wrong # args: should be \"pt::pe $m pe\""
+}
+unset m
 
 test pt-api-1.10 {pt::pe constructed expressions are canonical} -body {
     set pe [pt::pe choice \
@@ -244,7 +245,18 @@ test pt-api-4.5 {error2text, various expressions, sorted} -body {
 
 test pt-api-4.6 {error2text, all character classes} -body {
     pt::util error2text {pt::rde 0 {alnum ascii control digit graph lower print punct space upper wordchar}}
-} -result {{A unicode alphanumerical character} {A unicode control character} {A unicode digit character} {A unicode lower-case alphabetical character} {A unicode printing character, but not space} {A unicode printing character, including space} {A unicode punctuation character} {A unicode space character} {A unicode upper-case alphabetical character} {A unicode word character (alphanumerics + connectors)} {An ascii character}}
+} -result [list \
+    {A unicode alphanumerical character} \
+    {A unicode control character} \
+    {A unicode digit character} \
+    {A unicode lower-case alphabetical character} \
+    {A unicode printing character, but not space} \
+    {A unicode printing character, including space} \
+    {A unicode punctuation character} \
+    {A unicode space character} \
+    {A unicode upper-case alphabetical character} \
+    {A unicode word character (alphanumerics + connectors)} \
+    {An ascii character}]
 
 test pt-api-4.7 {error2text, special characters are quoted} -body {
     pt::util error2text {pt::rde 0 {{t \n}}}
@@ -595,14 +607,17 @@ test pt-api-5.31 {container::peg holds the PEG grammar} -setup {
 # -------------------------------------------------------------------------
 # pt::peg::interp
 
-test pt-api-6.1 {interp, wrong # args} -setup {
-    pt::peg::interp ::PI
-} -body {
-    list [catch {PI use} m1] $m1 [catch {PI parset} m2] $m2 [catch {PI parse} m3] $m3
-} -cleanup {
-    PI destroy
-    unset m1 m2 m3
-} -result {1 {wrong # args: should be "::pt::peg::interp::Snit_methoduse type selfns win self grammar"} 1 {wrong # args: should be "::pt::peg::interp::Snit_methodparset type selfns win self text"} 1 {wrong # args: should be "::pt::peg::interp::Snit_methodparse type selfns win self channel"}}
+foreach {m arg} {use grammar parset text parse channel} {
+    test pt-api-6.1.$m "interp $m, wrong # args" -setup {
+	pt::peg::interp ::PI
+    } -body {
+	PI $m
+    } -cleanup {
+	PI destroy
+    } -returnCodes error -result "wrong # args: should be\
+	\"::pt::peg::interp::Snit_method$m type selfns win self $arg\""
+}
+unset m arg
 
 test pt-api-6.2 {interp, empty grammar accepts the empty input} -setup {
     pt::peg::interp ::PI
