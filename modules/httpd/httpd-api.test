@@ -235,15 +235,25 @@ TESTSRV uri direct * /direct {} {
 # -------------------------------------------------------------------------
 # httpd::mime helper methods (inherited by servers and replies)
 
-test httpd-api-1.1 {http_code_string: known codes} -body {
-    set res {}
-    foreach code {200 204 301 302 304 400 401 403 404 500 503 505} {
-	lappend res $code [TESTSRV http_code_string $code]
-    }
-    set res
-} -cleanup {
-    unset res code
-} -result {200 {Data follows} 204 {No Content} 301 {Moved Permanently} 302 Found 304 {Not Modified} 400 {Bad Request} 401 {Authorization Required} 403 {Permission denied} 404 {Not Found} 500 {Server Internal Error} 503 {Service Unavailable} 505 {HTTP Version Not Supported}}
+foreach {code text} {
+    200 {Data follows}
+    204 {No Content}
+    301 {Moved Permanently}
+    302 Found
+    304 {Not Modified}
+    400 {Bad Request}
+    401 {Authorization Required}
+    403 {Permission denied}
+    404 {Not Found}
+    500 {Server Internal Error}
+    503 {Service Unavailable}
+    505 {HTTP Version Not Supported}
+} {
+    test httpd-api-1.1.$code "http_code_string: $code" -body {
+	TESTSRV http_code_string $code
+    } -result $text
+}
+unset code text
 
 test httpd-api-1.2 {http_code_string: unknown code} -body {
     TESTSRV http_code_string 299
@@ -416,7 +426,21 @@ test httpd-api-2.12 {ServerHeaders: CGI style request variables} -body {
     lappend res SERVER_PORT [expr {[dict get $h SERVER_PORT] == $port}]
 } -cleanup {
     unset h res f
-} -result {REMOTE_ADDR 127.0.0.1 REMOTE_HOST 127.0.0.1 REQUEST_METHOD GET REQUEST_URI /a/b?x=1&y=2 REQUEST_PATH a/b REQUEST_VERSION 1.1 QUERY_STRING x=1&y=2 HTTP_HOST localhost:80 HTTP_USER_AGENT test CONTENT_TYPE text/plain CONTENT_LENGTH 0 LOCALHOST 1 SERVER_PROTOCOL HTTP/1.1 SERVER_PORT 1}
+} -result [dict create \
+    REMOTE_ADDR 127.0.0.1 \
+    REMOTE_HOST 127.0.0.1 \
+    REQUEST_METHOD GET \
+    REQUEST_URI /a/b?x=1&y=2 \
+    REQUEST_PATH a/b \
+    REQUEST_VERSION 1.1 \
+    QUERY_STRING x=1&y=2 \
+    HTTP_HOST localhost:80 \
+    HTTP_USER_AGENT test \
+    CONTENT_TYPE text/plain \
+    CONTENT_LENGTH 0 \
+    LOCALHOST 1 \
+    SERVER_PROTOCOL HTTP/1.1 \
+    SERVER_PORT 1]
 
 test httpd-api-2.13 {constructor: server/ settings} -setup {
     ::httpd::server create TMPSRV port [freeport] myaddr 127.0.0.1 \
@@ -697,7 +721,21 @@ test httpd-api-5.3 {reply replace: defaults plus the given headers} -setup {
 } -cleanup {
     $obj destroy
     unset obj a
-} -result {{Status {404 Not Found} Content-Size 0 Content-Type {text/html; charset=UTF-8} Cache-Control no-cache Connection close X-New 2} {Status {200 OK} Content-Size 0 Content-Type {text/html; charset=UTF-8} Cache-Control no-cache Connection close X-Pair 3}}
+} -result [list \
+    [dict create \
+	Status {404 Not Found} \
+	Content-Size 0 \
+	Content-Type {text/html; charset=UTF-8} \
+	Cache-Control no-cache \
+	Connection close \
+	X-New 2] \
+    [dict create \
+	Status {200 OK} \
+	Content-Size 0 \
+	Content-Type {text/html; charset=UTF-8} \
+	Cache-Control no-cache \
+	Connection close \
+	X-Pair 3]]
 
 test httpd-api-5.4 {reply output: status line and headers} -setup {
     set obj [newreply]
