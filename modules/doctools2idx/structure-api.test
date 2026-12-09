@@ -125,7 +125,11 @@ test doctools-idx-structure-api-4.0 {merge, union, title and label from second} 
 } -body {
     # merge fails with: can't read "b(keywords)": no such element in array
     doctools::idx::structure merge $canonA $canonB
-} -result {doctools::idx {label LB keywords {k1 r1 k2 {r2 r1 r3} k3 r1} references {r1 {url U1} r2 {manpage M2} r3 {url U3}} title TB}}
+} -result [list doctools::idx [dict create \
+    label      LB \
+    keywords   {k1 r1 k2 {r2 r1 r3} k3 r1} \
+    references {r1 {url U1} r2 {manpage M2} r3 {url U3}} \
+    title      TB]]
 
 test doctools-idx-structure-api-4.1 {merge, result is canonical} -constraints {
     knownBug

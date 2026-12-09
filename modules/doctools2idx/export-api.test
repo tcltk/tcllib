@@ -65,7 +65,12 @@ test doctools-idx-export-api-1.1 {export serial, explicit format} -setup {
     E export serial $canonA json
 } -cleanup {
     E destroy
-} -result {{"doctools::idx":{"label":"LA","keywords":{"k1":["r1"],"k2":["r2","r1"]},"references":{"r1":["url","U1"],"r2":["manpage","M2"]},"title":"TA"}}}
+} -result "{\"doctools::idx\":{[join {
+    {"label":"LA"}
+    {"keywords":{"k1":["r1"],"k2":["r2","r1"]}}
+    {"references":{"r1":["url","U1"],"r2":["manpage","M2"]}}
+    {"title":"TA"}
+} ,]}}"
 
 test doctools-idx-export-api-1.2 {export serial, regular input is canonicalized} -setup {
     doctools::idx::export E

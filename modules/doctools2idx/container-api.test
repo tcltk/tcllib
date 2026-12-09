@@ -124,7 +124,12 @@ test doctools-idx-api-1.8 {serialize, other format, with exporter} -setup {
 } -cleanup {
     I destroy
     EX destroy
-} -result {{"doctools::idx":{"label":"LA","keywords":{"k1":["r1"],"k2":["r2","r1"]},"references":{"r1":["url","U1"],"r2":["manpage","M2"]},"title":"TA"}}}
+} -result "{\"doctools::idx\":{[join {
+    {"label":"LA"}
+    {"keywords":{"k1":["r1"],"k2":["r2","r1"]}}
+    {"references":{"r1":["url","U1"],"r2":["manpage","M2"]}}
+    {"title":"TA"}
+} ,]}}"
 
 test doctools-idx-api-1.9 {serialize, other format, reflects changes of keys} -setup {
     doctools::idx I
@@ -199,7 +204,11 @@ test doctools-idx-api-2.0 {deserialize +=, merge} -constraints {
     list [I deserialize += $canonB] [I serialize]
 } -cleanup {
     I destroy
-} -result {{} {doctools::idx {label LB keywords {k1 r1 k2 {r2 r1 r3} k3 r1} references {r1 {url U1} r2 {manpage M2} r3 {url U3}} title TB}}}
+} -result [list {} [list doctools::idx [dict create \
+    label      LB \
+    keywords   {k1 r1 k2 {r2 r1 r3} k3 r1} \
+    references {r1 {url U1} r2 {manpage M2} r3 {url U3}} \
+    title      TB]]]
 
 test doctools-idx-api-2.1 {deserialize +=, into an empty index} -constraints {
     knownBug
