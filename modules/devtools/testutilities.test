@@ -35,9 +35,14 @@ namespace eval capture {
 }
 proc outputOf {chan script} {
     set capture::data {}
+    # The transform sees the output after the end-of-line translation
+    # of the channel (crlf on Windows); capture with lf everywhere.
+    set translation [chan configure $chan -translation]
     chan push $chan capture
+    chan configure $chan -translation lf
     set code [catch {uplevel 1 $script} res]
     chan pop $chan
+    chan configure $chan -translation $translation
     if {$code} {return -code $code $res}
     return $capture::data
 }
