@@ -78,7 +78,12 @@ test oometa-api-1.2 {usage example: local object data and modified classes} -set
     ::felix destroy
     forget feline mammal animal
     unset r
-} -result {{animal: 1 mammal: 1 diet: carnivore likes: {birds mice}} {animal: 1 mammal: 1 metabolism: warm-blooded diet: carnivore likes: {birds mice}} {animal: 1 mammal: yes metabolism: warm-blooded diet: carnivore likes: {birds mice}}}
+} -result [list \
+    [dict create animal: 1 mammal: 1 diet: carnivore likes: {birds mice}] \
+    [dict create animal: 1 mammal: 1 metabolism: warm-blooded \
+	diet: carnivore likes: {birds mice}] \
+    [dict create animal: 1 mammal: yes metabolism: warm-blooded \
+	diet: carnivore likes: {birds mice}]]
 
 # -------------------------------------------------------------------------
 # oo::meta::ancestors
