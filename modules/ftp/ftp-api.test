@@ -500,7 +500,9 @@ test ftp-1.0 {VERBOSE and DEBUG are 0 by default} -setup {
 
 test ftp-1.1 {namespace exports} -body {
     lsort [namespace eval ::ftp {namespace export}]
-} -result {Append Cd Close Delete DisplayMsg FileSize Get List MkDir ModTime NList Newer Open Put Pwd Quote Reget Rename RmDir Type geturl}
+} -result [list \
+    Append Cd Close Delete DisplayMsg FileSize Get List MkDir ModTime \
+    NList Newer Open Put Pwd Quote Reget Rename RmDir Type geturl]
 
 # -------------------------------------------------------------------------
 # ::ftp::Open / ::ftp::Close
@@ -1632,7 +1634,13 @@ test ftp-16.1 {-command, operations} -setup {
 } -cleanup {
     disconnect $s
     unset s async
-} -result {{cd { pub}} {pwd /pub} {size b.txt 12} {delete b.txt} {mkdir new} {error {Error changing directory to " missing"}}}
+} -result [list \
+    {cd { pub}} \
+    {pwd /pub} \
+    {size b.txt 12} \
+    {delete b.txt} \
+    {mkdir new} \
+    {error {Error changing directory to " missing"}}]
 
 test ftp-16.2 {-command, Get to a variable} -setup {
     srvreset
