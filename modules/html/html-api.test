@@ -330,7 +330,13 @@ test html-api-5.5 {html::textInputRow, extra attributes} -setup {
     ncgi::parse
 } -body {
     html::textInputRow Name: name Joe {size="10"} {maxlength="20"}
-} -cleanup reset -result "<tr>\n\t<td>Name:</td>\n\t<td><input type=\"text\" name=\"name\" value=\"Joe\" size=\"10\" maxlength=\"20\">\n</td>\n</tr>\n"
+} -cleanup reset -result [join [list \
+    <tr> \
+    "\t<td>Name:</td>" \
+    "\t<td><input type=\"text\" name=\"name\" value=\"Joe\" size=\"10\"\
+	maxlength=\"20\">" \
+    </td> \
+    </tr>] \n]\n
 
 test html-api-5.6 {html::textInputRow, wrong # args} -body {
     html::textInputRow a
@@ -456,7 +462,13 @@ test html-api-8.3 {html::tableFromArray, sorted rows} -setup {
 } -cleanup {
     reset
     unset arr
-} -result "<table >\n<tr><th colspan=2>arr</th></tr>\n<tr>\n\t<td>a</td>\n\t<td>1</td>\n</tr>\n<tr>\n\t<td>b</td>\n\t<td>2</td>\n</tr>\n<tr>\n\t<td>c</td>\n\t<td>3</td>\n</tr>\n</table>\n"
+} -result [join [list \
+    {<table >} \
+    {<tr><th colspan=2>arr</th></tr>} \
+    <tr> "\t<td>a</td>" "\t<td>1</td>" </tr> \
+    <tr> "\t<td>b</td>" "\t<td>2</td>" </tr> \
+    <tr> "\t<td>c</td>" "\t<td>3</td>" </tr> \
+    </table>] \n]\n
 
 test html-api-8.4 {html::tableFromArray, param and pattern} -setup {
     reset
@@ -466,7 +478,12 @@ test html-api-8.4 {html::tableFromArray, param and pattern} -setup {
 } -cleanup {
     reset
     unset arr
-} -result "<table border=\"1\">\n<tr><th colspan=2>arr</th></tr>\n<tr>\n\t<td>x1</td>\n\t<td>a</td>\n</tr>\n<tr>\n\t<td>x2</td>\n\t<td>b</td>\n</tr>\n</table>\n"
+} -result [join [list \
+    {<table border="1">} \
+    {<tr><th colspan=2>arr</th></tr>} \
+    <tr> "\t<td>x1</td>" "\t<td>a</td>" </tr> \
+    <tr> "\t<td>x2</td>" "\t<td>b</td>" </tr> \
+    </table>] \n]\n
 
 test html-api-8.5 {html::tableFromArray, no such array} -setup reset -body {
     html::tableFromArray noSuchArray
@@ -491,7 +508,10 @@ test html-api-8.7 {html::tableFromList, wrong # args} -body {
 
 test html-api-8.8 {html::tableFromList, keeps order} -setup reset -body {
     html::tableFromList {b 2 a 1}
-} -cleanup reset -result "<table ><tr>\n\t<td>b</td>\n\t<td>2</td>\n</tr>\n<tr>\n\t<td>a</td>\n\t<td>1</td>\n</tr>\n</table>"
+} -cleanup reset -result [join [list \
+    {<table ><tr>} "\t<td>b</td>" "\t<td>2</td>" </tr> \
+    <tr> "\t<td>a</td>" "\t<td>1</td>" </tr> \
+    </table>] \n]
 
 test html-api-8.9 {html::tableFromList, param} -setup reset -body {
     html::tableFromList {k v} {class="t"}
