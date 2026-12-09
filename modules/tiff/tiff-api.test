@@ -122,6 +122,23 @@ proc pixels {img} {
     return $res
 }
 
+# The channels opened since the list "before" was taken.  getEntry,
+# addEntry and deleteEntry leave the TIFF file (and the temporary file)
+# open when they reject an unknown tag or data type (tiff-api-10.4,
+# 12.11, 14.8); the tests close such channels, otherwise the file
+# cannot be deleted or replaced on Windows.
+proc newChannels {before} {
+    set res {}
+    foreach ch [chan names] {
+	if {$ch ni $before} {lappend res $ch}
+    }
+    return $res
+}
+
+proc closeNewChannels {before} {
+    foreach ch [newChannels $before] {close $ch}
+}
+
 # -------------------------------------------------------------------------
 # isTIFF
 
@@ -314,12 +331,30 @@ test tiff-api-10.2 {getEntry, empty entry list} -setup {
 
 test tiff-api-10.3 {getEntry, unknown tag name} -setup {
     set f [mkMulti [makeFile {} t.tif]]
+    set channels [chan names]
 } -body {
     tiff::getEntry $f Fufara
 } -cleanup {
+    closeNewChannels $channels
     removeFile t.tif
-    unset f
+    unset f channels
 } -returnCodes error -result {unknown tag Fufara}
+
+# The file is opened before the tag names are checked and stays open
+# when one of them is unknown.
+test tiff-api-10.4 {getEntry, unknown tag name leaves no open channel} -constraints {
+    knownBug
+} -setup {
+    set f [mkMulti [makeFile {} t.tif]]
+    set channels [chan names]
+} -body {
+    catch {tiff::getEntry $f Fufara}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    removeFile t.tif
+    unset f channels
+} -result 0
 
 set n 0
 foreach {type vals expected} {
@@ -349,11 +384,13 @@ foreach {type vals expected} {
     }
 }
 
-# SHORT and LONG are documented as unsigned, values with the highest
-# bit set are read as 64 bit (Tcl 8.6) or 32 bit (Tcl 9) unsigned
-# numbers of the sign extended value (LONG: Tcl 8.6 only, so the LONG
-# test is a knownBug only there).
-if {[package vsatisfies [package provide Tcl] 9]} {
+# SHORT and LONG are documented as unsigned, but values with the
+# highest bit set are read sign extended and formatted with %u, which
+# in Tcl 8.6 is as wide as the C type long: on platforms with a 64 bit
+# long this gives a 64 bit number, with a 32 bit long (Windows, 32 bit
+# platforms) and in Tcl 9 the LONG value comes out right, so the LONG
+# test is a knownBug only with a 64 bit long in Tcl 8.6.
+if {[package vsatisfies [package provide Tcl] 9] || $::tcl_platform(wordSize) != 8} {
     set longBug {}
 } else {
     set longBug knownBug
@@ -444,12 +481,15 @@ test tiff-api-12.10 {addEntry, hex tags as in the documentation example} -constr
     knownBug
 } -setup {
     set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
 } -body {
     ::tiff::addEntry $f {{010e 2 "an example photo"} {013b 2 "Aaron F"} {c000 3 7}}
     tiff::getEntry $f {ImageDescription Artist c000}
 } -cleanup {
+    closeNewChannels $channels
+    file delete -- $f.tmp
     removeFile t.tif
-    unset f
+    unset f channels
 } -result {ImageDescription {an example photo} Artist {Aaron F} c000 7}
 
 test tiff-api-12.2 {addEntry, data type 7 (UNDEFINED)} -setup {
@@ -476,21 +516,42 @@ test tiff-api-12.3 {addEntry, strip data is preserved} -constraints tk -setup {
 
 test tiff-api-12.4 {addEntry, unknown type} -setup {
     set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
 } -body {
     tiff::addEntry $f {{Artist 13 1}}
 } -cleanup {
+    closeNewChannels $channels
     removeFile t.tif
-    unset f
+    unset f channels
 } -returnCodes error -result {unknown data type 13}
 
 test tiff-api-12.5 {addEntry, unknown tag name} -setup {
     set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
 } -body {
     tiff::addEntry $f {{Fufara 2 x}}
 } -cleanup {
+    closeNewChannels $channels
     removeFile t.tif
-    unset f
+    unset f channels
 } -returnCodes error -result {unknown tag Fufara}
+
+# The file and the temporary file are opened before the entries are
+# checked and stay open when one of them is rejected.
+test tiff-api-12.11 {addEntry, unknown tag name leaves no open channel} -constraints {
+    knownBug
+} -setup {
+    set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
+} -body {
+    catch {tiff::addEntry $f {{Fufara 2 x}}}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    file delete -- $f.tmp
+    removeFile t.tif
+    unset f channels
+} -result 0
 
 test tiff-api-12.6 {addEntry, data type 11 (FLOAT)} -constraints {
     knownBug
@@ -605,11 +666,13 @@ test tiff-api-14.2 {deleteEntry, entry not present} -setup {
 
 test tiff-api-14.3 {deleteEntry, unknown tag name} -setup {
     set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
 } -body {
     tiff::deleteEntry $f {Fufara}
 } -cleanup {
+    closeNewChannels $channels
     removeFile t.tif
-    unset f
+    unset f channels
 } -returnCodes error -result {unknown tag Fufara}
 
 test tiff-api-14.4 {deleteEntry, default image 0} -setup {
@@ -659,6 +722,23 @@ test tiff-api-14.7 {deleteEntry, strip data is preserved} -constraints tk -setup
     removeFile t.tif
     unset f img
 } -result {{255 0 0} {0 255 0} {0 0 255} {255 255 255}}
+
+# The file and the temporary file are opened before the tag names are
+# checked and stay open when one of them is unknown.
+test tiff-api-14.8 {deleteEntry, unknown tag name leaves no open channel} -constraints {
+    knownBug
+} -setup {
+    set f [mkTiff [makeFile {} t.tif] little [list [list [rgbEntries 1 1]]]]
+    set channels [chan names]
+} -body {
+    catch {tiff::deleteEntry $f {Fufara}}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    file delete -- $f.tmp
+    removeFile t.tif
+    unset f channels
+} -result 0
 
 # -------------------------------------------------------------------------
 # getImage
@@ -934,4 +1014,6 @@ rename rgbEntries {}
 rename rgbPixels {}
 rename mkMulti {}
 rename pixels {}
+rename newChannels {}
+rename closeNewChannels {}
 testsuiteCleanup
