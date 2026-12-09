@@ -113,7 +113,17 @@ test profiler-api-2.1 {dump, documented keys} -constraints knownBug -body {
 test profiler-api-2.2 {dump, keys returned} -body {
     do "$fooBar
         lsort \[dict keys \[lindex \[profiler::dump ::foo\] 1\]\]"
-} -result {averageDescendantTime averageRuntime callCount callerDist compileTime covpercentRuntime descendantTime descendants stddevRuntime totalRuntime}
+} -result [list \
+    averageDescendantTime \
+    averageRuntime \
+    callCount \
+    callerDist \
+    compileTime \
+    covpercentRuntime \
+    descendantTime \
+    descendants \
+    stddevRuntime \
+    totalRuntime]
 
 test profiler-api-2.3 {dump, caller distribution} -body {
     do "$fooBar
