@@ -386,7 +386,11 @@ test debug-api-6.2 {hexl, prefix} -body {
 
 test debug-api-6.3 {hexl, more than one line} -body {
     debug hexl "Hello, World! 0123456789abcdefghABCDEFGH"
-} -result "0000 | 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 30 31  |Hello, World! 01|\n0010 | 32 33 34 35 36 37 38 39 61 62 63 64 65 66 67 68  |23456789abcdefgh|\n0020 | 41 42 43 44 45 46 47 48                          |ABCDEFGH        |\n"
+} -result "[join {
+    {0000 | 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 30 31  |Hello, World! 01|}
+    {0010 | 32 33 34 35 36 37 38 39 61 62 63 64 65 66 67 68  |23456789abcdefgh|}
+    {0020 | 41 42 43 44 45 46 47 48                          |ABCDEFGH        |}
+} \n]\n"
 
 # Bug: the ascii column of the last line is not padded when the data
 # length modulo 32 is between 17 and 31.
