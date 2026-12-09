@@ -56,7 +56,14 @@ set sample "@comment{This is a comment}
 
 test bibtex-api-1.0 {parse, records only, macros expanded} -body {
     bibtex::parse $sample
-} -result {{article Key1 {author {A. Author and B. Author} title {The Title} journal {Journal Name} year 1999}} {book key2 {title Second}}}
+} -result [list \
+    [list article Key1 [dict create \
+	author  {A. Author and B. Author} \
+	title   {The Title} \
+	journal {Journal Name} \
+	year    1999]] \
+    [list book key2 [dict create \
+	title Second]]]
 
 test bibtex-api-1.1 {parse, type and field names lowercased, key kept} -body {
     bibtex::parse "@InProceedings{MiXeD:Key,\n  BookTitle = {B}\n}\n"
