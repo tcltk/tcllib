@@ -59,6 +59,23 @@ proc cleanupTree {} {
     unset savedPwd workDir
 }
 
+# The channels opened since the list "before" was taken.  tar::create
+# leaves the tarball open when an input file is missing (tar-api-1.13),
+# tar::contents when -gzip is given for an uncompressed tarball
+# (tar-api-2.3.1); the tests close such channels, otherwise the work
+# directory cannot be deleted on Windows.
+proc newChannels {before} {
+    set res {}
+    foreach ch [chan names] {
+        if {$ch ni $before} {lappend res $ch}
+    }
+    return $res
+}
+
+proc closeNewChannels {before} {
+    foreach ch [newChannels $before] {close $ch}
+}
+
 # -------------------------------------------------------------------------
 # create / contents
 
@@ -129,9 +146,16 @@ test tar-api-1.9 {create, unknown option} -setup setupTree -body {
     tar::create t.tar {a.txt} -bogus
 } -cleanup cleanupTree -returnCodes error -result {unknown option "bogus"}
 
-test tar-api-1.10 {create, missing input file} -setup setupTree -body {
+test tar-api-1.10 {create, missing input file} -setup {
+    setupTree
+    set channels [chan names]
+} -body {
     tar::create t.tar {nothing.txt}
-} -cleanup cleanupTree -returnCodes error -match glob -result {could not read "nothing.txt": no such file or directory}
+} -cleanup {
+    closeNewChannels $channels
+    cleanupTree
+    unset channels
+} -returnCodes error -match glob -result {could not read "nothing.txt": no such file or directory}
 
 test tar-api-1.11 {create, wrong # args} -body {
     tar::create t.tar
@@ -143,6 +167,20 @@ test tar-api-1.12 {created tarball is readable by the system tar} -constraints s
     tar::create t.tar {a.txt sub}
     lsort [split [string trim [exec tar tf t.tar]] \n]
 } -cleanup cleanupTree -match regexp -result {^a\.txt sub/? sub/b\.txt sub/deep/? sub/deep/c\.dat$}
+
+# create opens the tarball before it reads the input files and does not
+# close it when one of them is missing.
+test tar-api-1.13 {create, missing input file leaves no open channel} -constraints knownBug -setup {
+    setupTree
+    set channels [chan names]
+} -body {
+    catch {tar::create t.tar {nothing.txt}}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    cleanupTree
+    unset channels
+} -result 0
 
 test tar-api-2.1 {contents -chan does not close the channel} -setup {
     setupTree
@@ -166,9 +204,29 @@ test tar-api-2.2 {contents, gzip tarball is detected automatically} -constraints
 test tar-api-2.3 {contents -gzip on an uncompressed tarball} -constraints zlib -setup {
     setupTree
     tar::create t.tar {a.txt}
+    set channels [chan names]
 } -body {
     tar::contents t.tar -gzip
-} -cleanup cleanupTree -returnCodes error -result {input mismatch, zlib requested, not present}
+} -cleanup {
+    closeNewChannels $channels
+    cleanupTree
+    unset channels
+} -returnCodes error -result {input mismatch, zlib requested, not present}
+
+# The tarball is left open on the "input mismatch" error (SetupReading
+# closes it only on the "no zlib support" error).
+test tar-api-2.3.1 {contents -gzip on an uncompressed tarball leaves no open channel} -constraints {zlib knownBug} -setup {
+    setupTree
+    tar::create t.tar {a.txt}
+    set channels [chan names]
+} -body {
+    catch {tar::contents t.tar -gzip}
+    llength [newChannels $channels]
+} -cleanup {
+    closeNewChannels $channels
+    cleanupTree
+    unset channels
+} -result 0
 
 test tar-api-2.4 {contents -chan -gzip} -constraints zlib -setup {
     setupTree
@@ -697,4 +755,6 @@ rename writeFile {}
 rename readFile {}
 rename setupTree {}
 rename cleanupTree {}
+rename newChannels {}
+rename closeNewChannels {}
 testsuiteCleanup
