@@ -244,7 +244,14 @@ test bench-in-1.3 {read, text format} -setup {
 } -cleanup {
     file delete $f
     unset f d
-} -result {{{desc d1} {}} {{desc {d 2}} {}} {{interp /a/tclsh} 9.1.11} {{interp /b/tclsh} 8.6.18} {{usec d1 /a/tclsh} 10.00} {{usec d1 /b/tclsh} 20.50} {{usec {d 2} /a/tclsh} ERR}}
+} -result [list \
+    {{desc d1} {}} \
+    {{desc {d 2}} {}} \
+    {{interp /a/tclsh} 9.1.11} \
+    {{interp /b/tclsh} 8.6.18} \
+    {{usec d1 /a/tclsh} 10.00} \
+    {{usec d1 /b/tclsh} 20.50} \
+    {{usec {d 2} /a/tclsh} ERR}]
 
 # With versions of different length the text format pads the shorter
 # ones, and the reader keeps the padding as part of the interpreter path.
