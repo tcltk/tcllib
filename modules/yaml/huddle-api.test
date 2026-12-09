@@ -331,13 +331,18 @@ test huddle-api-6.2 {huddle compile: documented example 2} -constraints {
     huddle compile {dict * {list {dict d list}}} {a {{c 1} {d {2 2 2} e 3}} b {{f 4 g 5}}}
 } -result {HUDDLE {D {a {L {{D {c {s 1}}} {D {d {L {{s 2} {s 2} {s 2}}} e {s 3}}}}} b {L {{D {f {s 4} g {s 5}}}}}}}}
 
-test huddle-api-6.3 {huddle compile: string, list, dict, list list, list dict} -body {
-    list [huddle compile string {a b}] \
-        [huddle compile list {a b}] \
-        [huddle compile dict {k v}] \
-        [huddle compile {list list} {{a b} c}] \
-        [huddle compile {list dict} {{k v}}]
-} -result {{HUDDLE {s {a b}}} {HUDDLE {L {{s a} {s b}}}} {HUDDLE {D {k {s v}}}} {HUDDLE {L {{L {{s a} {s b}}} {L {{s c}}}}}} {HUDDLE {L {{D {k {s v}}}}}}}
+foreach {spec data expected} {
+    string      {a b}     {HUDDLE {s {a b}}}
+    list        {a b}     {HUDDLE {L {{s a} {s b}}}}
+    dict        {k v}     {HUDDLE {D {k {s v}}}}
+    {list list} {{a b} c} {HUDDLE {L {{L {{s a} {s b}}} {L {{s c}}}}}}
+    {list dict} {{k v}}   {HUDDLE {L {{D {k {s v}}}}}}
+} {
+    test huddle-api-6.3.[join $spec -] "huddle compile: $spec" -body {
+        huddle compile $spec $data
+    } -result $expected
+}
+unset spec data expected
 
 test huddle-api-6.4 {huddle compile: dict with a specific key spec} -body {
     huddle compile {dict xx list} {xx {1 2}}
