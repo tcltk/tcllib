@@ -473,7 +473,17 @@ test mime-api-3.10 {getproperty: parsed parts} -setup {
 } -cleanup {
     mime::finalize $tok
     unset tok res p
-} -result {{boundary XX} {{content text/plain encoding quoted-printable params {charset iso-8859-2} size 35} {content application/octet-stream encoding base64 params {} size 6}}}
+} -result [list {boundary XX} [list \
+    [dict create \
+	content  text/plain \
+	encoding quoted-printable \
+	params   {charset iso-8859-2} \
+	size     35] \
+    [dict create \
+	content  application/octet-stream \
+	encoding base64 \
+	params   {} \
+	size     6]]]
 
 # -------------------------------------------------------------------------
 # ::mime::getheader
@@ -615,23 +625,21 @@ test mime-api-5.7 {setheader: bad -mode} -setup {
     unset tok
 } -returnCodes error -result {unknown value for -mode bogus}
 
-test mime-api-5.8 {setheader: reserved keys may not be changed} -setup {
-    set tok [mime::initialize -canonical text/plain -string x]
-} -body {
-    set res {}
-    foreach {key value} {
-	Content-Type text/html
-	MIME-Version 2.0
-	Content-Transfer-Encoding base64
-    } {
-	catch {mime::setheader $tok $key $value} r
-	lappend res $r
-    }
-    set res
-} -cleanup {
-    mime::finalize $tok
-    unset tok res key value r
-} -result {{key Content-Type may not be set} {key MIME-Version may not be set} {key Content-Transfer-Encoding may not be set}}
+foreach {key value} {
+    Content-Type text/html
+    MIME-Version 2.0
+    Content-Transfer-Encoding base64
+} {
+    test mime-api-5.8.$key "setheader: reserved key $key may not be changed" -setup {
+	set tok [mime::initialize -canonical text/plain -string x]
+    } -body {
+	mime::setheader $tok $key $value
+    } -cleanup {
+	mime::finalize $tok
+	unset tok
+    } -returnCodes error -result "key $key may not be set"
+}
+unset key value
 
 test mime-api-5.9 {setheader: new header appears in the built message} -setup {
     set tok [mime::initialize -canonical text/plain -string body]
@@ -1017,15 +1025,48 @@ test mime-api-8.1 {parseaddress: wrong # args} -body {
 
 test mime-api-8.2 {parseaddress: phrase and angle address} -body {
     sdict [lindex [mime::parseaddress "John Doe <jdoe@example.com>"] 0]
-} -result {address jdoe@example.com comment {} domain example.com error {} friendly {John Doe} group {} local jdoe memberP 0 phrase {John Doe} proper {John Doe <jdoe@example.com>} route {}}
+} -result [dict create \
+    address  jdoe@example.com \
+    comment  {} \
+    domain   example.com \
+    error    {} \
+    friendly {John Doe} \
+    group    {} \
+    local    jdoe \
+    memberP  0 \
+    phrase   {John Doe} \
+    proper   {John Doe <jdoe@example.com>} \
+    route    {}]
 
 test mime-api-8.3 {parseaddress: address with comment} -body {
     sdict [lindex [mime::parseaddress "jdoe@example.com (John Doe)"] 0]
-} -result {address jdoe@example.com comment {(John Doe)} domain example.com error {} friendly {John Doe} group {} local jdoe memberP 0 phrase {} proper jdoe@example.com route {}}
+} -result [dict create \
+    address  jdoe@example.com \
+    comment  {(John Doe)} \
+    domain   example.com \
+    error    {} \
+    friendly {John Doe} \
+    group    {} \
+    local    jdoe \
+    memberP  0 \
+    phrase   {} \
+    proper   jdoe@example.com \
+    route    {}]
 
 test mime-api-8.4 {parseaddress: bare address} -body {
     sdict [lindex [mime::parseaddress "jdoe@example.com"] 0]
-} -result {address jdoe@example.com comment {} domain example.com error {} friendly jdoe group {} local jdoe memberP 0 phrase {} proper jdoe@example.com route {}}
+} -result [dict create \
+    address  jdoe@example.com \
+    comment  {} \
+    domain   example.com \
+    error    {} \
+    friendly jdoe \
+    group    {} \
+    local    jdoe \
+    memberP  0 \
+    phrase   {} \
+    proper   jdoe@example.com \
+    route    {}]
 
 test mime-api-8.5 {parseaddress: list of addresses} -body {
     set res {}
@@ -1085,16 +1126,26 @@ test mime-api-9.1 {parsedatetime: wrong # args} -body {
     mime::parsedatetime x
 } -returnCodes error -result {wrong # args: should be "mime::parsedatetime value property"}
 
-test mime-api-9.2 {parsedatetime: all properties} -body {
-    set res {}
-    foreach p {hour lmonth lweekday mday min mon month proper sec wday
-	       weekday yday year} {
-	lappend res $p [mime::parsedatetime {Tue, 29 Feb 2000 21:07:03 +0000} $p]
-    }
-    set res
-} -cleanup {
-    unset res p
-} -result {hour 21 lmonth February lweekday Tuesday mday 29 min 7 mon 2 month Feb proper {Tue, 29 Feb 2000 21:07:03 +0000} sec 3 wday 2 weekday Tue yday 60 year 2000}
+foreach {p expected} {
+    hour     21
+    lmonth   February
+    lweekday Tuesday
+    mday     29
+    min      7
+    mon      2
+    month    Feb
+    proper   {Tue, 29 Feb 2000 21:07:03 +0000}
+    sec      3
+    wday     2
+    weekday  Tue
+    yday     60
+    year     2000
+} {
+    test mime-api-9.2.$p "parsedatetime: $p" -body {
+	mime::parsedatetime {Tue, 29 Feb 2000 21:07:03 +0000} $p
+    } -result $expected
+}
+unset p expected
 
 test mime-api-9.3 {parsedatetime: leading zeros are removed} -body {
     set res {}
