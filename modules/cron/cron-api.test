@@ -64,7 +64,16 @@ test cron-api-1.1 {task set creates a process with all documented fields} -body 
 } -cleanup {
     ::cron::task delete apiproc
     unset info
-} -result {1 {command coroutine err frequency lastevent lastrun object result running scheduled} {lappend ::log x} {} 0 {} 0 0}
+} -result [list \
+    1 \
+    [list command coroutine err frequency lastevent lastrun object \
+        result running scheduled] \
+    {lappend ::log x} \
+    {} \
+    0 \
+    {} \
+    0 \
+    0]
 
 test cron-api-1.2 {task set with several field/value pairs} -body {
     ::cron::task set apiproc frequency 5000 scheduled 42 object ::foo
