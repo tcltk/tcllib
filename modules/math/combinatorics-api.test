@@ -181,21 +181,19 @@ test combinatorics-api-4.9 {list-powerset 0 is the set with the empty set} -body
     ::math::combinatorics::list-powerset 0
 } -result {{}}
 
-test combinatorics-api-4.10 {list commands, wrong # args} -body {
-    set r {}
-    foreach {cmd args} {
-        list-permutations  {}
-        list-variations    {1}
-        list-combinations  {1}
-        list-derangements  {}
-        list-powerset      {}
-    } {
-        lappend r [catch {::math::combinatorics::$cmd {*}$args} m] $m
-    }
-    set r
-} -cleanup {
-    unset -nocomplain r cmd args m
-} -result {1 {wrong # args: should be "::math::combinatorics::list-permutations n"} 1 {wrong # args: should be "::math::combinatorics::list-variations n k"} 1 {wrong # args: should be "::math::combinatorics::list-combinations n k"} 1 {wrong # args: should be "::math::combinatorics::list-derangements n"} 1 {wrong # args: should be "::math::combinatorics::list-powerset n"}}
+foreach {cmd args usage} {
+    list-permutations  {}  n
+    list-variations    {1} {n k}
+    list-combinations  {1} {n k}
+    list-derangements  {}  n
+    list-powerset      {}  n
+} {
+    test combinatorics-api-4.10.$cmd "$cmd, wrong # args" -body {
+        ::math::combinatorics::$cmd {*}$args
+    } -returnCodes error -result \
+        "wrong # args: should be \"::math::combinatorics::$cmd $usage\""
+}
+unset cmd args usage
 
 # -------------------------------------------------------------------------
 # permutationObj

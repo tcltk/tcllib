@@ -86,15 +86,19 @@ set bounds2 {{0.0 4.0} {0.0 4.0}}
 # -------------------------------------------------------------------------
 # Wrong # args
 
-test probopt-api-0.1 {wrong # args} -body {
-    set r {}
-    foreach cmd {pso sce diffev lipoMax adaLipoMax} {
-        lappend r [catch {::math::probopt::$cmd probParab} m] $m
-    }
-    set r
-} -cleanup {
-    unset -nocomplain r cmd m
-} -result {1 {wrong # args: should be "::math::probopt::pso func bounds ?arg ...?"} 1 {wrong # args: should be "::math::probopt::sce func bounds ?arg ...?"} 1 {wrong # args: should be "::math::probopt::diffev func bounds ?arg ...?"} 1 {wrong # args: should be "::math::probopt::lipoMax f bounds ?arg ...?"} 1 {wrong # args: should be "::math::probopt::adaLipoMax f bounds ?arg ...?"}}
+foreach {cmd usage} {
+    pso        {func bounds ?arg ...?}
+    sce        {func bounds ?arg ...?}
+    diffev     {func bounds ?arg ...?}
+    lipoMax    {f bounds ?arg ...?}
+    adaLipoMax {f bounds ?arg ...?}
+} {
+    test probopt-api-0.1.$cmd "$cmd, wrong # args" -body {
+        ::math::probopt::$cmd probParab
+    } -returnCodes error -result \
+        "wrong # args: should be \"::math::probopt::$cmd $usage\""
+}
+unset cmd usage
 
 # -------------------------------------------------------------------------
 # pso
