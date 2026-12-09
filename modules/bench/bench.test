@@ -520,7 +520,16 @@ test bench-5.0 {del, wrong # args} -body {
 
 test bench-5.1 {del, columns are counted from 1, in the order of the paths} -body {
     sorted [::bench::del $data 2]
-} -result {{{desc d1} {}} {{desc d2} {}} {{desc d3} {}} {{interp /a/tclsh} 8.5.19} {{interp /c/tclsh} 9.0.3} {{usec d1 /a/tclsh} 10} {{usec d1 /c/tclsh} 5} {{usec d2 /a/tclsh} ERR} {{usec d3 /c/tclsh} BAD_RES}}
+} -result [list \
+    {{desc d1} {}} \
+    {{desc d2} {}} \
+    {{desc d3} {}} \
+    {{interp /a/tclsh} 8.5.19} \
+    {{interp /c/tclsh} 9.0.3} \
+    {{usec d1 /a/tclsh} 10} \
+    {{usec d1 /c/tclsh} 5} \
+    {{usec d2 /a/tclsh} ERR} \
+    {{usec d3 /c/tclsh} BAD_RES}]
 
 test bench-5.2 {del, first and last column} -body {
     list [lsort [lmap {k v} [::bench::del $data 1] {if {[lindex $k 0] ne "interp"} continue; lindex $k 1}]] \
@@ -541,7 +550,20 @@ test bench-6.0 {edit, wrong # args} -body {
 
 test bench-6.1 {edit, renames a column} -body {
     sorted [::bench::edit $data 1 NEW]
-} -result {{{desc d1} {}} {{desc d2} {}} {{desc d3} {}} {{interp /b/tclsh} 8.6.18} {{interp /c/tclsh} 9.0.3} {{interp NEW} 8.5.19} {{usec d1 /b/tclsh} 20} {{usec d1 /c/tclsh} 5} {{usec d1 NEW} 10} {{usec d2 /b/tclsh} 8} {{usec d2 NEW} ERR} {{usec d3 /b/tclsh} 4} {{usec d3 /c/tclsh} BAD_RES}}
+} -result [list \
+    {{desc d1} {}} \
+    {{desc d2} {}} \
+    {{desc d3} {}} \
+    {{interp /b/tclsh} 8.6.18} \
+    {{interp /c/tclsh} 9.0.3} \
+    {{interp NEW} 8.5.19} \
+    {{usec d1 /b/tclsh} 20} \
+    {{usec d1 /c/tclsh} 5} \
+    {{usec d1 NEW} 10} \
+    {{usec d2 /b/tclsh} 8} \
+    {{usec d2 NEW} ERR} \
+    {{usec d3 /b/tclsh} 4} \
+    {{usec d3 /c/tclsh} BAD_RES}]
 
 test bench-6.2 {edit, same name} -body {
     ::bench::edit $data 2 /b/tclsh
@@ -579,11 +601,37 @@ test bench-8.0 {norm, wrong # args} -body {
 
 test bench-8.1 {norm, relative to a column} -body {
     sorted [::bench::norm $data 2]
-} -result {{{desc d1} {}} {{desc d2} {}} {{desc d3} {}} {{interp /a/tclsh} 8.5.19} {{interp /b/tclsh} 8.6.18} {{interp /c/tclsh} 9.0.3} {{usec d1 /a/tclsh} 0.5} {{usec d1 /b/tclsh} 1} {{usec d1 /c/tclsh} 0.25} {{usec d2 /a/tclsh} ERR} {{usec d2 /b/tclsh} 1} {{usec d3 /b/tclsh} 1} {{usec d3 /c/tclsh} BAD_RES}}
+} -result [list \
+    {{desc d1} {}} \
+    {{desc d2} {}} \
+    {{desc d3} {}} \
+    {{interp /a/tclsh} 8.5.19} \
+    {{interp /b/tclsh} 8.6.18} \
+    {{interp /c/tclsh} 9.0.3} \
+    {{usec d1 /a/tclsh} 0.5} \
+    {{usec d1 /b/tclsh} 1} \
+    {{usec d1 /c/tclsh} 0.25} \
+    {{usec d2 /a/tclsh} ERR} \
+    {{usec d2 /b/tclsh} 1} \
+    {{usec d3 /b/tclsh} 1} \
+    {{usec d3 /c/tclsh} BAD_RES}]
 
 test bench-8.2 {norm, baseline without a numeric value} -body {
     sorted [::bench::norm $data 1]
-} -result {{{desc d1} {}} {{desc d2} {}} {{desc d3} {}} {{interp /a/tclsh} 8.5.19} {{interp /b/tclsh} 8.6.18} {{interp /c/tclsh} 9.0.3} {{usec d1 /a/tclsh} 1} {{usec d1 /b/tclsh} 2.0} {{usec d1 /c/tclsh} 0.5} {{usec d2 /a/tclsh} ERR} {{usec d2 /b/tclsh} 8} {{usec d3 /b/tclsh} {}} {{usec d3 /c/tclsh} BAD_RES}}
+} -result [list \
+    {{desc d1} {}} \
+    {{desc d2} {}} \
+    {{desc d3} {}} \
+    {{interp /a/tclsh} 8.5.19} \
+    {{interp /b/tclsh} 8.6.18} \
+    {{interp /c/tclsh} 9.0.3} \
+    {{usec d1 /a/tclsh} 1} \
+    {{usec d1 /b/tclsh} 2.0} \
+    {{usec d1 /c/tclsh} 0.5} \
+    {{usec d2 /a/tclsh} ERR} \
+    {{usec d2 /b/tclsh} 8} \
+    {{usec d3 /b/tclsh} {}} \
+    {{usec d3 /c/tclsh} BAD_RES}]
 
 # The version of the reference interpreter is replaced by 1 when it is a
 # floating point number.
