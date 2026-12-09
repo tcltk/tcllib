@@ -246,7 +246,17 @@ test jpeg-api-6.1 {removeExif, adds a JFIF segment if there is none} -setup {
 } -cleanup {
     removeFile $fx
     unset -nocomplain fx fh data len before
-} -result {{e1 db db c0 c4 c4 c4 c4 da} {e0 db db c0 c4 c4 c4 c4 da} {version 1.2 units 1 xdensity 72 ydensity 72 xthumb 0 ythumb 0} {320 240}}
+} -result [list \
+    {e1 db db c0 c4 c4 c4 c4 da} \
+    {e0 db db c0 c4 c4 c4 c4 da} \
+    [dict create \
+	version  1.2 \
+	units    1 \
+	xdensity 72 \
+	ydensity 72 \
+	xthumb   0 \
+	ythumb   0] \
+    {320 240}]
 
 test jpeg-api-6.2 {removeExif, no EXIF data, file unchanged} -setup {
     set fx [copyAsset IMG_7950_none.JPG]
