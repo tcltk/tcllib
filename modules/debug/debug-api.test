@@ -396,7 +396,10 @@ test debug-api-6.3 {hexl, more than one line} -body {
 # length modulo 32 is between 17 and 31.
 test debug-api-6.4 {hexl, last line padded} -constraints knownBug -body {
     debug hexl "Hello, World! 0123456789"
-} -result "0000 | 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 30 31  |Hello, World! 01|\n0010 | 32 33 34 35 36 37 38 39                          |23456789        |\n"
+} -result "[join {
+    {0000 | 48 65 6c 6c 6f 2c 20 57 6f 72 6c 64 21 20 30 31  |Hello, World! 01|}
+    {0010 | 32 33 34 35 36 37 38 39                          |23456789        |}
+} \n]\n"
 
 # Bug: data whose length is a multiple of 16 bytes gives an additional
 # empty line.
