@@ -92,16 +92,12 @@ test pt-api-1.1 {pt::pe, atomic constructors without arguments} -body {
     unset r m
 } -result {epsilon dot alnum alpha ascii control digit graph lower punct space upper wordchar xdigit ddigit}
 
-test pt-api-1.2 {pt::pe atomic constructors, wrong # args} -body {
-    set r {}
-    foreach m {epsilon dot alnum ddigit} {
-	catch {pt::pe $m x} msg
-	lappend r $msg
-    }
-    set r
-} -cleanup {
-    unset r m msg
-} -result {{wrong # args: should be "pt::pe epsilon"} {wrong # args: should be "pt::pe dot"} {wrong # args: should be "pt::pe alnum"} {wrong # args: should be "pt::pe ddigit"}}
+foreach m {epsilon dot alnum ddigit} {
+    test pt-api-1.2.$m "pt::pe $m, wrong # args" -body {
+	pt::pe $m x
+    } -returnCodes error -result "wrong # args: should be \"pt::pe $m\""
+}
+unset m
 
 test pt-api-1.3 {pt::pe print constructs the print class} -constraints knownBug -body {
     # The documentation lists "pt::pe print" twice: as the constructor of
@@ -115,12 +111,17 @@ test pt-api-1.4 {pt::pe terminal, range, nonterminal} -body {
 	[pt::pe terminal \{] [pt::pe nonterminal {two words}]
 } -result {{t a} {.. a z} {n X} {t \{} {n {two words}}}
 
-test pt-api-1.5 {pt::pe terminal, range, nonterminal, wrong # args} -body {
-    list [catch {pt::pe terminal} m1] $m1 [catch {pt::pe range a} m2] $m2 \
-	[catch {pt::pe nonterminal} m3] $m3 [catch {pt::pe terminal a b} m4] $m4
-} -cleanup {
-    unset m1 m2 m3 m4
-} -result {1 {wrong # args: should be "pt::pe terminal t"} 1 {wrong # args: should be "pt::pe range ta tb"} 1 {wrong # args: should be "pt::pe nonterminal nt"} 1 {wrong # args: should be "pt::pe terminal t"}}
+foreach {m args usage} {
+    terminal    {}    t
+    range       a     {ta tb}
+    nonterminal {}    nt
+    terminal    {a b} t
+} {
+    test pt-api-1.5.$m.[llength $args] "pt::pe $m, wrong # args" -body {
+	pt::pe $m {*}$args
+    } -returnCodes error -result "wrong # args: should be \"pt::pe $m $usage\""
+}
+unset m args usage
 
 test pt-api-1.6 {pt::pe choice, sequence} -body {
     list [pt::pe choice [pt::pe terminal a] [pt::pe terminal b] [pt::pe dot]] \
@@ -129,11 +130,13 @@ test pt-api-1.6 {pt::pe choice, sequence} -body {
 	[pt::pe sequence [pt::pe epsilon]]
 } -result {{/ {t a} {t b} dot} {/ {t a}} {x {t a} dot} {x epsilon}}
 
-test pt-api-1.7 {pt::pe choice, sequence, wrong # args} -body {
-    list [catch {pt::pe choice} m1] $m1 [catch {pt::pe sequence} m2] $m2
-} -cleanup {
-    unset m1 m2
-} -result {1 {wrong # args: should be "pt::pe choice pe ?arg ...?"} 1 {wrong # args: should be "pt::pe sequence pe ?arg ...?"}}
+foreach m {choice sequence} {
+    test pt-api-1.7.$m "pt::pe $m, wrong # args" -body {
+	pt::pe $m
+    } -returnCodes error -result "wrong # args: should be\
+	\"pt::pe $m pe ?arg ...?\""
+}
+unset m
 
 test pt-api-1.8 {pt::pe repeat0, repeat1, optional, ahead, notahead} -body {
     set r {}
@@ -210,22 +213,31 @@ test pt-api-3.3 {pt::ast new0, end is one before the start} -body {
     list [pt::ast new0 S 5] [pt::ast new0 S 5 {A 5 4}]
 } -result {{S 5 4} {S 5 4 {A 5 4}}}
 
-test pt-api-3.4 {pt::ast new, new0, wrong # args} -body {
-    list [catch {pt::ast new S 0} m1] $m1 [catch {pt::ast new0 S} m2] $m2
-} -cleanup {
-    unset m1 m2
-} -result {1 {wrong # args: should be "pt::ast new sym start end ?arg ...?"} 1 {wrong # args: should be "pt::ast new0 sym start ?arg ...?"}}
+foreach {m args usage} {
+    new  {S 0} {sym start end}
+    new0 S     {sym start}
+} {
+    test pt-api-3.4.$m "pt::ast $m, wrong # args" -body {
+	pt::ast $m {*}$args
+    } -returnCodes error -result "wrong # args: should be\
+	\"pt::ast $m $usage ?arg ...?\""
+}
+unset m args usage
 
 # -------------------------------------------------------------------------
 # pt::util
 
-test pt-api-4.1 {pt::util, wrong # args} -body {
-    list [catch {pt::util error2text} m1] $m1 \
-	[catch {pt::util error2position {pt::rde 0 {}}} m2] $m2 \
-	[catch {pt::util error2readable {pt::rde 0 {}}} m3] $m3
-} -cleanup {
-    unset m1 m2 m3
-} -result {1 {wrong # args: should be "pt::util error2text error"} 1 {wrong # args: should be "pt::util error2position error text"} 1 {wrong # args: should be "pt::util error2readable error text"}}
+foreach {m args usage} {
+    error2text     {}              error
+    error2position {{pt::rde 0 {}}} {error text}
+    error2readable {{pt::rde 0 {}}} {error text}
+} {
+    test pt-api-4.1.$m "pt::util $m, wrong # args" -body {
+	pt::util $m {*}$args
+    } -returnCodes error -result "wrong # args: should be\
+	\"pt::util $m $usage\""
+}
+unset m args usage
 
 test pt-api-4.2 {pt::util, bad subcommand} -body {
     pt::util bogus
@@ -241,7 +253,14 @@ test pt-api-4.4 {error2text, characters are merged into a set} -body {
 
 test pt-api-4.5 {error2text, various expressions, sorted} -body {
     pt::util error2text {pt::rde 3 {{n X} {.. a f} {str abc} alpha dot ddigit xdigit}}
-} -result {{A character in range 'a'-'f'} {A decimal digit} {A hexadecimal digit} {A string "abc"} {A unicode alphabetical character} {Any character} {The symbol X}}
+} -result [list \
+    {A character in range 'a'-'f'} \
+    {A decimal digit} \
+    {A hexadecimal digit} \
+    {A string "abc"} \
+    {A unicode alphabetical character} \
+    {Any character} \
+    {The symbol X}]
 
 test pt-api-4.6 {error2text, all character classes} -body {
     pt::util error2text {pt::rde 0 {alnum ascii control digit graph lower print punct space upper wordchar}}
@@ -285,7 +304,13 @@ test pt-api-4.9 {error2readable, error at the start} -constraints knownBug -body
 
 test pt-api-4.10 {error2readable, excerpt around the position} -body {
     pt::util error2readable {pt::rde 12 {{t a} {t b}}} "0123456789abcdefghijklmnop"
-} -result "Parse error at position 12 (Line 1, column 12).\n... 23456789abcdefghijklm ...\n    ----------^\nExpected one of\n* A character in set {ab}\n"
+} -result [join {
+    {Parse error at position 12 (Line 1, column 12).}
+    {... 23456789abcdefghijklm ...}
+    {    ----------^}
+    {Expected one of}
+    {* A character in set {ab}}
+} \n]\n
 
 test pt-api-4.11 {error2readable, line feeds are shown escaped} -body {
     pt::util error2readable {pt::rde 3 {{n X}}} "ab\ncd"
@@ -347,12 +372,16 @@ test pt-api-5.3 {container, constructor from a serialization} -setup {
     PC destroy
 } -result {{n A} A {t a} value}
 
-test pt-api-5.4 {container, constructor, bad arguments} -body {
-    list [catch {pt::peg::container ::PC bogus X} m1] $m1 \
-	[catch {pt::peg::container ::PC = X extra} m2] $m2
-} -cleanup {
-    unset m1 m2
-} -result {1 {Error in constructor: wrong#args: ::PC ?=|:=|<--|as|deserialize a'?} 1 {Error in constructor: wrong#args: ::PC ?=|:=|<--|as|deserialize a'?}}
+foreach {n args} {
+    method {bogus X}
+    extra  {= X extra}
+} {
+    test pt-api-5.4.$n "container, constructor, bad arguments ($args)" -body {
+	pt::peg::container ::PC {*}$args
+    } -returnCodes error -result "Error in constructor: wrong#args:\
+	::PC ?=|:=|<--|as|deserialize a'?"
+}
+unset n args
 
 test pt-api-5.5 {container, constructor, invalid serialization} -body {
     pt::peg::container ::PC deserialize {bogus}
@@ -493,15 +522,21 @@ test pt-api-5.19 {container mode, query and set} -setup {
     unset r m
 } -result {leaf void value leaf}
 
-test pt-api-5.20 {container mode, errors} -setup {
-    mkG ::PC
-} -body {
-    list [catch {PC mode A bogus} m1] $m1 [catch {PC mode Z} m2] $m2 \
-	[catch {PC mode} m3] $m3
-} -cleanup {
-    PC destroy
-    unset m1 m2 m3
-} -result {1 {Expected one of leaf, value, or void, got "bogus"} 1 {Invalid nonterminal "Z"} 1 {wrong # args: should be "::pt::peg::container::Snit_methodmode type selfns win self nt ?mode?"}}
+foreach {n args msg} {
+    mode {A bogus} {Expected one of leaf, value, or void, got "bogus"}
+    nt   Z         {Invalid nonterminal "Z"}
+    args {}        {wrong # args: should be\
+	"::pt::peg::container::Snit_methodmode type selfns win self nt ?mode?"}
+} {
+    test pt-api-5.20.$n "container mode, errors ($args)" -setup {
+	mkG ::PC
+    } -body {
+	PC mode {*}$args
+    } -cleanup {
+	PC destroy
+    } -returnCodes error -result $msg
+}
+unset n args msg
 
 test pt-api-5.21 {container rule, query and set} -setup {
     mkG ::PC
@@ -514,15 +549,21 @@ test pt-api-5.21 {container rule, query and set} -setup {
     unset r
 } -result {{t b} {+ {.. a z}}}
 
-test pt-api-5.22 {container rule, errors} -setup {
-    mkG ::PC
-} -body {
-    list [catch {PC rule Z} m1] $m1 [catch {PC rule A {bogus}} m2] $m2 \
-	[catch {PC rule} m3] $m3
-} -cleanup {
-    PC destroy
-    unset m1 m2 m3
-} -result {1 {Invalid nonterminal "Z"} 1 {error in serialization: invalid operator "bogus"} 1 {wrong # args: should be "::pt::peg::container::Snit_methodrule type selfns win self nt ?pe?"}}
+foreach {n args msg} {
+    nt   Z         {Invalid nonterminal "Z"}
+    pe   {A bogus} {error in serialization: invalid operator "bogus"}
+    args {}        {wrong # args: should be\
+	"::pt::peg::container::Snit_methodrule type selfns win self nt ?pe?"}
+} {
+    test pt-api-5.22.$n "container rule, errors ($args)" -setup {
+	mkG ::PC
+    } -body {
+	PC rule {*}$args
+    } -cleanup {
+	PC destroy
+    } -returnCodes error -result $msg
+}
+unset n args msg
 
 test pt-api-5.23 {container modes and rules, set several} -setup {
     mkG ::PC
@@ -1013,11 +1054,15 @@ test pt-api-8.11.2 {to::container, generated code builds the grammar} -setup {
 # -------------------------------------------------------------------------
 # pt::pgen
 
-test pt-api-9.1 {pgen, wrong # args} -body {
-    list [catch {pt::pgen} m1] $m1 [catch {pt::pgen peg} m2] $m2
-} -cleanup {
-    unset m1 m2
-} -result {1 {wrong # args: should be "pt::pgen subcommand ?arg ...?"} 1 {wrong # args: should be "pt::pgen peg input ?arg ...?"}}
+foreach {n args usage} {
+    0   {}  {subcommand ?arg ...?}
+    peg peg {peg input ?arg ...?}
+} {
+    test pt-api-9.1.$n "pgen $args, wrong # args" -body {
+	pt::pgen {*}$args
+    } -returnCodes error -result "wrong # args: should be \"pt::pgen $usage\""
+}
+unset n args usage
 
 test pt-api-9.2 {pgen, unknown input format} -body {
     pt::pgen bogus $::ptPeg peg
