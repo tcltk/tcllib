@@ -2,7 +2,7 @@
 [//000000001]: # (httpd \- Tcl Web Server)
 [//000000002]: # (Generated from file 'httpd\.man' by tcllib/doctools with format 'markdown')
 [//000000003]: # (Copyright &copy; 2018 Sean Woods <yoda@etoyoc\.com>)
-[//000000004]: # (httpd\(n\) 4\.3\.6 tcllib "Tcl Web Server")
+[//000000004]: # (httpd\(n\) 4\.3\.7 tcllib "Tcl Web Server")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -831,8 +831,8 @@ Sean Woods
 If you find errors in this document or bugs or problems with the package it
 describes, or if you want to suggest improvements for the documentation or the
 package, please use the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *network* as
-the category\.
+Trackers](https://core\.tcl\-lang\.org/tcllib/reportlist) and specify
+*network* as the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

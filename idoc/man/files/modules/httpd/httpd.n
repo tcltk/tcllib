@@ -2,7 +2,7 @@
 '\" Generated from file 'httpd\&.man' by tcllib/doctools with format 'nroff'
 '\" Copyright (c) 2018 Sean Woods <yoda@etoyoc\&.com>
 '\"
-.TH "httpd" n 4\&.3\&.6 tcllib "Tcl Web Server"
+.TH "httpd" n 4\&.3\&.7 tcllib "Tcl Web Server"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -1120,7 +1120,7 @@ Sean Woods
 If you find errors in this document or bugs or problems with the
 package it describes, or if you want to suggest improvements for the
 documentation or the package, please use the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fITcllib Trackers\fR [https://core\&.tcl-lang\&.org/tcllib/reportlist] and specify
 \fInetwork\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,

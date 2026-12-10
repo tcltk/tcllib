@@ -159,9 +159,20 @@
   # Close channels opened by this object
   ###
   method close {} {
-    my variable ChannelRegister
+    my variable ChannelRegister chan
     if {![info exists ChannelRegister]} {
       return
+    }
+    ###
+    # Discard any request data the handler left unread. Closing a socket
+    # with unread input resets the connection (notably on Windows), and
+    # the peer may then lose the reply we just sent.
+    ###
+    if {[info exists chan] && $chan in $ChannelRegister} {
+      catch {
+        chan configure $chan -blocking 0 -translation binary
+        chan read $chan
+      }
     }
     foreach c $ChannelRegister {
       catch {chan event $c readable {}}

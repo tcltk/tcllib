@@ -1,0 +1,12 @@
+2026-12-09  pbrooks  <philbrks@gmail.com>
+
+	* build/reply.tcl (::httpd::reply close): Before closing the
+	* httpd.tcl: client socket, discard any request data the handler
+	  left unread (non-blocking read). Closing a socket with unread
+	  input resets the connection on Windows, and the peer could lose
+	  the reply already sent. This made httpd-proxy-0005 fail: the
+	  /time handler ignores the POST body, so the backend's reply was
+	  discarded and the proxy returned an empty response.
+	* build/build.tcl: Bumped version to 4.3.7 (build.tcl still
+	* httpd.man: said 4.3.5).
+	* pkgIndex.tcl:
