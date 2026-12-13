@@ -44,6 +44,13 @@ if {
 }
 clay::define ::httpd::mime {
   method ChannelCopy {in out args} {
+    my variable chan
+    if {[info exists chan] && $in eq $chan} {
+      # The request body is being passed on (proxy, cgi, scgi);
+      # close must not wait for it.
+      my variable request_body_consumed
+      set request_body_consumed 1
+    }
     try {
       my clay refcount_incr
       set chunk 4096
@@ -362,16 +369,8 @@ Connection close}
     if {![info exists ChannelRegister]} {
       return
     }
-    ###
-    # Discard any request data the handler left unread. Closing a socket
-    # with unread input resets the connection (notably on Windows), and
-    # the peer may then lose the reply we just sent.
-    ###
     if {[info exists chan] && $chan in $ChannelRegister} {
-      catch {
-        chan configure $chan -blocking 0 -translation binary
-        chan read $chan
-      }
+      catch {my DrainRequest}
     }
     foreach c $ChannelRegister {
       catch {chan event $c readable {}}
@@ -380,6 +379,34 @@ Connection close}
       catch {chan close $c}
     }
     set ChannelRegister {}
+  }
+  method DrainRequest {} {
+    my variable chan postdata request_body_consumed
+    chan configure $chan -blocking 0 -translation binary
+    if {[info exists postdata] || [info exists request_body_consumed]
+        || [info coroutine] eq {}} {
+      chan read $chan
+      return
+    }
+    set length [my request get CONTENT_LENGTH]
+    if {![string is integer -strict $length] || $length <= 0} {
+      chan read $chan
+      return
+    }
+    chan flush $chan
+    set coro [info coroutine]
+    chan event $chan readable [list $coro DrainRequest]
+    set timer [after 2000 [list $coro timeout]]
+    try {
+      while {$length > 0} {
+        incr length -[string length [chan read $chan $length]]
+        if {$length <= 0 || [chan eof $chan]} break
+        if {[yield] eq "timeout"} break
+      }
+    } finally {
+      after cancel $timer
+      chan event $chan readable {}
+    }
   }
   method Log_Dispatched {} {
     my log Dispatched [dict create \

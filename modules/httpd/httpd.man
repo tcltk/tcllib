@@ -284,6 +284,15 @@ tclsh examples/httpd.tcl
 
 
 
+[call method [cmd "DrainRequest"]]
+ Read and discard any request body the handler left unread.
+ Closing a socket with unread input resets the connection
+ (notably on Windows), and the peer may then lose the reply we
+ just sent. The body can still be in transit when the reply is
+ done, so inside a coroutine wait for it (up to 2 seconds).
+
+
+
 [call method [cmd "Log_Dispatched"]]
 
  Record a dispatch event

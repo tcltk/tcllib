@@ -163,16 +163,8 @@
     if {![info exists ChannelRegister]} {
       return
     }
-    ###
-    # Discard any request data the handler left unread. Closing a socket
-    # with unread input resets the connection (notably on Windows), and
-    # the peer may then lose the reply we just sent.
-    ###
     if {[info exists chan] && $chan in $ChannelRegister} {
-      catch {
-        chan configure $chan -blocking 0 -translation binary
-        chan read $chan
-      }
+      catch {my DrainRequest}
     }
     foreach c $ChannelRegister {
       catch {chan event $c readable {}}
@@ -181,6 +173,40 @@
       catch {chan close $c}
     }
     set ChannelRegister {}
+  }
+
+  # Read and discard any request body the handler left unread.
+  # Closing a socket with unread input resets the connection
+  # (notably on Windows), and the peer may then lose the reply we
+  # just sent. The body can still be in transit when the reply is
+  # done, so inside a coroutine wait for it (up to 2 seconds).
+  method DrainRequest {} {
+    my variable chan postdata request_body_consumed
+    chan configure $chan -blocking 0 -translation binary
+    if {[info exists postdata] || [info exists request_body_consumed]
+        || [info coroutine] eq {}} {
+      chan read $chan
+      return
+    }
+    set length [my request get CONTENT_LENGTH]
+    if {![string is integer -strict $length] || $length <= 0} {
+      chan read $chan
+      return
+    }
+    chan flush $chan
+    set coro [info coroutine]
+    chan event $chan readable [list $coro DrainRequest]
+    set timer [after 2000 [list $coro timeout]]
+    try {
+      while {$length > 0} {
+        incr length -[string length [chan read $chan $length]]
+        if {$length <= 0 || [chan eof $chan]} break
+        if {[yield] eq "timeout"} break
+      }
+    } finally {
+      after cancel $timer
+      chan event $chan readable {}
+    }
   }
 
   ###

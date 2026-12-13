@@ -334,6 +334,8 @@ method \fBChannelRegister\fR ?\fIargs\fR?
 .sp
 method \fBclose\fR
 .sp
+method \fBDrainRequest\fR
+.sp
 method \fBLog_Dispatched\fR
 .sp
 method \fBdispatch\fR \fInewsock\fR \fIdatastate\fR
@@ -717,6 +719,13 @@ Registers a channel to be closed by the close method
 .TP
 method \fBclose\fR
 Close channels opened by this object
+.TP
+method \fBDrainRequest\fR
+Read and discard any request body the handler left unread\&.
+Closing a socket with unread input resets the connection
+(notably on Windows), and the peer may then lose the reply we
+just sent\&. The body can still be in transit when the reply is
+done, so inside a coroutine wait for it (up to 2 seconds)\&.
 .TP
 method \fBLog_Dispatched\fR
 Record a dispatch event
