@@ -1620,19 +1620,28 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
       GATEWAY_INTERFACE SERVER_PORT SERVER_HTTPS_PORT
       SERVER_NAME  SERVER_SOFTWARE SERVER_PROTOCOL
     }
+    ###
+    # Assemble the CGI environment in a local dict before touching ::env.
+    # On Windows, assigning an empty string to an environment variable
+    # deletes it, so values must never be read back from ::env here.
+    ###
+    set cgienv {}
     foreach item $verbatim {
-      set ::env($item) {}
+      dict set cgienv $item {}
     }
     foreach item [array names ::env HTTP_*] {
-      set ::env($item) {}
+      dict set cgienv $item {}
     }
-    set ::env(SCRIPT_NAME) [my request get REQUEST_PATH]
-    set ::env(SERVER_PROTOCOL) HTTP/1.0
-    set ::env(HOME) $::env(DOCUMENT_ROOT)
+    dict set cgienv SCRIPT_NAME [my request get REQUEST_PATH]
+    dict set cgienv SERVER_PROTOCOL HTTP/1.0
     foreach {f v} [my request dump] {
+      dict set cgienv $f $v
+    }
+    dict set cgienv HOME [dict get $cgienv DOCUMENT_ROOT]
+    dict for {f v} $cgienv {
       set ::env($f) $v
     }
-  	set arglist $::env(QUERY_STRING)
+    set arglist [dict get $cgienv QUERY_STRING]
     set pwd [pwd]
     cd [file dirname $local_file]
     set script_file $local_file
