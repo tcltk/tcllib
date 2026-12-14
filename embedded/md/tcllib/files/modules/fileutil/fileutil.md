@@ -1,7 +1,7 @@
 
 [//000000001]: # (fileutil \- file utilities)
 [//000000002]: # (Generated from file 'fileutil\.man' by tcllib/doctools with format 'markdown')
-[//000000003]: # (fileutil\(n\) 1\.16\.3 tcllib "file utilities")
+[//000000003]: # (fileutil\(n\) 1\.16\.4 tcllib "file utilities")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -33,7 +33,7 @@ fileutil \- Procedures implementing some file utilities
 # <a name='synopsis'></a>SYNOPSIS
 
 package require Tcl 8\.5 9  
-package require fileutil ?1\.16\.3?  
+package require fileutil ?1\.16\.4?  
 
 [__::fileutil::lexnormalize__ *path*](#1)  
 [__::fileutil::fullnormalize__ *path*](#2)  
@@ -514,10 +514,11 @@ This package provides implementations of standard unix utilities\.
 
 # <a name='section3'></a>Bugs, Ideas, Feedback
 
-This document, and the package it describes, will undoubtedly contain bugs and
-other problems\. Please report such in the category *fileutil* of the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist)\. Please also report any ideas
-for enhancements you may have for either package and/or documentation\.
+If you find errors in this document or bugs or problems with the package it
+describes, or if you want to suggest improvements for the documentation or the
+package, please use the [Tcllib
+Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *fileutil* as
+the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

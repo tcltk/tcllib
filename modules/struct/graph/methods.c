@@ -2454,7 +2454,6 @@ gm_SWAP (G* g, Tcl_Interp* interp, Tcl_Size objc, Tcl_Obj* const* objv)
 
     GN*		  na;
     GN*		  nb;
-    const char*   key;
 
     if (objc != 4) {
 	Tcl_WrongNumArgs (interp, 2, objv, "node1 node2"); /* OK tcl9 */
@@ -2606,7 +2605,7 @@ static void UpdateStringOfEndOffset (Tcl_Obj* objPtr);
 static int  SetEndOffsetFromAny     (Tcl_Interp* interp, Tcl_Obj* objPtr);
 
 static int TclCheckBadOctal (Tcl_Interp *interp, const char *value);
-static int TclFormatInt     (char *buffer, long n);
+static size_t TclFormatInt     (char *buffer, Tcl_Size n);
 
 
 Tcl_ObjType EndOffsetTypeGraph = {
@@ -2630,7 +2629,7 @@ TclGetIntForIndex (Tcl_Interp* interp, Tcl_Obj* objPtr, Tcl_Size endValue, Tcl_S
 	 * list, or can be converted to one, use it.
 	 */
 
-	*indexPtr = endValue + objPtr->internalRep.longValue;
+	*indexPtr = (Tcl_Size)(endValue + objPtr->internalRep.wideValue);
 
     } else {
 	/*
@@ -2683,17 +2682,18 @@ TclGetIntForIndex (Tcl_Interp* interp, Tcl_Obj* objPtr, Tcl_Size endValue, Tcl_S
  */
 
 static void
-UpdateStringOfEndOffset(objPtr)
-     register Tcl_Obj* objPtr;
+UpdateStringOfEndOffset(
+     register Tcl_Obj* objPtr
+)
 {
     char buffer[TCL_INTEGER_SPACE + sizeof("end") + 1];
-    register int len;
+    register Tcl_Size len;
 
     strcpy(buffer, "end");
     len = sizeof("end") - 1;
-    if (objPtr->internalRep.longValue != 0) {
+    if (objPtr->internalRep.wideValue != 0) {
 	buffer[len++] = '-';
-	len += TclFormatInt(buffer+len, -(objPtr->internalRep.longValue));
+	len += (Tcl_Size)TclFormatInt(buffer+len, -((Tcl_Size)objPtr->internalRep.wideValue));
     }
     objPtr->bytes = ckalloc((unsigned) (len+1));
     strcpy(objPtr->bytes, buffer);
@@ -2719,9 +2719,10 @@ UpdateStringOfEndOffset(objPtr)
  */
 
 static int
-SetEndOffsetFromAny(interp, objPtr)
-     Tcl_Interp* interp;	/* Tcl interpreter or NULL */
-     Tcl_Obj* objPtr;		/* Pointer to the object to parse */
+SetEndOffsetFromAny(
+     Tcl_Interp* interp,	/* Tcl interpreter or NULL */
+     Tcl_Obj* objPtr 		/* Pointer to the object to parse */
+)
 {
     Tcl_Size     offset;	/* Offset in the "end-offset" expression */
     const Tcl_ObjType* oldTypePtr = objPtr->typePtr;
@@ -2798,7 +2799,7 @@ SetEndOffsetFromAny(interp, objPtr)
 	oldTypePtr->freeIntRepProc(objPtr);
     }
 
-    objPtr->internalRep.longValue = offset;
+    objPtr->internalRep.wideValue = offset;
     objPtr->typePtr = &EndOffsetTypeGraph;
 
     return TCL_OK;
@@ -2822,11 +2823,12 @@ SetEndOffsetFromAny(interp, objPtr)
  */
 
 static int
-TclCheckBadOctal(interp, value)
-     Tcl_Interp *interp;		/* Interpreter to use for error reporting.
+TclCheckBadOctal(
+     Tcl_Interp *interp,		/* Interpreter to use for error reporting.
 				 * If NULL, then no error message is left
 				 * after errors. */
-     const char *value;		/* String to check. */
+     const char *value 		/* String to check. */
+)
 {
     register const char *p = value;
 
@@ -2887,15 +2889,16 @@ TclCheckBadOctal(interp, value)
  *----------------------------------------------------------------------
  */
 
-static int
-TclFormatInt(buffer, n)
-     char *buffer;		/* Points to the storage into which the
+static size_t
+TclFormatInt(
+     char *buffer,		/* Points to the storage into which the
 				 * formatted characters are written. */
-     long n;			/* The integer to format. */
+     Tcl_Size n 		/* The integer to format. */
+)
 {
-    long intVal;
-    int i;
-    int numFormatted, j;
+    Tcl_Size intVal;
+    Tcl_Size i, j;
+    size_t   numFormatted;
     char *digits = "0123456789";
 
     /*
@@ -2915,7 +2918,7 @@ TclFormatInt(buffer, n)
      */
 
     if (n == -n) {
-	sprintf(buffer, "%ld", n);
+	sprintf(buffer, "%ld", (long)n);
 	return strlen(buffer);
     }
 

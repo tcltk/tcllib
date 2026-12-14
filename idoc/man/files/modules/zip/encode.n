@@ -2,7 +2,7 @@
 '\" Generated from file 'encode\&.man' by tcllib/doctools with format 'nroff'
 '\" Copyright (c) 2008-2009 Andreas Kupries
 '\"
-.TH "zipfile::encode" n 0\&.5\&.1 tcllib "Zip archive handling"
+.TH "zipfile::encode" n 0\&.5\&.2 tcllib "Zip archive handling"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -288,9 +288,9 @@ package require \fBzlibtcl\fR
 .sp
 package require \fBfileutil\fR
 .sp
-package require \fBzipfile::encode ?0\&.5\&.1?\fR
+package require \fBzipfile::encode ?0\&.5\&.2?\fR
 .sp
-\fB::zipfile::encode\fR ?\fIobjectName\fR?
+\fB::zipfile::encode\fR \fIobjectName\fR
 .sp
 \fB<encoder>\fR \fBcomment:\fR \fItext\fR
 .sp
@@ -301,17 +301,21 @@ package require \fBzipfile::encode ?0\&.5\&.1?\fR
 .BE
 .SH DESCRIPTION
 .PP
+Note: packages Trf and zlibtcl are not required for Tcl version
+8\&.6 or above\&.
 This package provides a class for the generation of zip archives\&.
 .SH "CLASS API"
 .TP
-\fB::zipfile::encode\fR ?\fIobjectName\fR?
+\fB::zipfile::encode\fR \fIobjectName\fR
 The class command constructs encoder instances, i\&.e\&. objects\&. The
 result of the command is the fully-qualified name of the instance
 command\&.
 .sp
-If no \fIobjectName\fR is specified the class will generate and use an
-automatic name\&. If the \fIobjectName\fR was specified, but is not
-fully qualified the command will be created in the current namespace\&.
+The argument \fIobjectName\fR is required\&. If \fIobjectName\fR is
+set to \fB%AUTO%\fR the class will generate and use an automatic
+name in the current namespace\&.
+If the value of \fIobjectName\fR is not fully qualified, the instance
+command will be created relative to the current namespace\&.
 .PP
 .SH "INSTANCE API"
 .TP
@@ -346,12 +350,11 @@ change was made to support \fBzip\fR-based file formats which require
 a specific order of files in the archive, for example "\fI\&.epub\fR"\&.
 .PP
 .SH "BUGS, IDEAS, FEEDBACK"
-This document, and the package it describes, will undoubtedly contain
-bugs and other problems\&.
-Please report such in the category \fIzipfile\fR of the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist]\&.
-Please also report any ideas for enhancements you may have for either
-package and/or documentation\&.
+If you find errors in this document or bugs or problems with the
+package it describes, or if you want to suggest improvements for the
+documentation or the package, please use the
+\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fIzipfile\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,
 i\&.e the output of \fBdiff -u\fR\&.

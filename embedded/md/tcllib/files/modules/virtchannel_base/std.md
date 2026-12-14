@@ -2,7 +2,7 @@
 [//000000001]: # (tcl::chan::std \- Reflected/virtual channel support)
 [//000000002]: # (Generated from file 'std\.man' by tcllib/doctools with format 'markdown')
 [//000000003]: # (Copyright &copy; 2011 Andreas Kupries <andreas\_kupries@users\.sourceforge\.net>)
-[//000000004]: # (tcl::chan::std\(n\) 1\.1 tcllib "Reflected/virtual channel support")
+[//000000004]: # (tcl::chan::std\(n\) 1\.2 tcllib "Reflected/virtual channel support")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -38,7 +38,7 @@ tcl::chan::std \- Standard I/O, unification of stdin and stdout
 package require Tcl 8\.5 9  
 package require TclOO  
 package require tcl::chan::core ?1\.1?  
-package require tcl::chan::std ?1\.1?  
+package require tcl::chan::std ?1\.2?  
 
 [__::tcl::chan::std__](#1)  
 
@@ -63,10 +63,11 @@ __[tcl::chan::core](\.\./virtchannel\_core/core\.md)__ framework\.
 
 # <a name='section3'></a>Bugs, Ideas, Feedback
 
-This document, and the package it describes, will undoubtedly contain bugs and
-other problems\. Please report such in the category *virtchannel* of the
-[Tcllib Trackers](http://core\.tcl\.tk/tcllib/reportlist)\. Please also report
-any ideas for enhancements you may have for either package and/or documentation\.
+If you find errors in this document or bugs or problems with the package it
+describes, or if you want to suggest improvements for the documentation or the
+package, please use the [Tcllib
+Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *virtchannel*
+as the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

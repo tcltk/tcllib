@@ -115,7 +115,7 @@
 
           + [struct::graph](tcllib/files/modules/struct/graph\.md) Create and manipulate directed graph objects
 
-          + [struct::graph::op](tcllib/files/modules/struct/graphops\.md) Operation for \(un\)directed graph objects
+          + [struct::graph::op](tcllib/files/modules/struct/graphops\.md) Operations for directed and undirected graph objects
 
           + [struct::graph\_v1](tcllib/files/modules/struct/graph1\.md) Create and manipulate directed graph objects
 
@@ -131,7 +131,7 @@
 
           + [struct::record](tcllib/files/modules/struct/record\.md) Define and create records \(similar to 'C' structures\)
 
-          + [struct::set](tcllib/files/modules/struct/struct\_set\.md) Procedures for manipulating sets
+          + [struct::set](tcllib/files/modules/struct/struct\_set\.md) Commands for manipulating sets
 
           + [struct::skiplist](tcllib/files/modules/struct/skiplist\.md) Create and manipulate skiplists
 

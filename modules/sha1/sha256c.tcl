@@ -5,7 +5,7 @@
 #
 # Wrapper for the Secure Hashing Algorithm (SHA256)
 
-package require critcl;        # needs critcl
+package require critcl 3.3;    # needs critcl version compatible with 8.6 and 9
 # @sak notprovided sha256c
 package provide sha256c 1.0.5
 			       
@@ -87,8 +87,6 @@ namespace eval ::sha2 {
     
     critcl::ccommand sha256c_init256 {dummy ip objc objv} {
         SHA256_CTX* mp;
-        unsigned char* data;
-        int size;
         Tcl_Obj* obj;
         
         if (objc > 1) {
@@ -114,8 +112,6 @@ namespace eval ::sha2 {
 
     critcl::ccommand sha256c_init224 {dummy ip objc objv} {
         SHA256_CTX* mp;
-        unsigned char* data;
-        int size;
         Tcl_Obj* obj;
         
         if (objc > 1) {
@@ -180,7 +176,7 @@ critcl::api header sha256.h
 ::critcl::api function void SHA256Update {
 	SHA256Context *sc
 	{const void} *data
-	uint32_t len
+	size_t len
 }
 ::critcl::api function void SHA256Final {
 	SHA256Context *sc

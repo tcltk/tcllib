@@ -1,7 +1,7 @@
 '\"
 '\" Generated from file 'profiler\&.man' by tcllib/doctools with format 'nroff'
 '\"
-.TH "profiler" n 0\&.7 tcllib "Tcl Profiler"
+.TH "profiler" n 0\&.7\&.1 tcllib "Tcl Profiler"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -275,7 +275,7 @@ profiler \- Tcl source code profiler
 .SH SYNOPSIS
 package require \fBTcl 8\&.5 9\fR
 .sp
-package require \fBprofiler ?0\&.7?\fR
+package require \fBprofiler ?0\&.7\&.1?\fR
 .sp
 \fB::profiler::init\fR
 .sp
@@ -328,7 +328,7 @@ A list of key/value pairs mapping each calling function that called
 \fIfunctionName\fR\&.
 .TP
 \fBcompileTime\fR
-The runtime, in clock clicks, of \fIfunctionName\fR the first time
+The runtime, in microseconds, of \fIfunctionName\fR the first time
 that it was called\&.
 .TP
 \fBtotalRuntime\fR
@@ -391,12 +391,11 @@ sublist consists of a function name and the value of \fIkey\fR for
 that function\&.
 .PP
 .SH "BUGS, IDEAS, FEEDBACK"
-This document, and the package it describes, will undoubtedly contain
-bugs and other problems\&.
-Please report such in the category \fIprofiler\fR of the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist]\&.
-Please also report any ideas for enhancements you may have for either
-package and/or documentation\&.
+If you find errors in this document or bugs or problems with the
+package it describes, or if you want to suggest improvements for the
+documentation or the package, please use the
+\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fIprofiler\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,
 i\&.e the output of \fBdiff -u\fR\&.

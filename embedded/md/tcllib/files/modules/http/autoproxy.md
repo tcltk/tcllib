@@ -241,7 +241,7 @@ The following options exists for this scheme:
     package require autoproxy
     autoproxy::init
     autoproxy::configure -basic -username ME -password SEKRET
-    set tok [http::geturl http://wiki.tcl.tk/]
+    set tok [http::geturl https://wiki.tcl-lang.org/]
     http::data $tok
 
     package require http
@@ -272,10 +272,11 @@ Pat Thoyts
 
 # <a name='section10'></a>Bugs, Ideas, Feedback
 
-This document, and the package it describes, will undoubtedly contain bugs and
-other problems\. Please report such in the category *http :: autoproxy* of the
-[Tcllib Trackers](http://core\.tcl\.tk/tcllib/reportlist)\. Please also report
-any ideas for enhancements you may have for either package and/or documentation\.
+If you find errors in this document or bugs or problems with the package it
+describes, or if you want to suggest improvements for the documentation or the
+package, please use the [Tcllib
+Trackers](https://core\.tcl\-lang\.org/tcllib/reportlist) and specify *http ::
+autoproxy* as the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

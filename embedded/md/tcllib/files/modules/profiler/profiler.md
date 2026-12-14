@@ -1,7 +1,7 @@
 
 [//000000001]: # (profiler \- Tcl Profiler)
 [//000000002]: # (Generated from file 'profiler\.man' by tcllib/doctools with format 'markdown')
-[//000000003]: # (profiler\(n\) 0\.7 tcllib "Tcl Profiler")
+[//000000003]: # (profiler\(n\) 0\.7\.1 tcllib "Tcl Profiler")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -33,7 +33,7 @@ profiler \- Tcl source code profiler
 # <a name='synopsis'></a>SYNOPSIS
 
 package require Tcl 8\.5 9  
-package require profiler ?0\.7?  
+package require profiler ?0\.7\.1?  
 
 [__::profiler::init__](#1)  
 [__::profiler::dump__ *pattern*](#2)  
@@ -80,7 +80,7 @@ via the __::profiler::init__ command\.
 
       * __compileTime__
 
-        The runtime, in clock clicks, of *functionName* the first time that it
+        The runtime, in microseconds, of *functionName* the first time that it
         was called\.
 
       * __totalRuntime__
@@ -149,10 +149,11 @@ via the __::profiler::init__ command\.
 
 # <a name='section3'></a>Bugs, Ideas, Feedback
 
-This document, and the package it describes, will undoubtedly contain bugs and
-other problems\. Please report such in the category *profiler* of the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist)\. Please also report any ideas
-for enhancements you may have for either package and/or documentation\.
+If you find errors in this document or bugs or problems with the package it
+describes, or if you want to suggest improvements for the documentation or the
+package, please use the [Tcllib
+Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *profiler* as
+the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

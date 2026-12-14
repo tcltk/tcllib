@@ -211,7 +211,6 @@ jsonlexp(YYSTYPE *lvalp, struct context *context)
   } lstate;
   double 	 d;
   char		*end;
-  const char	*p;
   int		 initialized = 0;
 
   /*
@@ -414,7 +413,6 @@ jsonlex(struct context *context)
   } lstate;
   double 	 d;
   char		*end;
-  const char	*p;
   int		 initialized = 0;
 
   while (context->remaining) {

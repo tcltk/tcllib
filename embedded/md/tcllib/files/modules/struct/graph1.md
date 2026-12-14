@@ -77,6 +77,9 @@ package require struct::graph ?1\.2\.2?
 
 # <a name='description'></a>DESCRIPTION
 
+*This package has been superseded by* __[struct::graph](graph\.md)__
+*version 2\.*
+
 The __::struct::graph__ command creates a new graph object with an
 associated global Tcl command whose name is *graphName*\. This command may be
 used to invoke various operations on the graph\. It has the following general
@@ -383,10 +386,11 @@ The following commands are possible for graph objects:
 
 # <a name='section2'></a>Bugs, Ideas, Feedback
 
-This document, and the package it describes, will undoubtedly contain bugs and
-other problems\. Please report such in the category *struct :: graph* of the
-[Tcllib Trackers](http://core\.tcl\.tk/tcllib/reportlist)\. Please also report
-any ideas for enhancements you may have for either package and/or documentation\.
+If you find errors in this document or bugs or problems with the package it
+describes, or if you want to suggest improvements for the documentation or the
+package, please use the [Tcllib
+Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *struct ::
+graph* as the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.
