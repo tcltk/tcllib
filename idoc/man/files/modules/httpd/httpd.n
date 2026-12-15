@@ -2,7 +2,7 @@
 '\" Generated from file 'httpd\&.man' by tcllib/doctools with format 'nroff'
 '\" Copyright (c) 2018 Sean Woods <yoda@etoyoc\&.com>
 '\"
-.TH "httpd" n 4\&.3\&.6 tcllib "Tcl Web Server"
+.TH "httpd" n 4\&.3\&.7 tcllib "Tcl Web Server"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -333,6 +333,8 @@ method \fBdestructor\fR ?\fIdictargs\fR?
 method \fBChannelRegister\fR ?\fIargs\fR?
 .sp
 method \fBclose\fR
+.sp
+method \fBDrainRequest\fR
 .sp
 method \fBLog_Dispatched\fR
 .sp
@@ -717,6 +719,13 @@ Registers a channel to be closed by the close method
 .TP
 method \fBclose\fR
 Close channels opened by this object
+.TP
+method \fBDrainRequest\fR
+Read and discard any request body the handler left unread\&.
+Closing a socket with unread input resets the connection
+(notably on Windows), and the peer may then lose the reply we
+just sent\&. The body can still be in transit when the reply is
+done, so inside a coroutine wait for it (up to 2 seconds)\&.
 .TP
 method \fBLog_Dispatched\fR
 Record a dispatch event
@@ -1120,7 +1129,7 @@ Sean Woods
 If you find errors in this document or bugs or problems with the
 package it describes, or if you want to suggest improvements for the
 documentation or the package, please use the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fITcllib Trackers\fR [https://core\&.tcl-lang\&.org/tcllib/reportlist] and specify
 \fInetwork\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,

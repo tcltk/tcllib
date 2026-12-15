@@ -48,6 +48,13 @@ if {
 clay::define ::httpd::mime {
 
   method ChannelCopy {in out args} {
+    my variable chan
+    if {[info exists chan] && $in eq $chan} {
+      # The request body is being passed on (proxy, cgi, scgi);
+      # close must not wait for it.
+      my variable request_body_consumed
+      set request_body_consumed 1
+    }
     try {
       my clay refcount_incr
       set chunk 4096

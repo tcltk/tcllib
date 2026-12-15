@@ -10,8 +10,8 @@ if {[file exists [file join $moddir .. .. scripts practcl.tcl]]} {
 }
 
 ::practcl::doctool create AutoDoc
-set version 4.3.5
-set tclversion 8.6
+set version 4.3.7
+set tclversion {8.6 9}
 set module [file tail $moddir]
 set filename $module
 
