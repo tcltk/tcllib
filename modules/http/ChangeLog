@@ -1,3 +1,9 @@
+2026-12-14 Harald Oehlmann <harald.oehlmann@elmicron.de>
+
+	* autoproxy.tcl: ticket [29ff5c3abd] support http 2.10.2
+	  in TCL 9.0.4. Patch by Brian O'Hagan and Serhiy Storchaka.
+	Bumped to version 1.8.2.
+
 2023-12-03 Harald Oehlmann <harald.oehlmann@elmicron.de>
 
 	* autoproxy.tcl: ticket [ae5a1fbd] set "server name indication"

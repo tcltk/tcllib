@@ -91,20 +91,6 @@ namespace eval ::crc {
     # Array to hold the generated tables
     variable table
     if {![info exists table]} { array set table {}}
-
-    # calculate the sign bit for the current platform.
-    variable signbit
-    if {![info exists signbit]} {
-        if {[info exists ::tcl_platform(wordSize)]} {
-            set signbit [expr {1 << (8*$::tcl_platform(wordSize)-1)}]
-        } else {
-            # Old Tcl. Find bit by shifting until wrap around to 0.
-            # With int() result limited to system word size the loop will end.
-            variable v
-            for {set v 1} {int($v) != 0} {set signbit $v; set v [expr {$v<<1}]} {}
-            unset v
-        }
-    }
 }
 
 # -------------------------------------------------------------------------
@@ -174,34 +160,48 @@ proc ::crc::Crc_table {width poly reflected} {
 #  reflected - a boolean indicating that the bit order is reversed.
 #              For hardware optimised CRC checks, the bits are handled
 #              in transmission order (ie: bit0, bit1, ..., bit7)
+#  The seed is checked and reduced by CrcSeed, and all calculations are
+#  done in unsigned 'width' bits, so the result does not depend on the
+#  platform.
 proc ::crc::Crc {s width table {init 0} {xorout 0} {reflected 0}} {
     upvar $table tbl
-    variable signbit
-    set signmask [expr {~$signbit>>7}]
 
-    if {$width < 32} {
-        set mask   [expr {(1 << $width) - 1}]
-        set rot    [expr {$width - 8}]
-    } else {
-        set mask   0xffffffff
-        set rot    24
-    }
+    set mask [expr {(1 << $width) - 1}]
+    set rot  [expr {$width - 8}]
 
-    set crc $init
-    binary scan $s c* data
+    set crc [CrcSeed $init $width]
+    binary scan $s cu* data
     foreach {datum} $data {
         if {$reflected} {
             set ndx [expr {($crc ^ $datum) & 0xFF}]
             set lkp [lindex $tbl $ndx]
-            set crc [expr {($lkp ^ ($crc >> 8 & $signmask)) & $mask}]
+            set crc [expr {$lkp ^ ($crc >> 8)}]
         } else {
             set ndx [expr {(($crc >> $rot) ^ $datum) & 0xFF}]
             set lkp [lindex $tbl $ndx]
-            set crc [expr {($lkp ^ ($crc << 8 & $signmask)) & $mask}]
+            set crc [expr {($lkp ^ ($crc << 8)) & $mask}]
         }
     }
 
-    return [expr {$crc ^ $xorout}]
+    return [expr {($crc ^ $xorout) & $mask}]
+}
+
+# -------------------------------------------------------------------------
+# Validate a seed for a 'width' bits CRC and reduce it to unsigned 'width'
+# bits. The seed must be in the range -2^(width-1) .. 2^width-1, so that
+# both the unsigned and the signed form of a value are accepted (for a
+# 16 bit CRC, -1 is 0xFFFF). Anything wider is rejected. The errors are
+# the same as for the -seed option of crc32.
+proc ::crc::CrcSeed {seed width} {
+    if {![string is entier -strict $seed]} {
+        return -code error -errorcode {TCL VALUE NUMBER} \
+            "expected integer but got \"$seed\""
+    }
+    if {$seed < -(1 << ($width - 1)) || $seed > (1 << $width) - 1} {
+        set msg "integer value too large to represent"
+        return -code error -errorcode [list ARITH IOVERFLOW $msg] $msg
+    }
+    return [expr {$seed & ((1 << $width) - 1)}]
 }
 
 # -------------------------------------------------------------------------
@@ -496,13 +496,20 @@ proc ::crc::crc {args} {
         set r $opts(seed)
         set trans [fconfigure $opts(channel) -translation]
         fconfigure $opts(channel) -translation binary
-        while {![eof $opts(channel)]} {
-            set chunk [read $opts(channel) $opts(chunksize)]
-            set r [$opts(impl) $chunk $r]
-        }
+        # An error (such as a bad seed) must not leave the channel in
+        # binary mode or leave a -filename channel open.
+        set code [catch {
+            while {![eof $opts(channel)]} {
+                set chunk [read $opts(channel) $opts(chunksize)]
+                set r [$opts(impl) $chunk $r]
+            }
+        } result options]
         fconfigure $opts(channel) -translation $trans
         if {$opts(filename) != {}} {
             close $opts(channel)
+        }
+        if {$code} {
+            return -options $options $result
         }
     } else {
         if {[llength $args] != 1} {
@@ -596,7 +603,7 @@ proc ::crc::cms {args} {
 
 # -------------------------------------------------------------------------
 
-package provide crc16 1.1.5
+package provide crc16 1.1.6
 
 # -------------------------------------------------------------------------
 #

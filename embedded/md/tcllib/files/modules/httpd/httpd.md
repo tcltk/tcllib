@@ -2,7 +2,7 @@
 [//000000001]: # (httpd \- Tcl Web Server)
 [//000000002]: # (Generated from file 'httpd\.man' by tcllib/doctools with format 'markdown')
 [//000000003]: # (Copyright &copy; 2018 Sean Woods <yoda@etoyoc\.com>)
-[//000000004]: # (httpd\(n\) 4\.3\.6 tcllib "Tcl Web Server")
+[//000000004]: # (httpd\(n\) 4\.3\.7 tcllib "Tcl Web Server")
 
 <hr> [ <a href="../../../../toc.md">Main Table Of Contents</a> &#124; <a
 href="../../../toc.md">Table Of Contents</a> &#124; <a
@@ -108,93 +108,94 @@ package require Markdown
 [method __destructor__ ?*dictargs*?](#17)  
 [method __ChannelRegister__ ?*args*?](#18)  
 [method __close__](#19)  
-[method __Log\_Dispatched__](#20)  
-[method __dispatch__ *newsock* *datastate*](#21)  
-[method __Dispatch__](#22)  
-[method __html\_header__ *title* ?*args*?](#23)  
-[method __html\_footer__ ?*args*?](#24)  
-[method __[error](\.\./\.\./\.\./\.\./index\.md\#error)__ *code* ?*msg* ____? ?*errorInfo* ____?](#25)  
-[method __content__](#26)  
-[method __EncodeStatus__ *status*](#27)  
-[method __[log](\.\./log/log\.md)__ *type* ?*info* ____?](#28)  
-[method __CoroName__](#29)  
-[method __DoOutput__](#30)  
-[method __FormData__](#31)  
-[method __PostData__ *length*](#32)  
-[method __Session\_Load__](#33)  
-[method __puts__ *line*](#34)  
-[method __RequestFind__ *field*](#35)  
-[method __request__ *subcommand* ?*args*?](#36)  
-[method __reply__ *subcommand* ?*args*?](#37)  
-[method __reset__](#38)  
-[method __timeOutCheck__](#39)  
-[method __[timestamp](\.\./\.\./\.\./\.\./index\.md\#timestamp)__](#40)  
-[variable __template__](#41)  
-[variable __url\_patterns__](#42)  
-[method __constructor__ *args* ?*port* __auto__? ?*myaddr* __127\.0\.0\.1__? ?*string* __auto__? ?*name* __auto__? ?*doc\_root* ____? ?*reverse\_dns* __0__? ?*configuration\_file* ____? ?*protocol* __HTTP/1\.1__?](#43)  
-[method __destructor__ ?*dictargs*?](#44)  
-[method __connect__ *sock* *ip* *port*](#45)  
-[method __ServerHeaders__ *ip* *http\_request* *mimetxt*](#46)  
-[method __Connect__ *uuid* *sock* *ip*](#47)  
-[method __[counter](\.\./counter/counter\.md)__ *which*](#48)  
-[method __CheckTimeout__](#49)  
-[method __[debug](\.\./debug/debug\.md)__ ?*args*?](#50)  
-[method __dispatch__ *data*](#51)  
-[method __Dispatch\_Default__ *reply*](#52)  
-[method __Dispatch\_Local__ *data*](#53)  
-[method __Headers\_Local__ *varname*](#54)  
-[method __Headers\_Process__ *varname*](#55)  
-[method __HostName__ *ipaddr*](#56)  
-[method __[log](\.\./log/log\.md)__ ?*args*?](#57)  
-[method __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ *slot* ?*class* ____?](#58)  
-[method __port\_listening__](#59)  
-[method __PrefixNormalize__ *prefix*](#60)  
-[method __[source](\.\./\.\./\.\./\.\./index\.md\#source)__ *filename*](#61)  
-[method __start__](#62)  
-[method __stop__](#63)  
-[method __SubObject \{\} db__](#64)  
-[method __SubObject \{\} default__](#65)  
-[method __template__ *page*](#66)  
-[method __TemplateSearch__ *page*](#67)  
-[method __Thread\_start__](#68)  
-[method __Uuid\_Generate__](#69)  
-[method __Validate\_Connection__ *sock* *ip*](#70)  
-[method __reset__](#71)  
-[method __content__](#72)  
-[method __Dispatch__](#73)  
-[method __content__](#74)  
-[method __FileName__](#75)  
-[method __DirectoryListing__ *local\_file*](#76)  
-[method __content__](#77)  
-[method __Dispatch__](#78)  
-[variable __exename__](#79)  
-[method __CgiExec__ *execname* *script* *arglist*](#80)  
-[method __Cgi\_Executable__ *script*](#81)  
-[method __proxy\_channel__](#82)  
-[method __proxy\_path__](#83)  
-[method __ProxyRequest__ *chana* *chanb*](#84)  
-[method __ProxyReply__ *chana* *chanb* ?*args*?](#85)  
-[method __Dispatch__](#86)  
-[method __FileName__](#87)  
-[method __proxy\_channel__](#88)  
-[method __ProxyRequest__ *chana* *chanb*](#89)  
-[method __ProxyReply__ *chana* *chanb* ?*args*?](#90)  
-[method __DirectoryListing__ *local\_file*](#91)  
-[method __EncodeStatus__ *status*](#92)  
-[method __scgi\_info__](#93)  
-[method __proxy\_channel__](#94)  
-[method __ProxyRequest__ *chana* *chanb*](#95)  
-[method __ProxyReply__ *chana* *chanb* ?*args*?](#96)  
-[method __[debug](\.\./debug/debug\.md)__ ?*args*?](#97)  
-[method __Connect__ *uuid* *sock* *ip*](#98)  
-[method __Dispatch\_Dict__ *data*](#99)  
-[method __uri \{\} add__ *vhosts* *patterns* *info*](#100)  
-[method __uri \{\} direct__ *vhosts* *patterns* *info* *body*](#101)  
-[method __output__](#102)  
-[method __DoOutput__](#103)  
-[method __close__](#104)  
-[method __local\_memchan__ *command* ?*args*?](#105)  
-[method __Connect\_Local__ *uuid* *sock* ?*args*?](#106)  
+[method __DrainRequest__](#20)  
+[method __Log\_Dispatched__](#21)  
+[method __dispatch__ *newsock* *datastate*](#22)  
+[method __Dispatch__](#23)  
+[method __html\_header__ *title* ?*args*?](#24)  
+[method __html\_footer__ ?*args*?](#25)  
+[method __[error](\.\./\.\./\.\./\.\./index\.md\#error)__ *code* ?*msg* ____? ?*errorInfo* ____?](#26)  
+[method __content__](#27)  
+[method __EncodeStatus__ *status*](#28)  
+[method __[log](\.\./log/log\.md)__ *type* ?*info* ____?](#29)  
+[method __CoroName__](#30)  
+[method __DoOutput__](#31)  
+[method __FormData__](#32)  
+[method __PostData__ *length*](#33)  
+[method __Session\_Load__](#34)  
+[method __puts__ *line*](#35)  
+[method __RequestFind__ *field*](#36)  
+[method __request__ *subcommand* ?*args*?](#37)  
+[method __reply__ *subcommand* ?*args*?](#38)  
+[method __reset__](#39)  
+[method __timeOutCheck__](#40)  
+[method __[timestamp](\.\./\.\./\.\./\.\./index\.md\#timestamp)__](#41)  
+[variable __template__](#42)  
+[variable __url\_patterns__](#43)  
+[method __constructor__ *args* ?*port* __auto__? ?*myaddr* __127\.0\.0\.1__? ?*string* __auto__? ?*name* __auto__? ?*doc\_root* ____? ?*reverse\_dns* __0__? ?*configuration\_file* ____? ?*protocol* __HTTP/1\.1__?](#44)  
+[method __destructor__ ?*dictargs*?](#45)  
+[method __connect__ *sock* *ip* *port*](#46)  
+[method __ServerHeaders__ *ip* *http\_request* *mimetxt*](#47)  
+[method __Connect__ *uuid* *sock* *ip*](#48)  
+[method __[counter](\.\./counter/counter\.md)__ *which*](#49)  
+[method __CheckTimeout__](#50)  
+[method __[debug](\.\./debug/debug\.md)__ ?*args*?](#51)  
+[method __dispatch__ *data*](#52)  
+[method __Dispatch\_Default__ *reply*](#53)  
+[method __Dispatch\_Local__ *data*](#54)  
+[method __Headers\_Local__ *varname*](#55)  
+[method __Headers\_Process__ *varname*](#56)  
+[method __HostName__ *ipaddr*](#57)  
+[method __[log](\.\./log/log\.md)__ ?*args*?](#58)  
+[method __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ *slot* ?*class* ____?](#59)  
+[method __port\_listening__](#60)  
+[method __PrefixNormalize__ *prefix*](#61)  
+[method __[source](\.\./\.\./\.\./\.\./index\.md\#source)__ *filename*](#62)  
+[method __start__](#63)  
+[method __stop__](#64)  
+[method __SubObject \{\} db__](#65)  
+[method __SubObject \{\} default__](#66)  
+[method __template__ *page*](#67)  
+[method __TemplateSearch__ *page*](#68)  
+[method __Thread\_start__](#69)  
+[method __Uuid\_Generate__](#70)  
+[method __Validate\_Connection__ *sock* *ip*](#71)  
+[method __reset__](#72)  
+[method __content__](#73)  
+[method __Dispatch__](#74)  
+[method __content__](#75)  
+[method __FileName__](#76)  
+[method __DirectoryListing__ *local\_file*](#77)  
+[method __content__](#78)  
+[method __Dispatch__](#79)  
+[variable __exename__](#80)  
+[method __CgiExec__ *execname* *script* *arglist*](#81)  
+[method __Cgi\_Executable__ *script*](#82)  
+[method __proxy\_channel__](#83)  
+[method __proxy\_path__](#84)  
+[method __ProxyRequest__ *chana* *chanb*](#85)  
+[method __ProxyReply__ *chana* *chanb* ?*args*?](#86)  
+[method __Dispatch__](#87)  
+[method __FileName__](#88)  
+[method __proxy\_channel__](#89)  
+[method __ProxyRequest__ *chana* *chanb*](#90)  
+[method __ProxyReply__ *chana* *chanb* ?*args*?](#91)  
+[method __DirectoryListing__ *local\_file*](#92)  
+[method __EncodeStatus__ *status*](#93)  
+[method __scgi\_info__](#94)  
+[method __proxy\_channel__](#95)  
+[method __ProxyRequest__ *chana* *chanb*](#96)  
+[method __ProxyReply__ *chana* *chanb* ?*args*?](#97)  
+[method __[debug](\.\./debug/debug\.md)__ ?*args*?](#98)  
+[method __Connect__ *uuid* *sock* *ip*](#99)  
+[method __Dispatch\_Dict__ *data*](#100)  
+[method __uri \{\} add__ *vhosts* *patterns* *info*](#101)  
+[method __uri \{\} direct__ *vhosts* *patterns* *info* *body*](#102)  
+[method __output__](#103)  
+[method __DoOutput__](#104)  
+[method __close__](#105)  
+[method __local\_memchan__ *command* ?*args*?](#106)  
+[method __Connect\_Local__ *uuid* *sock* ?*args*?](#107)  
 
 # <a name='description'></a>DESCRIPTION
 
@@ -404,11 +405,18 @@ __Methods__
 
     Close channels opened by this object
 
-  - <a name='20'></a>method __Log\_Dispatched__
+  - <a name='20'></a>method __DrainRequest__
+
+    Read and discard any request body the handler left unread\. Closing a socket
+    with unread input resets the connection \(notably on Windows\), and the peer
+    may then lose the reply we just sent\. The body can still be in transit when
+    the reply is done, so inside a coroutine wait for it \(up to 2 seconds\)\.
+
+  - <a name='21'></a>method __Log\_Dispatched__
 
     Record a dispatch event
 
-  - <a name='21'></a>method __dispatch__ *newsock* *datastate*
+  - <a name='22'></a>method __dispatch__ *newsock* *datastate*
 
     Accept the handoff from the server object of the socket *newsock* and feed
     it the state *datastate*\. Fields the *datastate* are looking for in
@@ -423,34 +431,34 @@ __Methods__
     All other fields are passed along to the __clay__ structure of the
     object\.
 
-  - <a name='22'></a>method __Dispatch__
+  - <a name='23'></a>method __Dispatch__
 
-  - <a name='23'></a>method __html\_header__ *title* ?*args*?
+  - <a name='24'></a>method __html\_header__ *title* ?*args*?
 
-  - <a name='24'></a>method __html\_footer__ ?*args*?
+  - <a name='25'></a>method __html\_footer__ ?*args*?
 
-  - <a name='25'></a>method __[error](\.\./\.\./\.\./\.\./index\.md\#error)__ *code* ?*msg* ____? ?*errorInfo* ____?
+  - <a name='26'></a>method __[error](\.\./\.\./\.\./\.\./index\.md\#error)__ *code* ?*msg* ____? ?*errorInfo* ____?
 
-  - <a name='26'></a>method __content__
+  - <a name='27'></a>method __content__
 
     REPLACE ME: This method is the "meat" of your application\. It writes to the
     result buffer via the "puts" method and can tweak the headers via "clay put
     header\_reply"
 
-  - <a name='27'></a>method __EncodeStatus__ *status*
+  - <a name='28'></a>method __EncodeStatus__ *status*
 
     Formulate a standard HTTP status header from he string provided\.
 
-  - <a name='28'></a>method __[log](\.\./log/log\.md)__ *type* ?*info* ____?
+  - <a name='29'></a>method __[log](\.\./log/log\.md)__ *type* ?*info* ____?
 
-  - <a name='29'></a>method __CoroName__
+  - <a name='30'></a>method __CoroName__
 
-  - <a name='30'></a>method __DoOutput__
+  - <a name='31'></a>method __DoOutput__
 
     Generates the the HTTP reply, streams that reply back across *chan*, and
     destroys the object\.
 
-  - <a name='31'></a>method __FormData__
+  - <a name='32'></a>method __FormData__
 
     For GET requests, converts the QUERY\_DATA header into a key/value list\. For
     POST requests, reads the Post data and converts that information to a
@@ -460,39 +468,39 @@ __Methods__
     __[mime](\.\./mime/mime\.md)__ package, including the MIME\_TOKEN, which
     can be fed back into the mime package to read out the contents\.
 
-  - <a name='32'></a>method __PostData__ *length*
+  - <a name='33'></a>method __PostData__ *length*
 
     Stream *length* bytes from the *chan* socket, but only of the request is
     a POST or PUSH\. Returns an empty string otherwise\.
 
-  - <a name='33'></a>method __Session\_Load__
+  - <a name='34'></a>method __Session\_Load__
 
     Manage session data
 
-  - <a name='34'></a>method __puts__ *line*
+  - <a name='35'></a>method __puts__ *line*
 
     Appends the value of *string* to the end of *reply\_body*, as well as a
     trailing newline character\.
 
-  - <a name='35'></a>method __RequestFind__ *field*
+  - <a name='36'></a>method __RequestFind__ *field*
 
-  - <a name='36'></a>method __request__ *subcommand* ?*args*?
+  - <a name='37'></a>method __request__ *subcommand* ?*args*?
 
-  - <a name='37'></a>method __reply__ *subcommand* ?*args*?
+  - <a name='38'></a>method __reply__ *subcommand* ?*args*?
 
-  - <a name='38'></a>method __reset__
+  - <a name='39'></a>method __reset__
 
     Clear the contents of the *reply\_body* variable, and reset all headers in
     the __reply__ structure back to the defaults for this object\.
 
-  - <a name='39'></a>method __timeOutCheck__
+  - <a name='40'></a>method __timeOutCheck__
 
     Called from the __http::server__ object which spawned this reply\. Checks
     to see if too much time has elapsed while waiting for data or generating a
     reply, and issues a timeout error to the request if it has, as well as
     destroy the object and close the *chan* socket\.
 
-  - <a name='40'></a>method __[timestamp](\.\./\.\./\.\./\.\./index\.md\#timestamp)__
+  - <a name='41'></a>method __[timestamp](\.\./\.\./\.\./\.\./index\.md\#timestamp)__
 
     Return the current system time in the format:
 
@@ -504,25 +512,25 @@ __Methods__
 
 __Variable__
 
-  - <a name='41'></a>variable __template__
+  - <a name='42'></a>variable __template__
 
-  - <a name='42'></a>variable __url\_patterns__
+  - <a name='43'></a>variable __url\_patterns__
 
 __Methods__
 
-  - <a name='43'></a>method __constructor__ *args* ?*port* __auto__? ?*myaddr* __127\.0\.0\.1__? ?*string* __auto__? ?*name* __auto__? ?*doc\_root* ____? ?*reverse\_dns* __0__? ?*configuration\_file* ____? ?*protocol* __HTTP/1\.1__?
+  - <a name='44'></a>method __constructor__ *args* ?*port* __auto__? ?*myaddr* __127\.0\.0\.1__? ?*string* __auto__? ?*name* __auto__? ?*doc\_root* ____? ?*reverse\_dns* __0__? ?*configuration\_file* ____? ?*protocol* __HTTP/1\.1__?
 
-  - <a name='44'></a>method __destructor__ ?*dictargs*?
+  - <a name='45'></a>method __destructor__ ?*dictargs*?
 
-  - <a name='45'></a>method __connect__ *sock* *ip* *port*
+  - <a name='46'></a>method __connect__ *sock* *ip* *port*
 
     Reply to an open socket\. This method builds a coroutine to manage the
     remainder of the connection\. The coroutine's operations are driven by the
     __Connect__ method\.
 
-  - <a name='46'></a>method __ServerHeaders__ *ip* *http\_request* *mimetxt*
+  - <a name='47'></a>method __ServerHeaders__ *ip* *http\_request* *mimetxt*
 
-  - <a name='47'></a>method __Connect__ *uuid* *sock* *ip*
+  - <a name='48'></a>method __Connect__ *uuid* *sock* *ip*
 
     This method reads HTTP headers, and then consults the __dispatch__
     method to determine if the request is valid, and/or what kind of reply to
@@ -531,57 +539,57 @@ __Methods__
     control of the socket to the reply object\. The reply object manages the rest
     of the transaction, including closing the socket\.
 
-  - <a name='48'></a>method __[counter](\.\./counter/counter\.md)__ *which*
+  - <a name='49'></a>method __[counter](\.\./counter/counter\.md)__ *which*
 
     Increment an internal counter\.
 
-  - <a name='49'></a>method __CheckTimeout__
+  - <a name='50'></a>method __CheckTimeout__
 
     Check open connections for a time out event\.
 
-  - <a name='50'></a>method __[debug](\.\./debug/debug\.md)__ ?*args*?
+  - <a name='51'></a>method __[debug](\.\./debug/debug\.md)__ ?*args*?
 
-  - <a name='51'></a>method __dispatch__ *data*
+  - <a name='52'></a>method __dispatch__ *data*
 
     Given a key/value list of information, return a data structure describing
     how the server should reply\.
 
-  - <a name='52'></a>method __Dispatch\_Default__ *reply*
+  - <a name='53'></a>method __Dispatch\_Default__ *reply*
 
     Method dispatch method of last resort before returning a 404 NOT FOUND
     error\. The default behavior is to look for a file in *DOCUMENT\_ROOT* which
     matches the query\.
 
-  - <a name='53'></a>method __Dispatch\_Local__ *data*
+  - <a name='54'></a>method __Dispatch\_Local__ *data*
 
     Method dispatch method invoked prior to invoking methods implemented by
     plugins\. If this method returns a non\-empty dictionary, that structure will
     be passed to the reply\. The default is an empty implementation\.
 
-  - <a name='54'></a>method __Headers\_Local__ *varname*
+  - <a name='55'></a>method __Headers\_Local__ *varname*
 
     Introspect and possibly modify a data structure destined for a reply\. This
     method is invoked before invoking Header methods implemented by plugins\. The
     default implementation is empty\.
 
-  - <a name='55'></a>method __Headers\_Process__ *varname*
+  - <a name='56'></a>method __Headers\_Process__ *varname*
 
     Introspect and possibly modify a data structure destined for a reply\. This
     method is built dynamically by the
     __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ method\.
 
-  - <a name='56'></a>method __HostName__ *ipaddr*
+  - <a name='57'></a>method __HostName__ *ipaddr*
 
     Convert an ip address to a host name\. If the server/ reverse\_dns flag is
     false, this method simply returns the IP address back\. Internally, this
     method uses the *dns* module from tcllib\.
 
-  - <a name='57'></a>method __[log](\.\./log/log\.md)__ ?*args*?
+  - <a name='58'></a>method __[log](\.\./log/log\.md)__ ?*args*?
 
     Log an event\. The input for args is free form\. This method is intended to be
     replaced by the user, and is a noop for a stock http::server object\.
 
-  - <a name='58'></a>method __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ *slot* ?*class* ____?
+  - <a name='59'></a>method __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ *slot* ?*class* ____?
 
     Incorporate behaviors from a plugin\. This method dynamically rebuilds the
     __Dispatch__ and __Headers__ method\. For every plugin, the server
@@ -597,55 +605,55 @@ __Methods__
     *thread* \- A script to stitch into the server's __Thread\_start__
     method\.
 
-  - <a name='59'></a>method __port\_listening__
+  - <a name='60'></a>method __port\_listening__
 
     Return the actual port that httpd is listening on\.
 
-  - <a name='60'></a>method __PrefixNormalize__ *prefix*
+  - <a name='61'></a>method __PrefixNormalize__ *prefix*
 
     For the stock version, trim trailing /'s and \*'s from a prefix\. This method
     can be replaced by the end user to perform any other transformations needed
     for the application\.
 
-  - <a name='61'></a>method __[source](\.\./\.\./\.\./\.\./index\.md\#source)__ *filename*
+  - <a name='62'></a>method __[source](\.\./\.\./\.\./\.\./index\.md\#source)__ *filename*
 
-  - <a name='62'></a>method __start__
+  - <a name='63'></a>method __start__
 
     Open the socket listener\.
 
-  - <a name='63'></a>method __stop__
+  - <a name='64'></a>method __stop__
 
     Shut off the socket listener, and destroy any pending replies\.
 
-  - <a name='64'></a>method __SubObject \{\} db__
+  - <a name='65'></a>method __SubObject \{\} db__
 
-  - <a name='65'></a>method __SubObject \{\} default__
+  - <a name='66'></a>method __SubObject \{\} default__
 
-  - <a name='66'></a>method __template__ *page*
+  - <a name='67'></a>method __template__ *page*
 
     Return a template for the string *page*
 
-  - <a name='67'></a>method __TemplateSearch__ *page*
+  - <a name='68'></a>method __TemplateSearch__ *page*
 
     Perform a search for the template that best matches *page*\. This can
     include local file searches, in\-memory structures, or even database lookups\.
     The stock implementation simply looks for files with a \.tml or \.html
     extension in the ?doc\_root? directory\.
 
-  - <a name='68'></a>method __Thread\_start__
+  - <a name='69'></a>method __Thread\_start__
 
     Built by the __[plugin](\.\./\.\./\.\./\.\./index\.md\#plugin)__ method\.
     Called by the __start__ method\. Intended to allow plugins to spawn
     worker threads\.
 
-  - <a name='69'></a>method __Uuid\_Generate__
+  - <a name='70'></a>method __Uuid\_Generate__
 
     Generate a GUUID\. Used to ensure every request has a unique ID\. The default
     implementation is:
 
     return [::clay::uuid generate]
 
-  - <a name='70'></a>method __Validate\_Connection__ *sock* *ip*
+  - <a name='71'></a>method __Validate\_Connection__ *sock* *ip*
 
     Given a socket and an ip address, return true if this connection should be
     terminated, or false if it should be allowed to continue\. The stock
@@ -662,21 +670,21 @@ Provide a backward compadible alias
 
 __Methods__
 
-  - <a name='71'></a>method __reset__
+  - <a name='72'></a>method __reset__
 
-  - <a name='72'></a>method __content__
+  - <a name='73'></a>method __content__
 
 ## <a name='subsection6'></a>Class  httpd::content\.cache
 
 __Methods__
 
-  - <a name='73'></a>method __Dispatch__
+  - <a name='74'></a>method __Dispatch__
 
 ## <a name='subsection7'></a>Class  httpd::content\.template
 
 __Methods__
 
-  - <a name='74'></a>method __content__
+  - <a name='75'></a>method __content__
 
 ## <a name='subsection8'></a>Class  httpd::content\.file
 
@@ -685,25 +693,25 @@ filename by the dispatcher
 
 __Methods__
 
-  - <a name='75'></a>method __FileName__
+  - <a name='76'></a>method __FileName__
 
-  - <a name='76'></a>method __DirectoryListing__ *local\_file*
+  - <a name='77'></a>method __DirectoryListing__ *local\_file*
 
-  - <a name='77'></a>method __content__
+  - <a name='78'></a>method __content__
 
-  - <a name='78'></a>method __Dispatch__
+  - <a name='79'></a>method __Dispatch__
 
 ## <a name='subsection9'></a>Class  httpd::content\.exec
 
 __Variable__
 
-  - <a name='79'></a>variable __exename__
+  - <a name='80'></a>variable __exename__
 
 __Methods__
 
-  - <a name='80'></a>method __CgiExec__ *execname* *script* *arglist*
+  - <a name='81'></a>method __CgiExec__ *execname* *script* *arglist*
 
-  - <a name='81'></a>method __Cgi\_Executable__ *script*
+  - <a name='82'></a>method __Cgi\_Executable__ *script*
 
 ## <a name='subsection10'></a>Class  httpd::content\.proxy
 
@@ -713,15 +721,15 @@ Return data from an proxy process
 
 __Methods__
 
-  - <a name='82'></a>method __proxy\_channel__
+  - <a name='83'></a>method __proxy\_channel__
 
-  - <a name='83'></a>method __proxy\_path__
+  - <a name='84'></a>method __proxy\_path__
 
-  - <a name='84'></a>method __ProxyRequest__ *chana* *chanb*
+  - <a name='85'></a>method __ProxyRequest__ *chana* *chanb*
 
-  - <a name='85'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
+  - <a name='86'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
 
-  - <a name='86'></a>method __Dispatch__
+  - <a name='87'></a>method __Dispatch__
 
 ## <a name='subsection11'></a>Class  httpd::content\.cgi
 
@@ -729,15 +737,15 @@ __Methods__
 
 __Methods__
 
-  - <a name='87'></a>method __FileName__
+  - <a name='88'></a>method __FileName__
 
-  - <a name='88'></a>method __proxy\_channel__
+  - <a name='89'></a>method __proxy\_channel__
 
-  - <a name='89'></a>method __ProxyRequest__ *chana* *chanb*
+  - <a name='90'></a>method __ProxyRequest__ *chana* *chanb*
 
-  - <a name='90'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
+  - <a name='91'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
 
-  - <a name='91'></a>method __DirectoryListing__ *local\_file*
+  - <a name='92'></a>method __DirectoryListing__ *local\_file*
 
     For most CGI applications a directory list is vorboten
 
@@ -747,7 +755,7 @@ Return data from an SCGI process
 
 __Methods__
 
-  - <a name='92'></a>method __EncodeStatus__ *status*
+  - <a name='93'></a>method __EncodeStatus__ *status*
 
 ## <a name='subsection13'></a>Class  httpd::content\.scgi
 
@@ -755,13 +763,13 @@ __Methods__
 
 __Methods__
 
-  - <a name='93'></a>method __scgi\_info__
+  - <a name='94'></a>method __scgi\_info__
 
-  - <a name='94'></a>method __proxy\_channel__
+  - <a name='95'></a>method __proxy\_channel__
 
-  - <a name='95'></a>method __ProxyRequest__ *chana* *chanb*
+  - <a name='96'></a>method __ProxyRequest__ *chana* *chanb*
 
-  - <a name='96'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
+  - <a name='97'></a>method __ProxyReply__ *chana* *chanb* ?*args*?
 
 ## <a name='subsection14'></a>Class  httpd::server\.scgi
 
@@ -771,9 +779,9 @@ Act as an SCGI Server
 
 __Methods__
 
-  - <a name='97'></a>method __[debug](\.\./debug/debug\.md)__ ?*args*?
+  - <a name='98'></a>method __[debug](\.\./debug/debug\.md)__ ?*args*?
 
-  - <a name='98'></a>method __Connect__ *uuid* *sock* *ip*
+  - <a name='99'></a>method __Connect__ *uuid* *sock* *ip*
 
 ## <a name='subsection15'></a>Class  httpd::content\.websocket
 
@@ -789,13 +797,13 @@ A rudimentary plugin that dispatches URLs from a dict data structure
 
 __Methods__
 
-  - <a name='99'></a>method __Dispatch\_Dict__ *data*
+  - <a name='100'></a>method __Dispatch\_Dict__ *data*
 
     Implementation of the dispatcher
 
-  - <a name='100'></a>method __uri \{\} add__ *vhosts* *patterns* *info*
+  - <a name='101'></a>method __uri \{\} add__ *vhosts* *patterns* *info*
 
-  - <a name='101'></a>method __uri \{\} direct__ *vhosts* *patterns* *info* *body*
+  - <a name='102'></a>method __uri \{\} direct__ *vhosts* *patterns* *info* *body*
 
 ## <a name='subsection18'></a>Class  httpd::reply\.memchan
 
@@ -803,19 +811,19 @@ __Methods__
 
 __Methods__
 
-  - <a name='102'></a>method __output__
+  - <a name='103'></a>method __output__
 
-  - <a name='103'></a>method __DoOutput__
+  - <a name='104'></a>method __DoOutput__
 
-  - <a name='104'></a>method __close__
+  - <a name='105'></a>method __close__
 
 ## <a name='subsection19'></a>Class  httpd::plugin\.local\_memchan
 
 __Methods__
 
-  - <a name='105'></a>method __local\_memchan__ *command* ?*args*?
+  - <a name='106'></a>method __local\_memchan__ *command* ?*args*?
 
-  - <a name='106'></a>method __Connect\_Local__ *uuid* *sock* ?*args*?
+  - <a name='107'></a>method __Connect\_Local__ *uuid* *sock* ?*args*?
 
     A modified connection method that passes simple GET request to an object and
     pulls data directly from the reply\_body data variable in the object Needed
@@ -831,8 +839,8 @@ Sean Woods
 If you find errors in this document or bugs or problems with the package it
 describes, or if you want to suggest improvements for the documentation or the
 package, please use the [Tcllib
-Trackers](http://core\.tcl\.tk/tcllib/reportlist) and specify *network* as
-the category\.
+Trackers](https://core\.tcl\-lang\.org/tcllib/reportlist) and specify
+*network* as the category\.
 
 When proposing code changes, please provide *unified diffs*, i\.e the output of
 __diff \-u__\.

@@ -1,0 +1,34 @@
+2026-12-13  pbrooks  <philbrks@gmail.com>
+
+	* build/cgi.tcl (::httpd::content.cgi proxy_channel): Build the
+	* httpd.tcl: CGI environment in a local dict and only then copy
+	  it into ::env. On Windows, setting an environment variable to
+	  the empty string deletes it, so clearing the CGI variables and
+	  then reading $::env(DOCUMENT_ROOT) (for HOME) and
+	  $::env(QUERY_STRING) raised "no such variable", which Dispatch
+	  reported as a 504. This made httpd-cgi-0001 and httpd-cgi-0002
+	  fail. HOME is now set from the request's DOCUMENT_ROOT rather
+	  than from the just-cleared variable (previously always empty).
+	* build/build.tcl: Brought the build sources up to date with the
+	* build/manual.txt: committed generated files, so that rerunning
+	* httpd.tcl: build.tcl reproduces them. build.tcl now requires
+	* httpd.man: Tcl "8.6 9" (as httpd.tcl and pkgIndex.tcl already
+	  did), and manual.txt carries the doc fixes from ticket
+	  [a3a66413f9] that had been made to httpd.man only. httpd.tcl
+	  and httpd.man are now regenerated with build.tcl; httpd.man
+	  gains an entry for the new DrainRequest method.
+	* build/reply.tcl (::httpd::reply close, DrainRequest): Before
+	* build/core.tcl (::httpd::mime ChannelCopy): closing the client
+	* httpd.tcl: socket, read and discard any request body the
+	  handler left unread, waiting (up to 2 seconds) for the rest of
+	  Content-Length if it is still in transit. Closing a socket with
+	  unread input resets the connection on Windows, and the peer
+	  could lose the reply already sent. This made httpd-proxy-0005
+	  fail: the /time handler ignores the POST body, so the backend
+	  replied and closed before the proxy had sent the body, and the
+	  proxy returned an empty response. ChannelCopy now records when
+	  the body is passed on (proxy, cgi, scgi) so close does not wait
+	  for it; PostData already records its own reads.
+	* build/build.tcl: Bumped version to 4.3.7 (build.tcl still
+	* httpd.man: said 4.3.5).
+	* pkgIndex.tcl:

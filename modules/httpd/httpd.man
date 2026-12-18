@@ -1,5 +1,5 @@
 [comment {-*- tcl -*- doctools manpage}]
-[vset PACKAGE_VERSION 4.3.6]
+[vset PACKAGE_VERSION 4.3.7]
 [manpage_begin httpd n [vset PACKAGE_VERSION]]
 [keywords WWW]
 [copyright {2018 Sean Woods <yoda@etoyoc.com>}]
@@ -281,6 +281,15 @@ tclsh examples/httpd.tcl
 
  Close channels opened by this object
 
+
+
+
+[call method [cmd "DrainRequest"]]
+ Read and discard any request body the handler left unread.
+ Closing a socket with unread input resets the connection
+ (notably on Windows), and the peer may then lose the reply we
+ just sent. The body can still be in transit when the reply is
+ done, so inside a coroutine wait for it (up to 2 seconds).
 
 
 
