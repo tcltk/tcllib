@@ -1,4 +1,4 @@
-[vset VERSION 1.1.5]
+[vset VERSION 1.1.6]
 [manpage_begin crc16 n [vset VERSION]]
 [see_also cksum(n)]
 [see_also crc32(n)]
@@ -150,13 +150,30 @@ string. The CRC of the previous member can be used as the seed for
 calculating the CRC of the next member. It is also used for
 accumulating a checksum from fragments of a large message (or file)
 
+[para]
+
+The seed has the width of the checksum, 16 bits for the commands
+above. Any integer from -32768 to 65535 is accepted. Negative values
+are taken as signed 16 bit integers and converted to the unsigned
+value with the same bits, so -1 is the same seed as 0xFFFF. (For the
+CRC-32 example mentioned above the seed is 32 bits, from -2147483648
+to 4294967295, and -1 is the same as 0xFFFFFFFF.) A value outside this
+range raises the error
+[emph {integer value too large to represent}], and a value that is not
+an integer raises an error as well. The result is always an unsigned
+value of the width of the checksum, and is the same on every platform.
+
 [def "-implementation [arg procname]"]
 
 This hook is provided to allow users to provide their own
 implementation (perhaps a C compiled extension). The
 procedure specfied is called with two parameters. The first is the
 data to be checksummed and the second is the seed value. An
-integer is expected as the result.
+integer is expected as the result. The seed is passed to the procedure
+unchecked, so the range described for [option -seed] applies only to
+the implementations provided by the package. If the procedure raises
+an error, a file opened for [option -filename] is closed before the
+error is returned.
 [para]
 The package provides some implementations of standard CRC polynomials
 for the XMODEM, CCITT and the usual CRC-16 checksum. For convenience,

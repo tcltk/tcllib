@@ -4,9 +4,9 @@
 # build.tcl
 ###
 package require Tcl 8.6 9
-package provide httpd 4.3.6
+package provide httpd 4.3.7
 namespace eval ::httpd {}
-set ::httpd::version 4.3.6
+set ::httpd::version 4.3.7
 ###
 # START: core.tcl
 ###
@@ -44,6 +44,13 @@ if {
 }
 clay::define ::httpd::mime {
   method ChannelCopy {in out args} {
+    my variable chan
+    if {[info exists chan] && $in eq $chan} {
+      # The request body is being passed on (proxy, cgi, scgi);
+      # close must not wait for it.
+      my variable request_body_consumed
+      set request_body_consumed 1
+    }
     try {
       my clay refcount_incr
       set chunk 4096
@@ -358,9 +365,12 @@ Connection close}
     }
   }
   method close {} {
-    my variable ChannelRegister
+    my variable ChannelRegister chan
     if {![info exists ChannelRegister]} {
       return
+    }
+    if {[info exists chan] && $chan in $ChannelRegister} {
+      catch {my DrainRequest}
     }
     foreach c $ChannelRegister {
       catch {chan event $c readable {}}
@@ -369,6 +379,34 @@ Connection close}
       catch {chan close $c}
     }
     set ChannelRegister {}
+  }
+  method DrainRequest {} {
+    my variable chan postdata request_body_consumed
+    chan configure $chan -blocking 0 -translation binary
+    if {[info exists postdata] || [info exists request_body_consumed]
+        || [info coroutine] eq {}} {
+      chan read $chan
+      return
+    }
+    set length [my request get CONTENT_LENGTH]
+    if {![string is integer -strict $length] || $length <= 0} {
+      chan read $chan
+      return
+    }
+    chan flush $chan
+    set coro [info coroutine]
+    chan event $chan readable [list $coro DrainRequest]
+    set timer [after 2000 [list $coro timeout]]
+    try {
+      while {$length > 0} {
+        incr length -[string length [chan read $chan $length]]
+        if {$length <= 0 || [chan eof $chan]} break
+        if {[yield] eq "timeout"} break
+      }
+    } finally {
+      after cancel $timer
+      chan event $chan readable {}
+    }
   }
   method Log_Dispatched {} {
     my log Dispatched [dict create \
@@ -1582,19 +1620,28 @@ The page you are looking for: <b>[my request get REQUEST_PATH]</b> does not exis
       GATEWAY_INTERFACE SERVER_PORT SERVER_HTTPS_PORT
       SERVER_NAME  SERVER_SOFTWARE SERVER_PROTOCOL
     }
+    ###
+    # Assemble the CGI environment in a local dict before touching ::env.
+    # On Windows, assigning an empty string to an environment variable
+    # deletes it, so values must never be read back from ::env here.
+    ###
+    set cgienv {}
     foreach item $verbatim {
-      set ::env($item) {}
+      dict set cgienv $item {}
     }
     foreach item [array names ::env HTTP_*] {
-      set ::env($item) {}
+      dict set cgienv $item {}
     }
-    set ::env(SCRIPT_NAME) [my request get REQUEST_PATH]
-    set ::env(SERVER_PROTOCOL) HTTP/1.0
-    set ::env(HOME) $::env(DOCUMENT_ROOT)
+    dict set cgienv SCRIPT_NAME [my request get REQUEST_PATH]
+    dict set cgienv SERVER_PROTOCOL HTTP/1.0
     foreach {f v} [my request dump] {
+      dict set cgienv $f $v
+    }
+    dict set cgienv HOME [dict get $cgienv DOCUMENT_ROOT]
+    dict for {f v} $cgienv {
       set ::env($f) $v
     }
-  	set arglist $::env(QUERY_STRING)
+    set arglist [dict get $cgienv QUERY_STRING]
     set pwd [pwd]
     cd [file dirname $local_file]
     set script_file $local_file

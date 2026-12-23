@@ -2,7 +2,7 @@
 '\" Generated from file 'crc32\&.man' by tcllib/doctools with format 'nroff'
 '\" Copyright (c) 2002, Pat Thoyts
 '\"
-.TH "crc32" n 1\&.3\&.4 tcllib "Cyclic Redundancy Checks"
+.TH "crc32" n 1\&.3\&.5 tcllib "Cyclic Redundancy Checks"
 .\" The -*- nroff -*- definitions below are for supplemental macros used
 .\" in Tcl/Tk manual entries.
 .\"
@@ -276,7 +276,7 @@ crc32 \- Perform a 32bit Cyclic Redundancy Check
 .SH SYNOPSIS
 package require \fBTcl 8\&.5 9\fR
 .sp
-package require \fBcrc32 ?1\&.3\&.4?\fR
+package require \fBcrc32 ?1\&.3\&.5?\fR
 .sp
 \fB::crc::crc32\fR ?-format \fIformat\fR? ?-seed \fIvalue\fR? [ \fI-channel chan\fR | \fI-filename file\fR | \fImessage\fR ]
 .sp
@@ -325,6 +325,16 @@ is 0xffffffff\&. This can be useful for calculating the CRC for data
 structures without first converting the whole structure into a
 string\&. The CRC of the previous member can be used as the seed for
 calculating the CRC of the next member\&.
+.sp
+The seed is a 32 bit value\&. Any integer from -2147483648 to
+4294967295 is accepted\&. Negative values are taken as signed 32 bit
+integers and converted to the unsigned value with the same bits, so
+-1 is the same seed as 0xffffffff, and a CRC stored as a signed 32 bit
+integer can still be used as a seed\&. A value outside this range raises
+the error \fIinteger value too large to represent\fR, and a value
+that is not an integer raises an error as well\&. The result is the
+same with every implementation and on every platform\&.
+.sp
 Note that the crc32 algorithm includes a final XOR step\&. If
 incremental processing is desired then this must be undone before
 using the output of the algorithm as the seed for further
@@ -344,6 +354,8 @@ excessive memory consumption\&.
 \fB::crc::Crc32Init\fR ?\fIseed\fR?
 Begins a new CRC32 context\&. Returns a token ID that must be used for the
 remaining functions\&. An optional seed may be specified if required\&.
+It accepts the same values as the \fB-seed\fR option of
+\fB::crc::crc32\fR, and an invalid seed raises the same errors\&.
 .TP
 \fB::crc::Crc32Update\fR \fItoken\fR \fIdata\fR
 Add data to the checksum identified by token\&. Calling
@@ -398,7 +410,7 @@ Pat Thoyts
 If you find errors in this document or bugs or problems with the
 package it describes, or if you want to suggest improvements for the
 documentation or the package, please use the
-\fITcllib Trackers\fR [http://core\&.tcl\&.tk/tcllib/reportlist] and specify
+\fITcllib Trackers\fR [https://core\&.tcl-lang\&.org/tcllib/reportlist] and specify
 \fIcrc\fR as the category\&.
 .PP
 When proposing code changes, please provide \fIunified diffs\fR,
